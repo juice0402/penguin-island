@@ -4,10 +4,11 @@
 
 ## 出口と外の部品
 - index.html：遊ぶ人が開くページ（場所と名前は変えない）。game/style.css と game/main.js を読む
-- assets/three.module.js・three.core.js：three.js r187（npm の three@0.187.0 の build から。手で直さない・読まない）・three.LICENSE
+- assets/three.<中身の印>.js：three.js r187 の、使っている部品（T.〇〇）だけを縮めた1ファイル（約530KB）。tools/slim-three.mjs が作る・手で直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
 ## engine/（ほかのボクセルゲームでも使う。ゲームの直しでは読まない）
-- core.js：レンダラー・光・海（createStage）・箱 bx・まとめ描き batch・色の材料 mat・タップ用の見えない箱 pickBox・乱数 makeRnd・ease/bounce
+- core.js：レンダラー・光・海（createStage）・箱 bx・動かない箱の まとめ描き batch・色の材料 mat（MAT_INFO に登録）・タップ用の見えない箱 pickBox・乱数 makeRnd・ease/bounce
+- voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
 - fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect
@@ -52,8 +53,14 @@
 
 ## 確かめ
 - tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`
+- tools/perf.py：重さをはかる（起動の秒・描く回数・三角・1こまの計算・出口の大きさ）。例 `python3 tools/perf.py village night`
+- tools/slim-three.mjs：three.js を縮める（`cd tools && npm i && node slim-three.mjs`）。新しい T.〇〇 を使ったら走らせる
 - tools/savecheck.py：場面をセーブ → 開き直して、中身のちがいとスクショ2枚（tools/out/save.png）。例 `python3 tools/savecheck.py night`。セーブの形を変えたら必ず
 - ?dev=1 のとき：window.__saveNow()（場面でもセーブ）・window.__snap()（セーブの中身）・調整パネルの「最初から」
+
+## 軽さの記録（tools/perf.py・村／夜／はじめ）
+- 12/10 前：出口 2,255KB・描く回数 590／451／191
+- 12/10 あと：出口 705KB（three.js 2.1MB → 530KB）・描く回数 22／21／11（箱を材料ごとにまとめ描き）・見た目は同じ
 
 ## そのほか
 - lab/penguin-lab.html：引っ越す前の見本（1ファイル・CDN の three.js r158）。参考だけ

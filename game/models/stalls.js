@@ -29,9 +29,9 @@ export function kitchenParts(X, Z) {
   for (const [w, d, x, z] of [[.4, .05, 0, .175], [.4, .05, 0, -.175], [.05, .3, .175, 0], [.05, .3, -.175, 0]])
     bx(g, w, .24, d, px + x, .66, pz + z, 0x3a4352, null, true);                   // なべのかべ
   bx(g, .1, .04, .04, px + .26, .74, pz, 0x2b313b); bx(g, .1, .04, .04, px - .26, .74, pz, 0x2b313b); // とって
-  const soup = bx(g, .3, .02, .3, px, .7, pz, 0x9fd8ef);
+  const soup = bx(g, .3, .02, .3, px, .7, pz, 0x9fd8ef); soup.userData.live = true;   // 料理ごとに色を変える
   const mix = new T.Group(); mix.position.set(px, .72, pz); g.add(mix); mix.visible = false;
-  const glow = bx(g, .34, .1, .02, px, .2, .26, 0xff7a1a, { emissive: 0xff6a00, emissiveIntensity: .2 });
+  const glow = bx(g, .34, .1, .02, px, .2, .26, 0xff7a1a, { emissive: 0xff6a00, emissiveIntensity: .2 }); glow.userData.live = true;   // 毎こま光り方を変える（まとめ描きしない）
   const lid = new T.Group(); lid.position.set(-.38, .55, .12); g.add(lid);   // ふたは横に置いてある
   bx(lid, .26, .03, .26, 0, 0, 0, 0x566273); bx(lid, .07, .04, .07, 0, .03, 0, 0x2b313b);
   const sv = new T.Group(); g.add(sv);       // ためた材料

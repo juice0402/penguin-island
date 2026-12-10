@@ -12,5 +12,7 @@
 - 確かめは tools/shot.py（?scene=… の場面をスマホの大きさで1枚にならべる）。遊んで待たない
 - 1ファイル400行まで。絵はコードだけ（箱を積む）。base64 を埋めこまない
 - 出口は index.html＋assets/（three.js も assets/ に置く・CDN にしない）
+- three.js は使う部品だけ縮めた assets/three.<印>.js。新しい T.〇〇 を使ったら `cd tools && npm i && node slim-three.mjs`
+- 箱は bx()＋mat() で作る（自動で まとめ描きになる）。材料を毎こま変える箱だけ userData.live = true
 - 公開のリポジトリなので、ほかのゲームの名前や「〇〇風」を、コード・コメント・issue・PR に書かない
 - lab/penguin-lab.html は引っ越す前の見本（1ファイル・CDN の three.js）。参考だけ・直さない

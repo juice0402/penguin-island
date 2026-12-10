@@ -1,5 +1,6 @@
 // ペンギン島：はじまり（エンジンの部品をつないで、毎こま動かす）
 import { createStage, makeRnd } from '../engine/core.js';
+import { createVoxBatch } from '../engine/voxbatch.js';
 import { createCamera } from '../engine/camera.js';
 import { createFx } from '../engine/fx.js';
 import { createInput } from '../engine/input.js';
@@ -23,7 +24,7 @@ import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot } from './s
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
 const stage = createStage(stageEl);
-const camApi = createCamera(stage.cam);
+const camApi = createCamera(stage.cam), vox = createVoxBatch(stage.scene);   // vox：箱を材料ごとに まとめて描く
 Object.assign(ctx, { stage, scene: stage.scene, camApi, rnd: makeRnd(13), mode: null });
 ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi });
 ctx.input = createInput({
@@ -52,7 +53,7 @@ let last = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   tick(Math.min(.05, Math.max(0, (now - last) / 1000))); last = now;
-  stage.renderer.render(stage.scene, stage.cam);
+  vox.sync(); stage.renderer.render(stage.scene, stage.cam);
 }
 // 1こま分の うごき
 function tick(dt) {
@@ -74,5 +75,5 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
 if (!loadGame()) applyScene(sceneName);   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);
-if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__saveNow = () => saveGame(true); window.__snap = snapshot; }   // 確かめ用（?dev=1 のときだけ）
+if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__saveNow = () => saveGame(true); window.__vox = vox; window.__snap = snapshot; }   // 確かめ用（?dev=1 のときだけ）
 requestAnimationFrame(frame);
