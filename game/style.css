@@ -86,3 +86,19 @@ body{font:500 15px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPG
 #tray .pl{display:none}
 #tray.placing .pl{display:block}
 #tray.placing .nm{display:none}
+/* せってい（⚙）：まわりを くらくして、島は さわれない。「最初から」は たしかめ＋ながおし */
+#setBtn{pointer-events:auto;flex:none;width:30px;height:30px;padding:5px;border:0;border-radius:50%;background:#e3eef7;color:var(--ink);cursor:pointer}
+#setBtn svg{display:block;width:100%;height:100%}
+#setting{position:absolute;inset:0;z-index:6;background:rgba(9,32,56,.38)}
+.srow{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #dbe9f3}
+.srow div{flex:1;display:grid}
+.srow small{font-size:11px;color:#3b5a74}
+#sMsg{margin:8px 0;font-size:13px;line-height:1.6}
+.sbtns{display:flex;gap:8px}
+.sbtns button{flex:1;min-height:52px}
+#sHold{position:relative;overflow:hidden;background:#ffe3de;color:#a8321f;-webkit-touch-callout:none;touch-action:none}
+#sHold i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:#ff9b88}
+#sHold span{position:relative}
+#sHold .b,#sHold.on .a{display:none}
+#sHold.on .b{display:inline}
+#sTip{margin:6px 0 0;min-height:1.4em;font-size:12px;color:#a8321f;text-align:center}

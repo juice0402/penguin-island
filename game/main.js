@@ -20,6 +20,7 @@ import { animEnt } from './penguins.js';
 import { buildHud, updHud, hint, clockHud, updPanel } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
 import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot } from './save.js';
+import { mountSettings } from './settings.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
@@ -69,7 +70,7 @@ function tick(dt) {
 }
 
 ctx.input.setMode('tap');
-buildHud(); mountBuildUi(); buildWorld(); updHud(); clockHud(); hint(); layout();
+buildHud(); mountBuildUi(); mountSettings(); buildWorld(); updHud(); clockHud(); hint(); layout();
 new ResizeObserver(layout).observe(stageEl);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
