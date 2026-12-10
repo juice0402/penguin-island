@@ -3,7 +3,7 @@
 出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールをそのまま読む）。向きは game → engine だけ。
 
 ## 出口と外の部品
-- index.html：遊ぶ人が開くページ（場所と名前は変えない）。game/style.css と game/main.js を読む
+- index.html：遊ぶ人が開くページ（場所と名前は変えない）。game/style.css・game/boot.js（よみこみの見はり）・game/main.js を読む
 - assets/three.<中身の印>.js：three.js r187 の、使っている部品（T.〇〇）だけを縮めた1ファイル（約530KB）。tools/slim-three.mjs が作る・手で直さない・読まない。engine/core.js だけが import する・three.LICENSE
 
 ## engine/（ほかのボクセルゲームでも使う。ゲームの直しでは読まない）
@@ -11,12 +11,13 @@
 - voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
-- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect
+- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect。お知らせは 同じ文を かさねない・まつのは4つまで
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
-- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)
+- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
+- boot.js：よみこみの見はり（ふつうの script・main.js より先）。ファイルが とれない・はじまる前のエラー・45秒たっても はじまらない → 「ひらきなおす」ボタン
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
 - world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll
 - penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
@@ -32,7 +33,7 @@
 - hud.js：上の表示（すりガラスの帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
 - settings.js：せっていの札（上のカードの ⚙）。いまは「最初から」だけ：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
 - scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
-- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す
+- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
 - style.css：画面の見た目。すりガラスは .glass（明るい）・.glass.dark（上の帯・⚙・くわしく）でそろえる。建てるは下のまんなか（両がわに線とひし形 --deco）。カメラの下の余白は #dockSpace の高さ（main.js の layout）
 
 ## game/data/（中身を足すのはここだけ）
