@@ -1,62 +1,142 @@
-// ペンギン島：料理（調理台・テーブル）と、にぎわい・Lv
+// ペンギン島：料理（なべで まぜる・できた料理・テーブル）と、にぎわい・Lv
 import { ease } from '../engine/core.js';
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
-import { LV, DECOS, DNAME } from './data/decos.js';
+import { LV } from './data/levels.js';
 import { BY_LV } from './data/drift.js';
+import { BUILDINGS } from './data/buildings.js';
+import { ITEMS } from './data/items.js';
 import { item } from './models/items.js';
-import { updHud } from './hud.js';
+import { mixChunks } from './models/stalls.js';
+import { allEnts } from './penguins.js';
+import { updHud, hint } from './hud.js';
 
-const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];
+const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テーブルの皿の場所
+const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
+const SOUP = { sashimi: 0x6fc0e4, yaki: 0xd9944f };
+const flies = [];   // 放物線で飛んでいる物（材料→なべ・料理→テーブル）
+
 const canCook = (K, r) => ctx.G.unlock.has(r.id) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
+export const nextRecipe = () => RECIPES.find(q => canCook(ctx.G.kitchen, q));
+
+// いま料理している子の数（リーダーも）
+export function cookCount() {
+  const G = ctx.G, P = G.player;
+  let n = G.helpers.filter(h => h.state === 'work' && h.target && h.target.kind === 'cook').length;
+  if (P.state === 'work' && P.target && P.target.kind === 'kitchen') n++;
+  return n;
+}
+const boost = () => ctx.G.blds.some(b => !b.site && b.def.boost) ? Math.max(...ctx.G.blds.filter(b => !b.site && b.def.boost).map(b => b.def.boost)) : 1;
+
+function fly(m, a, b, dur, h, done) { ctx.G.world.add(m); m.position.copy(a); flies.push({ m, a, b, t: 0, dur, h, done }); }
 
 export function updKitchen(dt) {
-  const G = ctx.G, K = G.kitchen, P = G.player, gr = G.gr;
-  let cooks = G.helpers.filter(h => h.state === 'work' && h.target && h.target.kind === 'cook').length;
-  if (P.state === 'work' && P.target && P.target.kind === 'kitchen') cooks++;
-  const r = RECIPES.find(q => canCook(K, q));
-  K.on = cooks > 0 && !!r;
-  if (K.on) {
-    K.t += dt * (cooks > 1 ? 1.5 : 1); K.steam -= dt;
-    if (K.steam <= 0) { K.steam = .2; ctx.fx.steam(gr.wx(K.x) - .18, .88, gr.wz(K.y) - .12); }
-    if (K.t >= TUNE.cookTime) {
-      K.t = 0; for (const [k, n] of Object.entries(r.need)) K.stock[k] -= n;
-      G.made++; serve(r.dish, r.value); updStock(); updHud();
+  const G = ctx.G, K = G.kitchen, gr = G.gr, fx = ctx.fx, X = gr.wx(K.x), Z = gr.wz(K.y);
+  const cooks = cookCount(), P = K.pot;
+  if (!K.soup.userData.own) { K.soup.material = K.soup.material.clone(); K.soup.userData.own = true; }
+  // はじめる：材料を なべへ ぽいっ
+  if (!K.cooking && cooks && K.readyList.length < READY.length) {
+    const r = nextRecipe();
+    if (r) {
+      for (const [k, n] of Object.entries(r.need)) K.stock[k] -= n;
+      K.cooking = { r, t: 0 }; updStock(); updHud();
+      let i = 0;
+      for (const [k, n] of Object.entries(r.need)) for (let j = 0; j < n; j++, i++) {
+        const m = item(k); m.scale.setScalar(.8);
+        fly(m, { x: X + .3, y: .6, z: Z - .1 }, { x: X + P.x, y: .74, z: Z + P.z }, .45 + i * .12, .55, () => fx.chips({ x: X + P.x, z: Z + P.z }, 0xbfe6f5, 3, .5));
+      }
+      mixChunks(K.mix, Object.keys(r.need)); K.mix.visible = true; K.soup.material.color.setHex(SOUP[r.id] || 0x9fd8ef);
     }
-  } else if (!cooks && r) {
-    K.nag -= dt;
-    if (K.nag <= 0) { K.nag = 6; ctx.fx.float('りょうりする人が いないよ', { x: gr.wx(K.x), z: gr.wz(K.y) }, 1.7, 'warn'); }
   }
-  K.lid.position.y = .78 + (K.on ? Math.abs(Math.sin(ctx.t * 14)) * .04 : 0);
+  const C = K.cooking;
+  K.on = !!(C && cooks);
+  if (C) {
+    const sp = cooks ? (cooks > 1 ? 1.5 : 1) * boost() : 0;
+    C.t += dt * sp; const k = C.t / TUNE.cookTime;
+    K.phase = k < .18 ? 'add' : k > .82 ? 'taste' : 'mix';
+    K.mix.rotation.y += dt * sp * 4; K.mix.position.y = P.y + Math.sin(ctx.t * 9) * .012 * (sp ? 1 : 0);
+    if (sp) {
+      K.steam -= dt; if (K.steam <= 0) { K.steam = .22; fx.steam(X + P.x, .86, Z + P.z); }
+      K.bub = (K.bub || 0) - dt; if (K.bub <= 0) { K.bub = .3; fx.chips({ x: X + P.x, z: Z + P.z - .3 }, 0xffffff, 1, .15); }
+    }
+    if (C.t >= TUNE.cookTime) {
+      K.cooking = null; K.mix.visible = false; K.phase = null; G.made++;
+      const i = K.readyList.length, m = item(C.r.dish); m.position.set(...READY[i]); K.ready.add(m);
+      K.readyList.push({ m, kind: C.r.dish, val: C.r.value, wait: 0, taken: null });
+      fx.float(C.r.name + ' できた！', { x: X, z: Z }, 1.5); fx.chips({ x: X + P.x, z: Z + P.z }, 0xfff1a8, 6, .9); updHud();
+    }
+  } else if (!cooks && nextRecipe() && G.toldCook) {
+    K.nag -= dt;
+    if (K.nag <= 0) { K.nag = 8; fx.float('りょうりする人が いないよ', { x: X, z: Z }, 1.7, 'warn'); }
+  }
   K.glow.material.emissiveIntensity = K.on ? 1.3 + Math.sin(ctx.t * 20) * .3 : .15;
+  // できた料理：だれも運ばなければ、少しまって テーブルへ ぴょん
+  for (const d of K.readyList) {
+    d.wait += dt;
+    if (!d.taken && d.wait > TUNE.serveWait && tableFree()) { takeReady(null, d); hop(d); break; }
+  }
+  for (let i = flies.length - 1; i >= 0; i--) {
+    const f = flies[i]; f.t += dt; const q = Math.min(1, f.t / f.dur);
+    f.m.position.set(f.a.x + (f.b.x - f.a.x) * q, f.a.y + (f.b.y - f.a.y) * q + Math.sin(q * Math.PI) * f.h, f.a.z + (f.b.z - f.a.z) * q);
+    f.m.rotation.y += dt * 6;
+    if (q >= 1) { flies.splice(i, 1); f.m.parent?.remove(f.m); f.done && f.done(); }
+  }
+}
+
+function hop(d) {
+  const G = ctx.G, gr = G.gr, K = G.kitchen, T2 = G.table, m = item(d.kind);
+  fly(m, { x: gr.wx(K.x) + READY[0][0], y: .56, z: gr.wz(K.y) + READY[0][2] }, { x: gr.wx(T2.x), y: .445, z: gr.wz(T2.y) }, .6, .8, () => serve(d.kind, d.val));
 }
 
 // 調理台の上に、ためた物を少し見せる
 export function updStock() {
   const K = ctx.G.kitchen, s = K.stock; K.sv.clear();
-  for (let i = 0; i < Math.min(3, s.fish || 0); i++) { const f = item('fish'); f.position.set(.16, .53 + i * .11, -.16 + (i % 2) * .04); f.rotation.y = (i % 2) * .4; K.sv.add(f); }
+  for (let i = 0; i < Math.min(3, s.fish || 0); i++) { const f = item('fish'); f.position.set(.18, .53 + i * .11, -.16 + (i % 2) * .04); f.rotation.y = (i % 2) * .4; K.sv.add(f); }
   for (let i = 0; i < Math.min(3, s.ice || 0); i++) { const c = item('ice'); c.position.set(.38, .53 + i * .19, -.2); K.sv.add(c); }
-  for (let i = 0; i < Math.min(2, s.wood || 0); i++) { const w = item('wood'); w.position.set(-.18, .53 + i * .12, .18); K.sv.add(w); }
+  for (let i = 0; i < Math.min(2, s.wood || 0); i++) { const w = item('wood'); w.position.set(-.2, .53 + i * .12, .2); K.sv.add(w); }
 }
 
-// テーブルに料理を出す（いっぱいなら、すぐにぎわいに）
+// ためた物を n こ 入れる（いっぱいなら入らない）。入った数
+export function stockCapOf() {
+  let n = TUNE.stockCap; for (const b of ctx.G.blds) if (!b.site && b.def.store) n += b.def.store; return n;
+}
+export function addStock(k, n) {
+  const s = ctx.G.kitchen.stock, c = Math.max(0, Math.min(n, stockCapOf() - (s[k] || 0)));
+  s[k] = (s[k] || 0) + c; return c;
+}
+export const stockFull = k => (ctx.G.kitchen.stock[k] || 0) >= stockCapOf();
+
+// できた料理を ひとつ取る（e：運ぶ子・d：取る皿）
+export function takeReady(e, d) {
+  const K = ctx.G.kitchen; d = d || K.readyList.find(q => !q.taken); if (!d) return null;
+  K.readyList.splice(K.readyList.indexOf(d), 1); K.ready.remove(d.m);
+  K.readyList.forEach((q, i) => q.m.position.set(...READY[i]));
+  return d;
+}
+export const readyWaiting = () => ctx.G.kitchen.readyList.some(q => !q.taken);
+
+// テーブルに料理を置く
+export const tableFree = () => ctx.G.table.dishes.length < SPOTS.length;
 export function serve(kind, val) {
-  const G = ctx.G, T2 = G.table; if (T2.dishes.length >= 4) { addNigi(val); return; }
+  const G = ctx.G, T2 = G.table; if (!tableFree()) { addNigi(val); return; }
   const used = new Set(T2.dishes.map(d => d.i)); let i = 0; while (used.has(i)) i++;
   const m = item(kind); m.position.set(G.gr.wx(T2.x) + SPOTS[i][0], .445, G.gr.wz(T2.y) + SPOTS[i][1]); m.scale.setScalar(.01);
-  G.world.add(m); T2.dishes.push({ m, i, age: 0, val });
+  G.world.add(m); T2.dishes.push({ m, i, age: 0, val, claim: null });
+  if (!G.helpers.length && G.nigi < 3) hint();
+}
+export function claimDish(e) {
+  const d = ctx.G.table.dishes.find(q => !q.claim || q.claim === e); if (d) d.claim = e; return d || null;
+}
+// 食べる：にぎわいが上がる
+export function eatDish(d, e) {
+  const G = ctx.G, T2 = G.table, i = T2.dishes.indexOf(d); if (i < 0) return;
+  T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position);
+  ctx.fx.float('おいしい！ +' + d.val, e ? e.pos : d.m.position, 1.3); addNigi(d.val);
 }
 
 export function updTable(dt) {
-  const G = ctx.G, T2 = G.table;
-  for (let i = T2.dishes.length - 1; i >= 0; i--) {
-    const d = T2.dishes[i]; d.age += dt; d.m.scale.setScalar(Math.max(.01, ease(Math.min(1, d.age * 3))));
-    if (d.age > TUNE.dishLife) {
-      G.world.remove(d.m); T2.dishes.splice(i, 1); ctx.fx.hearts(d.m.position);
-      ctx.fx.float('+' + d.val + ' にぎわい', d.m.position, 1); addNigi(d.val);
-    }
-  }
+  for (const d of ctx.G.table.dishes) { d.age += dt; d.m.scale.setScalar(Math.max(.01, ease(Math.min(1, d.age * 3)))); }
 }
 
 export function addNigi(n) {
@@ -66,10 +146,12 @@ export function addNigi(n) {
 }
 
 function levelUp() {
-  const G = ctx.G, i = G.lv - 2;
+  const G = ctx.G;
   if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
-  if (i < G.slots.length) {
-    const type = DECOS[i % DECOS.length]; G.buildQ.push({ slot: G.slots[i], type });
-    ctx.fx.toast('にぎわい Lv' + G.lv + '！ ' + DNAME[type] + 'が たったよ');
-  } else ctx.fx.toast('にぎわい Lv' + G.lv + '！');
+  const nb = Object.values(BUILDINGS).filter(b => b.lv === G.lv && (!b.need || G.unlock.has(b.need))).map(b => b.name);
+  ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' ' + nb.join('・') + 'が 建てられるよ' : ''));
+  for (const e of allEnts()) e.joy = 1;
 }
+
+// アイテムの名前
+export const iname = k => ITEMS[k] ? ITEMS[k].name : k;

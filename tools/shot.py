@@ -2,7 +2,7 @@
 """場面のスクショをスマホの大きさ（390x844）で撮って、横に1枚にならべる。
 
 使い方:  python3 tools/shot.py [場面 ...] [--wait ミリ秒] [--dev]
-         場面を書かないと start drift cook rescue
+         場面を書かないと start cook village night build
 出力:    tools/out/shots.png と、ページのエラー（なければ「エラーなし」）
 いる物:  Python の playwright（chromium）と Pillow。three.js は assets/ から読むので、ネットはいらない
 """
@@ -56,4 +56,4 @@ if __name__ == '__main__':
     if '--wait' in a:
         i = a.index('--wait'); wait = int(a[i + 1]); del a[i:i + 2]
     a = [x for x in a if x != '--dev']
-    asyncio.run(main(a or ['start', 'drift', 'cook', 'rescue'], wait, dev))
+    asyncio.run(main(a or ['start', 'cook', 'village', 'night', 'build'], wait, dev))

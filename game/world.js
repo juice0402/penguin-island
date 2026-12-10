@@ -1,4 +1,4 @@
-// ペンギン島：島をつくる・氷・Lv で立つ建物・まわりの動き
+// ペンギン島：島をつくる・氷・まわりの動き
 import { T, bx, batch, pickBox, ease, bounce } from '../engine/core.js';
 import { createGrid } from '../engine/grid.js';
 import { ctx } from './state.js';
@@ -7,8 +7,7 @@ import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
 import { rock, hole, kitchenStatic, kitchenParts, table } from './models/stalls.js';
-import { iceModel } from './models/items.js';
-import { deco } from './models/decos.js';
+import { iceModel, oreModel } from './models/items.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
 import { updStock, serve } from './kitchen.js';
 
@@ -27,11 +26,13 @@ export function walk(x, y) {
   return G.gr.inside(x, y) && G.grid[y][x] === '.' && !G.ice.has(k) && !G.built.has(k);
 }
 
-// そのマスで何ができるか（ice・fish・kitchen・table・walk・null）
+// そのマスで何ができるか（ice・fish・kitchen・table・site・net・chute・bld・walk・null）
 export function actKind(x, y) {
   const G = ctx.G; if (!G.gr.inside(x, y)) return null;
   if (G.ice.has(G.gr.key(x, y))) return 'ice';
   const c = G.grid[y][x];
+  const b = G.bmap.get(G.gr.key(x, y));
+  if (b && !b.def.road) return b.site ? 'site' : b.def.on === 'F' ? 'net' : b.def.chute ? 'chute' : 'bld';
   if (c === 'F') return 'fish'; if (c === 'K') return 'kitchen'; if (c === 'T') return 'table';
   return walk(x, y) ? 'walk' : null;
 }
@@ -41,8 +42,10 @@ export function buildWorld() {
   if (ctx.G) { scene.remove(ctx.G.world); ctx.G.world.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ctx.fx.clear(); }
   const R = padRows(MAP.rows, MAP.pad);
   const G = ctx.G = {
-    W: R[0].length, H: R.length, grid: [], ice: new Map(), built: new Set(), slots: [], field: [], holes: [], pick: [], helpers: [],
-    buildQ: [], anims: [], floes: [], flags: [], cargo: new Map(), drifts: [], reserved: new Set(),
+    W: R[0].length, H: R.length, grid: [], ice: new Map(), built: new Set(), field: [], holes: [], pick: [], helpers: [],
+    anims: [], floes: [], flags: [], cargo: new Map(), drifts: [], reserved: new Set(),
+    blds: [], bmap: new Map(), chutes: new Map(), cItems: [], nets: new Map(), roads: new Set(), named: 0, bid: 0,
+    clock: TUNE.startHour, day: 1,
     unlock: new Set(RECIPES.filter(r => r.start).map(r => r.id)),
     nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
   };
@@ -64,13 +67,12 @@ export function buildWorld() {
       G.grid[y].push('Sipd'.includes(ch) ? '.' : ch);
       if (ch === 'S') start = [x, y];
       if (ch === 'i' || ch === 'p') G.field.push([x, y, ch === 'p']);
-      if (ch === 'd') G.slots.push([x, y]);
       landTile(add, X, Z, ch !== 'F', (R[y + 1] || '')[x] === '~', ch === '.');
       if (ch === 'R') rock(add, X, Z);
       if (ch === 'F') { hole(add, X, Z); G.holes.push({ x, y }); G.pick.push(pickBox(world, 1, .4, 1, X, .2, Z, { kind: 'tile', x, y })); }
       if (ch === 'K') {
         kitchenStatic(add, X, Z); const kp = kitchenParts(X, Z); world.add(kp.g);
-        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0 }, t: 0, on: false, steam: 0, nag: 3, ...kp };
+        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp };
         G.pick.push(pickBox(world, 1, 1.3, 1, X, .65, Z, { kind: 'tile', x, y }));
       }
       if (ch === 'T') { table(add, X, Z); G.table = { x, y, dishes: [] }; G.pick.push(pickBox(world, 1, .7, 1, X, .35, Z, { kind: 'tile', x, y })); }
@@ -105,11 +107,11 @@ function floes(R) {
   }
 }
 
-// ほれる氷（p：中に仲間・grow：にょきっと生える）
-export function mkIce(x, y, p, grow) {
-  const G = ctx.G, g = iceModel(p);
+// ほれる氷（p：中に仲間・grow：にょきっと生える・ore：いしの岩）
+export function mkIce(x, y, p, grow, ore) {
+  const G = ctx.G, g = ore ? oreModel() : iceModel(p);
   g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); g.userData.pick = { kind: 'tile', x, y };
-  const b = { x, y, p, hp: 3, g, shake: 0, grow: grow ? 0 : 1 };
+  const b = { x, y, p, hp: ore ? 5 : 3, g, shake: 0, grow: grow ? 0 : 1, give: ore ? 'stone' : 'ice' };
   if (grow) g.scale.setScalar(.01);
   G.ice.set(G.gr.key(x, y), b); G.world.add(g); G.pick.push(g); return b;
 }
@@ -159,14 +161,7 @@ export function updWorld(dt) {
     if (b.shake > 0) { b.shake = Math.max(0, b.shake - dt); b.g.position.x = gr.wx(b.x) + Math.sin(b.shake * 90) * .05 * (b.shake / .18); }
   }
   G.regrow += dt; if (G.regrow >= TUNE.regrow) { G.regrow = 0; regrowIce(); }
-  // Lv で立つ建物（だれも立っていなければ、上から落ちてくる）
-  if (G.buildQ.length) {
-    const q = G.buildQ[0], [x, y] = q.slot;
-    if (!occupied().has(gr.key(x, y))) {
-      G.buildQ.shift(); const g = deco(q.type); g.position.set(gr.wx(x), 2.8, gr.wz(y)); G.world.add(g);
-      G.built.add(gr.key(x, y)); G.anims.push({ g, t: 0 }); if (g.userData.flag) G.flags.push(g.userData.flag);
-    }
-  }
+  // できた建物が、上から ぽんと おりてくる
   for (let i = G.anims.length - 1; i >= 0; i--) {
     const a = G.anims[i]; a.t += dt; const k = Math.min(1, a.t / .55); a.g.position.y = 2.8 * (1 - bounce(k));
     if (k >= 1) { G.anims.splice(i, 1); ctx.fx.chips(a.g.position, 0xffffff, 12, 1.4); }

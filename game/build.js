@@ -1,0 +1,192 @@
+// ペンギン島：建てる物（置けるか・工事・できあがり・こわす・移す・工事の札）
+import { T } from '../engine/core.js';
+import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
+import { BUILDINGS } from './data/buildings.js';
+import { ITEMS } from './data/items.js';
+import { buildingModel, siteModel } from './models/buildings.js';
+import { DIRS, addChute, removeChute, addNet, removeNet } from './logistics.js';
+import { updStock } from './kitchen.js';
+import { updHud } from './hud.js';
+import { allEnts, tileOf } from './penguins.js';
+import { assignHomes, kickOut } from './life.js';
+
+// 回したときの大きさ [横, 縦]
+export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
+export const bAt = (x, y) => ctx.G.bmap.get(ctx.G.gr.key(x, y));
+export const blocks = def => !def.road && !def.chute && !def.on;
+export const center = b => ({ X: ctx.G.gr.wx(b.x) + (b.w - 1) / 2, Z: ctx.G.gr.wz(b.y) + (b.h - 1) / 2 });
+export const total = b => TUNE.buildTime * b.w * b.h;
+const iname = k => ITEMS[k] ? ITEMS[k].name : k;
+
+// 建てられるか（Lv と、使えるようになった物）
+export const unlocked = def => ctx.G.lv >= def.lv && (!def.need || ctx.G.unlock.has(def.need));
+
+// 前の面に接するマス（入口の前）
+export function doorTiles(x, y, w, h, rot) {
+  const [dx, dy] = DIRS[rot], out = [];
+  if (dy) { const yy = dy > 0 ? y + h : y - 1; for (let i = 0; i < w; i++) out.push([x + i, yy]); }
+  else { const xx = dx > 0 ? x + w : x - 1; for (let j = 0; j < h; j++) out.push([xx, y + j]); }
+  return out;
+}
+// 入口：立つマス (sx,sy) と、入口の点 (X,Z)
+export function doorOf(b) {
+  const gr = ctx.G.gr, [dx, dy] = DIRS[b.rot];
+  const ts = doorTiles(b.x, b.y, b.w, b.h, b.rot).filter(([a, c]) => gr.walk(a, c)); if (!ts.length) return null;
+  const t = ts[Math.floor(ts.length / 2)], c = center(b);
+  return { sx: t[0], sy: t[1], X: c.X + dx * (b.w / 2 - .1), Z: c.Z + dy * (b.h / 2 - .1) };
+}
+
+// 置けないわけ（置けるときは ''）。x,y：左上のマス。skip：移している建物
+export function whyNot(type, x, y, rot, skip) {
+  const G = ctx.G, gr = G.gr, def = BUILDINGS[type], [w, h] = dims(def, rot);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const X = x + i, Y = y + j; if (!gr.inside(X, Y)) return 'ここには 置けないよ';
+    const k = gr.key(X, Y), c = G.grid[Y][X], b = G.bmap.get(k);
+    if (b && b !== skip) return 'ほかの物が あるよ';
+    if (def.on) { if (c !== def.on) return 'つり穴の 上に 置いてね'; continue; }
+    if (c !== '.' || G.ice.has(k) || G.cargo.has(k)) return c === '~' ? '海の上には 置けないよ' : 'ここには 置けないよ';
+  }
+  if (def.door) {
+    const ok = doorTiles(x, y, w, h, rot).some(([a, c]) => gr.walk(a, c) || (skip && bAt(a, c) === skip));
+    if (!ok) return '入口の前を あけてね';
+  }
+  return '';
+}
+
+// 材料がたりるか（たりないときは、たりない物の名前）
+export function lack(def) {
+  const s = ctx.G.kitchen.stock;
+  return Object.entries(def.cost).filter(([k, n]) => (s[k] || 0) < n).map(([k]) => iname(k));
+}
+export function pay(def) { const s = ctx.G.kitchen.stock; for (const [k, n] of Object.entries(def.cost)) s[k] -= n; updStock(); updHud(); }
+export const costText = def => Object.entries(def.cost).map(([k, n]) => iname(k) + n).join(' ');
+
+// マスに しるしをつける・はずす
+function mark(b, on) {
+  const G = ctx.G, gr = G.gr;
+  for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) {
+    const k = gr.key(b.x + i, b.y + j);
+    if (on) { G.bmap.set(k, b); if (blocks(b.def)) G.built.add(k); if (b.def.road) G.roads.add(k); }
+    else { G.bmap.delete(k); G.built.delete(k); G.roads.delete(k); }
+  }
+  if (!on) return;
+  // 上に立っていた子は となりへ ぴょん・通る道がかかった子は 考えなおす
+  if (!blocks(b.def)) return;
+  for (const e of allEnts()) {
+    const [x, y] = tileOf(e), inside = G.built.has(gr.key(x, y));
+    if (inside) { const a = nearFree(x, y); if (a) { e.pos.x = gr.wx(a[0]); e.pos.z = gr.wz(a[1]); e.stand = a; e.pop = .35; } }
+    if (inside || e.path.some(([px, py]) => G.built.has(gr.key(px, py)))) { e.path = []; e.state = 'idle'; e.t = .2; }
+  }
+}
+function nearFree(x, y) {
+  const gr = ctx.G.gr; for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (gr.walk(x + dx, y + dy)) return [x + dx, y + dy];
+  return null;
+}
+
+function setPos(b) {
+  const c = center(b); b.g.position.set(c.X, 0, c.Z); b.m.rotation.y = b.rot * Math.PI / 2;
+  b.g.userData.pick = { kind: 'tile', x: b.x, y: b.y };
+}
+
+// 置く。done：工事なしで すぐできあがり（材料は先に払っておく）
+export function place(type, x, y, rot, done) {
+  const G = ctx.G, def = BUILDINGS[type], [w, h] = dims(def, rot);
+  const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
+  b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true);
+  if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
+  else {
+    b.frame = siteModel(w, h); b.g.add(b.frame); b.m.scale.y = .02;
+    b.tag = document.createElement('div'); b.tag.className = 'tag'; document.getElementById('fx').appendChild(b.tag);
+    ctx.fx.chips(b.g.position, 0xd9b98a, 8, 1);
+  }
+  return b;
+}
+
+// できあがり
+export function finish(b, quiet) {
+  b.site = false; b.t = total(b); b.m.scale.y = 1;
+  if (b.frame) { b.g.remove(b.frame); b.frame = null; }
+  if (b.tag) { b.tag.remove(); b.tag = null; }
+  if (b.def.chute) addChute(b);
+  if (b.def.on === 'F') addNet(b);
+  if (b.def.home) assignHomes();
+  if (!quiet) { b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
+  updHud();
+}
+
+// かたづける（材料はもどる）
+export function removeB(b) {
+  const G = ctx.G, s = G.kitchen.stock, back = b.site ? b.have : b.def.cost;
+  for (const [k, n] of Object.entries(back)) s[k] = (s[k] || 0) + n;
+  if (b.def.chute) removeChute(b);
+  if (b.def.on === 'F') removeNet(b);
+  kickOut(b); mark(b, false);
+  G.world.remove(b.g); G.blds.splice(G.blds.indexOf(b), 1);
+  const i = G.pick.indexOf(b.g); if (i >= 0) G.pick.splice(i, 1);
+  if (b.tag) b.tag.remove();
+  for (const e of allEnts()) if (e.job && e.job.b === b) e.job = null;
+  if (b.def.home) assignHomes();
+  ctx.fx.chips(b.g.position, 0xffffff, 10, 1.2); updStock(); updHud();
+}
+
+// 移す（工事のとちゅうでも、そのまま）
+export function moveB(b, x, y, rot) {
+  kickOut(b);
+  if (b.def.chute && !b.site) removeChute(b);
+  if (b.def.on === 'F' && !b.site) removeNet(b);
+  mark(b, false);
+  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot });
+  if (b.frame) { b.g.remove(b.frame); b.frame = siteModel(w, h); b.g.add(b.frame); }
+  setPos(b); mark(b, true); b.g.visible = true; b.pop = .4;
+  if (b.def.chute && !b.site) addChute(b);
+  if (b.def.on === 'F' && !b.site) addNet(b);
+  if (b.def.home) assignHomes();
+}
+
+// ---------- 工事 ----------
+export const sites = () => ctx.G.blds.filter(b => b.site);
+// e 以外が頭にのせて運んでいる、その工事の材料
+function onTheWay(b, k) { let n = 0; for (const e of allEnts()) if (e.job && e.job.b === b) for (const c of e.carry) if (c === k) n++; return n; }
+// まだ運ばないといけない物 { k: 数 }
+export function stillNeed(b) {
+  const out = {};
+  for (const [k, n] of Object.entries(b.def.cost)) { const r = n - (b.have[k] || 0) - onTheWay(b, k); if (r > 0) out[k] = r; }
+  return out;
+}
+export const ready = b => Object.entries(b.def.cost).every(([k, n]) => (b.have[k] || 0) >= n);
+
+// 運んできた物を工事に入れる。入れた数
+export function putIn(b, e) {
+  let n = 0;
+  for (let i = e.carry.length - 1; i >= 0; i--) {
+    const k = e.carry[i]; if ((b.have[k] || 0) < (b.def.cost[k] || 0)) { b.have[k] = (b.have[k] || 0) + 1; e.carry.splice(i, 1); n++; }
+  }
+  if (n) ctx.fx.chips(b.g.position, 0xd9b98a, 4 + n, 1);
+  return n;
+}
+
+// トントン（たたく子の数だけ早い）。できたら true
+export function hammer(b, dt) {
+  if (!b.site) return true;
+  b.t += dt; b.m.scale.y = Math.max(.02, b.t / total(b));
+  if (b.t >= total(b)) { finish(b); return true; }
+  return false;
+}
+
+// 毎こま：できたときの ぷるん・工事の札の場所と中身
+export function updBuild(dt) {
+  const G = ctx.G, s = G.kitchen.stock;
+  for (const b of G.blds) {
+    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, 1 - k * .2, 1 + k * .25); }
+    if (!b.tag) continue;
+    const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z });
+    b.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+    let txt;
+    if (ready(b)) txt = 'トントン ' + Math.floor(b.t / total(b) * 100) + '%';
+    else txt = Object.entries(b.def.cost).map(([k, n]) => {
+      const h = b.have[k] || 0; return iname(k) + ' ' + h + '/' + n + (h < n && !(s[k] > 0) && !onTheWay(b, k) ? '（たりない）' : '');
+    }).join('・');
+    if (b.tag.textContent !== txt) b.tag.textContent = txt;
+  }
+}

@@ -7,15 +7,15 @@ import { MAP } from './data/maps.js';
 import { PLANS, SHAPES, CARGO } from './data/drift.js';
 import { ITEMS } from './data/items.js';
 import { C } from './data/colors.js';
-import { cargoModel } from './models/decos.js';
+import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
 
-// opts.plan：のってくる物（なければ材料をランダム）  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
+// opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
   const G = ctx.G, gr = G.gr, rnd = ctx.rnd, W = G.W, H = G.H;
-  const [w, h] = SHAPES[Math.floor(rnd() * SHAPES.length)];
+  const [w, h] = opts.shape || SHAPES[Math.floor(rnd() * SHAPES.length)];
   const land = (x, y) => gr.inside(x, y) && G.grid[y][x] !== '~', cands = [];
   for (let y = 1; y + h < H; y++) for (let x = 1; x + w < W; x++) {
     let ok = true, touch = 0;
@@ -36,7 +36,7 @@ export function spawnDrift(opts = {}) {
   // 島のまん中から外へ向かう向きの、遠くから流れてくる
   let lx = 0, ly = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (land(x, y)) { lx += x; ly += y; n++; }
   let dx = x0 + w / 2 - lx / n, dy = y0 + h / 2 - ly / n; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-  const plan = opts.plan || PLANS[Math.floor(rnd() * PLANS.length)]; G.driftN++;
+  const plans = PLANS.filter(p => G.lv >= 5 || !p.includes('ore')), plan = opts.plan || plans[Math.floor(rnd() * plans.length)]; G.driftN++;
   const g = new T.Group(), S = [], tiles = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const X = x0 + i, Y = y0 + j; tiles.push([X, Y]); G.reserved.add(gr.key(X, Y));
@@ -62,7 +62,7 @@ function dock(d) {
   const G = ctx.G, gr = G.gr; d.g.position.set(0, 0, 0);
   for (const [x, y] of d.tiles) { G.grid[y][x] = '.'; G.reserved.delete(gr.key(x, y)); }
   for (const c of d.cargo) {
-    if (CARGO[c.kind].frozen) { d.g.remove(c.m); mkIce(c.x, c.y, true, false); }
+    if (CARGO[c.kind].frozen || CARGO[c.kind].ore) { d.g.remove(c.m); mkIce(c.x, c.y, !!CARGO[c.kind].frozen, false, !!CARGO[c.kind].ore); }
     else G.cargo.set(gr.key(c.x, c.y), c);
   }
   const ct = d.tiles[0]; ctx.fx.chips({ x: gr.wx(ct[0]), z: gr.wz(ct[1]) }, 0xffffff, 10, 1.4);
@@ -72,7 +72,7 @@ function dock(d) {
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
   // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
-  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, toast: q.toast, near: true }); }
+  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true }); }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);

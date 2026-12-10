@@ -69,7 +69,7 @@ export function createStage(el, o = {}) {
   const sea = o.sea ?? 0x2a82c4;
   const scene = new T.Scene(); scene.background = new T.Color(sea);
   const cam = new T.OrthographicCamera(-5, 5, 5, -5, .1, 200);
-  scene.add(new T.HemisphereLight(o.sky ?? 0xe4f3ff, o.ground ?? 0x6f9cc2, o.hemi ?? 1.4));
+  const hemi = new T.HemisphereLight(o.sky ?? 0xe4f3ff, o.ground ?? 0x6f9cc2, o.hemi ?? 1.4); scene.add(hemi);
   const sun = new T.DirectionalLight(o.sunColor ?? 0xfff0d6, o.sun ?? 2.1);
   sun.position.set(-7, 14, 8); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
@@ -82,5 +82,5 @@ export function createStage(el, o = {}) {
     const sc = sun.shadow.camera;
     sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = 60; sc.updateProjectionMatrix();
   };
-  return { renderer, scene, cam, sun, shadowBox };
+  return { renderer, scene, cam, sun, hemi, seaMesh, shadowBox };
 }

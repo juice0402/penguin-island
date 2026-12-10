@@ -4,13 +4,14 @@ export const PLANS = [
   ['wood', 'fishbox'],
   ['wood', 'wood'],
   ['fishbox', 'wood'],
+  ['ore', 'wood'],      // いしの岩（Lv5 から）
 ];
 // BY_LV：にぎわいの Lv が上がったときにくる流氷（仲間はここでだけくる）。toast：流れてくるときのお知らせ
 export const BY_LV = {
   2: { plan: ['frozen', 'wood'], toast: '流氷に だれか のってる…！' },
   3: { plan: ['bottle', 'wood'] },
   4: { plan: ['frozen', 'fishbox'], toast: 'また 流氷に だれか のってる！' },
-  5: { plan: ['frozen', 'wood'], toast: 'また 流氷に だれか のってる！' },
+  5: { plan: ['ore', 'ore', 'frozen', 'fishbox'], shape: [4, 3], toast: '大きな 流氷が くる…！ 新しい 土地だ' },
   6: { plan: ['frozen', 'fishbox', 'wood'], toast: 'また 流氷に だれか のってる！' },
   7: { plan: ['frozen', 'wood'], toast: 'また 流氷に だれか のってる！' },
 };
@@ -23,4 +24,5 @@ export const CARGO = {
   fishbox: { give: ['fish', 'fish'] },
   bottle: { unlock: 'yaki', big: 'レシピ！', toast: 'レシピの びん！ やき魚（にぎわい2ばい）が 作れるように なったよ' },
   frozen: { frozen: true },
+  ore: { ore: true },     // いしの岩（ほると いし）
 };

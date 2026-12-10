@@ -1,0 +1,243 @@
+// ペンギン島：くらし（時こく・朝昼夕夜の明るさ・おなか・ねる・おうち・あそぶ）
+import { T } from '../engine/core.js';
+import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
+import { tileOf, faceTo, allEnts } from './penguins.js';
+import { goAdj, goTo, goNear, rectAdj } from './jobs.js';
+import { claimDish, eatDish, addNigi } from './kitchen.js';
+import { doorOf, center } from './build.js';
+import { clockHud } from './hud.js';
+
+// ---------- 時こく ----------
+export const isNight = h => h >= 21 || h < 5.5;
+// 夜の深さ 0〜1（18時から暗くなって21時でいちばん暗い・5時から明るくなって7時で昼）
+export function nightK(h = ctx.G.clock) {
+  if (h >= 21 || h < 5) return 1;
+  if (h >= 18) return (h - 18) / 3;
+  if (h < 7) return 1 - (h - 5) / 2;
+  return 0;
+}
+// 明るさの表：[時, 太陽, 空の光, 空と海の色, 太陽の色]
+const SKY = [
+  [0, .35, .62, 0x123056, 0x9ab8ff], [5, .35, .62, 0x123056, 0x9ab8ff], [6.5, 1.3, 1, 0x5a86b8, 0xffc89a],
+  [8, 2.1, 1.4, 0x2a82c4, 0xfff0d6], [16.5, 2.1, 1.4, 0x2a82c4, 0xfff0d6], [19, 1.3, 1, 0x3a5f96, 0xffa070],
+  [21, .35, .62, 0x123056, 0x9ab8ff], [24, .35, .62, 0x123056, 0x9ab8ff],
+];
+const cA = new T.Color(), cB = new T.Color();
+function sky() {
+  const h = ctx.G.clock, st = ctx.stage; let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] <= h) i++;
+  const a = SKY[i], b = SKY[i + 1], k = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0])));
+  st.sun.intensity = a[1] + (b[1] - a[1]) * k; st.hemi.intensity = a[2] + (b[2] - a[2]) * k;
+  cA.setHex(a[3]).lerp(cB.setHex(b[3]), k); st.scene.background.copy(cA); st.seaMesh.material.color.copy(cA);
+  cA.setHex(a[4]).lerp(cB.setHex(b[4]), k); st.sun.color.copy(cA);
+  st.sun.position.x = -7 + (h - 12) * .5;
+}
+export function setClock(h) { ctx.G.clock = h; sky(); glows(); clockHud(); }
+
+// 夜に光る物（イグルーの入口は、中にだれかいると明るい）
+function glows() {
+  const G = ctx.G, n = nightK();
+  for (const b of G.blds) {
+    if (b.site) continue; const inn = G.helpers.some(h => h.inside === b);
+    for (const m of b.m.userData.glows || []) if (!m.userData.keep) m.material.emissiveIntensity = n * (m.userData.door ? (inn ? 2 : .35) : 1.8);
+  }
+}
+
+export function updClock(dt) {
+  const G = ctx.G, was = G.clock;
+  G.clock += dt * 24 / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
+  if (G.clock >= 24) { G.clock -= 24; G.day++; }
+  if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('夜に なったよ。みんな ねる じかん');
+  if (was < 6 && G.clock >= 6) ctx.fx.toast(G.day + '日め の あさ！');
+  // おひる・ばんごはんは、みんなで テーブルへ
+  for (const [hr, txt] of [[12, 'おひるごはんの じかん！'], [18, 'ばんごはんの じかん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
+    ctx.fx.toast(txt); for (const h of G.helpers) if (h.state !== 'sleep') h.hunger = Math.max(h.hunger, 1);
+  }
+  sky(); glows(); if (Math.floor(was) !== Math.floor(G.clock)) clockHud();
+}
+
+// ---------- おうち ----------
+export function assignHomes() {
+  const G = ctx.G, homes = G.blds.filter(b => !b.site && b.def.home);
+  for (const h of G.helpers) if (h.home && !homes.includes(h.home)) h.home = null;
+  for (const b of homes) {
+    let n = G.helpers.filter(h => h.home === b).length;
+    for (const h of G.helpers) if (!h.home && n < b.def.home) { h.home = b; n++; ctx.fx.float(h.name + 'の おうち', h.pos, 1.5); }
+  }
+}
+// 建物を動かす・こわすとき、中でねている子は外へ
+export function kickOut(b) {
+  for (const h of ctx.G.helpers) if (h.inside === b) { const d = doorOf(b); outOf(h, d); h.state = 'idle'; h.t = .5; }
+}
+function outOf(h, d) {
+  const gr = ctx.G.gr; h.inside = null; h.P.root.visible = true;
+  if (d) { h.pos.set(gr.wx(d.sx), 0, gr.wz(d.sy)); h.stand = [d.sx, d.sy]; }
+}
+
+// ---------- 考える ----------
+// くらしのこと（ねる・食べる）を先に決める。決めたら true
+export function lifeThink(h) {
+  const G = ctx.G;
+  if (isNight(G.clock)) { goSleep(h); return true; }
+  if (h.hunger >= 1 && goEat(h)) return true;
+  return false;
+}
+
+function goSleep(h) {
+  const b = h.home;
+  if (b) { const d = doorOf(b); if (d && goTo(h, d.sx, d.sy, d.sx, d.sy, 'home')) return; }
+  // おうちのない子は、テーブルのそばで まるくなって ねる
+  const G = ctx.G, gr = G.gr, T2 = G.table, tiles = [];
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (gr.walk(T2.x + dx, T2.y + dy)) tiles.push([T2.x + dx, T2.y + dy]);
+  if (goNear(h, tiles, T2.x, T2.y, 'sleepOut')) return;
+  h.state = 'sleep'; h.t = 0;
+}
+
+export function goEat(h) {
+  const d = claimDish(h); if (!d) return false;
+  const T2 = ctx.G.table; if (goAdj(h, T2.x, T2.y, 'eat')) { h.eatD = d; return true; }
+  d.claim = null; return false;
+}
+
+// あそぶ（仕事がないとき・夕方）。あそび場があればそこで。なければ雪だま・海をながめる
+export function goPlay(h) {
+  const G = ctx.G, gr = G.gr, rnd = ctx.rnd;
+  const spots = G.blds.filter(b => !b.site && b.def.play), opts = [];
+  for (const b of spots) opts.push(b, b);
+  if (G.helpers.length > 1) opts.push('ball');
+  opts.push('look');
+  const pick = opts[Math.floor(rnd() * opts.length)];
+  if (pick === 'ball' || pick === 'look') {
+    const [sx, sy] = tileOf(h), tiles = [];
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = sx + dx, y = sy + dy; if (!gr.walk(x, y)) continue;
+      if (pick === 'look' && !gr.adj(x, y).length) continue;
+      if (pick === 'look' && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => gr.inside(x + a, y + c) && G.grid[y + c][x + a] === '~')) continue;
+      tiles.push([x, y]);
+    }
+    if (!tiles.length) return false;
+    const t = tiles[Math.floor(rnd() * tiles.length)];
+    if (goTo(h, t[0], t[1], t[0], t[1], 'play')) { h.play = { type: pick }; return true; }
+    return false;
+  }
+  return goPlayAt(h, pick);
+}
+// あそび場 b で あそぶ（リーダーも）
+export function goPlayAt(h, b) {
+  const gr = ctx.G.gr;
+  if (b.def.play === 'slide') {
+    // はしごの前（回した向きの左はし）へ
+    const c = center(b), a = b.rot * Math.PI / 2, lx = -(b.def.w / 2 + .5);
+    const X = c.X + lx * Math.cos(a), Z = c.Z - lx * Math.sin(a), [tx, ty] = gr.tileAt(X, Z);
+    if (goTo(h, tx, ty, tx, ty, 'play')) { h.play = { type: 'slide', b }; return true; }
+    return false;
+  }
+  if (goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play')) { h.play = { type: b.def.play, b }; return true; }
+  return false;
+}
+
+// ---------- 着いたとき ----------
+export function arriveLife(h) {
+  const k = h.target && h.target.kind, gr = ctx.G.gr;
+  if (k === 'home') {
+    const b = h.home, d = b && doorOf(b); if (!d) { h.state = 'sleep'; h.t = 0; return true; }
+    h.state = 'enter'; h.t = 0; h.door = d; h.face = Math.atan2(d.X - h.pos.x, d.Z - h.pos.z); return true;
+  }
+  if (k === 'sleepOut') { h.state = 'sleep'; h.t = 0; h.face = ctx.rnd() * 6; return true; }
+  if (k === 'eat') {
+    const d = h.eatD; if (!d || !d.m.parent) { h.eatD = null; return false; }
+    h.state = 'eat'; h.t = 0; faceTo(h, ctx.G.table.x, ctx.G.table.y); return true;
+  }
+  if (k === 'play') {
+    h.state = 'play'; h.t = 0; const p = h.play || { type: 'look' };
+    if (p.b) { const c = center(p.b); h.face = Math.atan2(c.X - h.pos.x, c.Z - h.pos.z); p.x0 = h.pos.x; p.z0 = h.pos.z; }
+    else if (p.type === 'look') {
+      const [x, y] = tileOf(h); for (const [a, c] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (gr.inside(x + a, y + c) && ctx.G.grid[y + c][x + a] === '~') { faceTo(h, x + a, y + c); break; }
+    }
+    return true;
+  }
+  return false;
+}
+
+// ---------- 毎こま（くらしの動き）。動かしたら true ----------
+export function updLife(h, dt, think) {
+  const G = ctx.G; h.hunger += dt / TUNE.hungerSec;
+  if (h.hunger > 1.2 && h.state !== 'sleep' && h.state !== 'eat') {
+    h.grumble -= dt; if (h.grumble <= 0) { h.grumble = 18; ctx.fx.float('おなか すいた…', h.pos, 1.5, 'warn'); }
+  }
+  // 歩いているとちゅうで夜になったら、ねに帰る
+  if (isNight(G.clock) && (['idle', 'work', 'play'].includes(h.state) || (h.state === 'walk' && !['home', 'sleepOut'].includes(h.target?.kind)))) {
+    h.play = null; h.pos.y = 0; h.sliding = h.climb = false; think(h); return true;
+  }
+  const s = h.state;
+  if (s === 'enter') {
+    h.t += dt; const d = h.door, k = Math.min(1, h.t / .7);
+    h.pos.x += (d.X - h.pos.x) * Math.min(1, dt * 5); h.pos.z += (d.Z - h.pos.z) * Math.min(1, dt * 5); h.moving = true;
+    if (k >= 1) { h.inside = h.home; h.P.root.visible = false; h.state = 'sleep'; h.t = 0; }
+    return true;
+  }
+  if (s === 'sleep') {
+    h.t += dt; h.zz -= dt;
+    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8); }
+    if (!isNight(G.clock) && G.clock >= h.wakeAt) {
+      if (h.inside) outOf(h, doorOf(h.inside));
+      h.state = 'wake'; h.t = 0; h.face = 0; h.hunger = Math.max(h.hunger, .9); h.wakeAt = 6 + ctx.rnd() * .9;
+    }
+    return true;
+  }
+  if (s === 'wake') { h.t += dt; if (h.t > 1.6) { h.morning = true; think(h); } return true; }
+  if (s === 'eat') {
+    h.t += dt; const d = h.eatD;
+    if (!d || !d.m.parent) { h.eatD = null; think(h); return true; }
+    if (h.t >= TUNE.eatTime) { eatDish(d, h); h.eatD = null; h.hunger = 0; think(h); }
+    return true;
+  }
+  if (s === 'play') { updPlay(h, dt, think); return true; }
+  return false;
+}
+
+// あそびの中身（おどる・すべり台・雪だま・海をながめる）
+export function updPlay(h, dt, think) {
+  const p = h.play || { type: 'look' }, G = ctx.G; h.t += dt;
+  if (p.type === 'slide' && p.b) {
+    // はしごを のぼって（0〜1.2秒）・すべって（〜2秒）・下で ぴょん
+    const b = p.b, c = center(b), a = b.rot * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), k = h.t % 3.2;
+    let lx, y;
+    if (k < 1.2) { lx = -.88; y = k / 1.2 * 1.05; h.climb = true; }
+    else if (k < 2) { const q = (k - 1.2) / .8; lx = -.5 + q * 1.5; y = 1.0 - q * .95; h.climb = false; h.sliding = true; }
+    else { lx = b.def.w / 2 + .35; y = Math.max(0, Math.sin((k - 2) / .4 * Math.PI) * .25) * (k < 2.4 ? 1 : 0); h.sliding = false; }
+    h.pos.x = c.X + lx * ca; h.pos.z = c.Z - lx * sa; h.pos.y = y; h.face = a + Math.PI / 2;
+    if (k >= 2 && k - dt < 2) { ctx.fx.chips(h.pos, 0xffffff, 6, 1); ctx.fx.float('きゃー！', h.pos, 1.3); }
+  }
+  if (p.type === 'ball') {
+    p.cd = (p.cd ?? .8) - dt;
+    if (p.cd <= 0) {
+      p.cd = 2 + ctx.rnd() * 1.5;
+      const tgt = G.helpers.filter(o => o !== h && o.P.root.visible && Math.hypot(o.pos.x - h.pos.x, o.pos.z - h.pos.z) < 5)[0];
+      const to = tgt ? tgt.pos : { x: h.pos.x + Math.sin(h.face) * 3, z: h.pos.z + Math.cos(h.face) * 3 };
+      if (tgt) h.face = Math.atan2(to.x - h.pos.x, to.z - h.pos.z);
+      h.throwT = .35; throwBall(h, to, tgt);
+    }
+  }
+  if (h.t >= TUNE.playSec) {
+    h.pos.y = 0; h.sliding = h.climb = false;
+    if (p.b && p.b.def.play) { addNigi(TUNE.playNigi); ctx.fx.float('たのしい！ +' + TUNE.playNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }
+    if (p.type === 'slide' && p.b) { const [tx, ty] = G.gr.tileAt(h.pos.x, h.pos.z); if (!G.gr.walk(tx, ty)) { h.pos.x = p.x0; h.pos.z = p.z0; } h.stand = G.gr.tileAt(h.pos.x, h.pos.z); }
+    h.play = null; h.playDone = ctx.t; think(h);
+  }
+}
+
+// 雪だまを投げる（当たった子は くるっ）
+function throwBall(h, to, tgt) {
+  const G = ctx.G, m = new T.Mesh(new T.BoxGeometry(.13, .13, .13), new T.MeshStandardMaterial({ color: 0xffffff }));
+  m.position.set(h.pos.x, .7, h.pos.z); G.world.add(m);
+  const dur = .6, g = 9; ctx.fx.part(m, (to.x - h.pos.x) / dur, g * dur / 2 - .3 / dur, (to.z - h.pos.z) / dur, dur, g, 6);
+  if (tgt) setTimeout(() => { if (!ctx.G || !tgt.P.root.visible) return; tgt.hit = .6; ctx.fx.chips(tgt.pos, 0xffffff, 6, 1); ctx.fx.float('きゃっ', tgt.pos, 1.2); }, dur * 1000);
+}
+
+// 場面用：いますぐ ねる
+export function sleepNow(h) {
+  const d = h.home && doorOf(h.home);
+  if (d) { h.inside = h.home; h.P.root.visible = false; h.pos.set(d.X, 0, d.Z); }
+  h.state = 'sleep'; h.t = 0; h.path = []; h.target = null;
+}

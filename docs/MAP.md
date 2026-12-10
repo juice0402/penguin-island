@@ -15,35 +15,42 @@
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
-- main.js：つなぐ・毎こま（frame）・画面合わせ（layout）
-- state.js：ctx（ctx.G がいまの島）
-- world.js：島づくり buildWorld・雪のマス landTile・氷 mkIce/removeIce・歩けるか walk・カメラの範囲 landBounds・氷が生える・Lv の建物が立つ（updWorld）
-- penguins.js：ペンギンを作る mkEnt/mkHelper・係 setRole・頭の荷物 restack・見た目の動き animEnt
-- jobs.js：なかまの仕事 think/updHelper・道 stepPath/goAdj/goTo・ほる hitIce・釣る catchFish・運ぶ deliver・助ける
-- player.js：リーダー updPlayer・タップした所へ行って仕事 onTapWorld（なかまのタップは係の交代）・スティック stickMove・止まると使う autoAct
-- kitchen.js：料理 updKitchen（recipes の表どおり）・テーブル serve/updTable・にぎわいと Lv addNigi
-- drift.js：漂流 spawnDrift/updDrift・ひろう pickupAt
-- hud.js：上の表示（items の表から作る）・下のヒント
-- scenes.js：場面 start・drift・friend・cook・rescue（?scene=）
+- main.js：つなぐ・1こまの動き tick・画面合わせ layout・?dev=1 のとき window.__ctx と早送り window.__step(こま数)
+- state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
+- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・氷が生える
+- penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
+- jobs.js：なかまの考え think（くらし → 運ぶ → 係の仕事 → あそぶ）・updHelper・道 stepPath/goNear/goAdj/goTo/rectAdj・ほる hitIce・釣る catchFish・入れる deliver/deliverTo・係えらび pickRole
+- carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
+- life.js：時こくと明るさ updClock/setClock（夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
+- kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
+- logistics.js：運びこむ所 dropPoints/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
+- build.js：建物（置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
+- buildui.js：建てるモード（カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap
+- player.js：リーダー updPlayer・タップの行き先 onTapWorld（なかま→札・テーブル→食べる・工事→材料を運んでトントン・あそび場→あそぶ）
+- drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
+- hud.js：上の表示（Lv・時こく clockHud・ためた物）・ヒント hint・なかまの札 openPanel/drawPanel
+- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
 - style.css：画面の見た目
 
 ## game/data/（中身を足すのはここだけ）
-- tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI（tapControl：1＝タップ〔決まり〕・0＝スティック）
+- tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI
 - maps.js：島の地図（文字の意味は上に書いてある）・startHelpers（0＝ひとりぐらしではじまる）
-- items.js：アイテム（さかな・こおり・りゅうぼく）と係（つり・りょうり・ほり）
+- items.js：アイテム（さかな・こおり・いし・りゅうぼく）・係（つり・りょうり・ほり・はこび）・名前
 - recipes.js：料理（さしみ・やき魚）
-- drift.js：時間でくる材料の流氷 PLANS・Lv のごほうびの流氷 BY_LV（仲間はここだけ）・流氷の形 SHAPES・ひろうとどうなるか CARGO
-- decos.js：Lv の線 LV と、立つ建物 DECOS
+- buildings.js：建てる物（大きさ・材料・Lv・おうち・倉庫・あそび場・すべり台・道…）
+- drift.js：時間でくる材料の流氷 PLANS・Lv のごほうびの流氷 BY_LV（仲間はここだけ・Lv5 は大きな新しい土地）・流氷の形 SHAPES・ひろうとどうなるか CARGO
+- levels.js：にぎわいの Lv の線 LV
 - colors.js：色
 
 ## game/models/（模型。絵はコードだけ）
-- penguin.js：ペンギン・帽子と道具
-- items.js：持つ物・料理・氷のブロック・ひび
-- decos.js：Lv の建物・漂流の荷物
-- stalls.js：岩・つり穴・調理台（屋根は前だけ）・テーブル
+- penguin.js：ペンギン（頭・目・くちばしが動く）・帽子と道具（つるはし・つりざお・おたま・かなづち）
+- items.js：持つ物・料理・氷のブロック・いしの岩・ひび
+- cargo.js：漂流の荷物
+- stalls.js：岩・つり穴・調理台（屋根なし・ふたのない なべ・具 mixChunks）・テーブル
+- buildings.js：建てる物（イグルー 2×2 の入口つき・倉庫・しかけ網・すべり台・ゆきだるま・ランタン・かまど・道）・工事のわく siteModel・置く前の見本 ghostModel
 
 ## 確かめ
-- tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py drift --dev`
+- tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`
 
 ## そのほか
 - lab/penguin-lab.html：引っ越す前の見本（1ファイル・CDN の three.js r158）。参考だけ

@@ -1,5 +1,6 @@
-// ペンギン島：ペンギン（リーダーとなかま）の作りと、見た目の動き
+// ペンギン島：ペンギン（リーダーとなかま）の作りと、見た目の動き・しぐさ
 import { ctx } from './state.js';
+import { NAMES } from './data/items.js';
 import { peng, setRoleLook } from './models/penguin.js';
 import { item } from './models/items.js';
 
@@ -12,6 +13,7 @@ export function mkEnt(kind, x, y) {
   const e = {
     P, kind, pos: P.root.position, path: [], carry: [], state: 'idle', t: .4, face: 0, target: null, stand: [x, y],
     role: null, moving: false, pop: 0, ph: ctx.rnd() * 10, vx: 0, vz: 0, hold: 0, slide: false, spray: 0,
+    blink: 1 + ctx.rnd() * 3, joy: 0, hit: 0, wave: 0, waveCd: 4, throwT: 0, look: 0,
   };
   e.pos.set(G.gr.wx(x), 0, G.gr.wz(y)); setRoleLook(P, null); G.world.add(P.root);
   return e;
@@ -20,36 +22,84 @@ export function mkEnt(kind, x, y) {
 export function setRole(e, r) { e.role = r; setRoleLook(e.P, r); }
 
 export function mkHelper(x, y, role) {
-  const e = mkEnt('helper', x, y); setRole(e, role);
+  const G = ctx.G, e = mkEnt('helper', x, y); setRole(e, role);
+  Object.assign(e, {
+    name: NAMES[G.named++ % NAMES.length], auto: true, hunger: .2 + ctx.rnd() * .3, grumble: 6, zz: 0,
+    wakeAt: 6 + ctx.rnd() * .9, home: null, inside: null, job: null, dish: null,
+  });
   e.P.root.scale.setScalar(1.12); e.P.root.userData.pick = { kind: 'helper', h: e };
-  ctx.G.pick.push(e.P.root); ctx.G.helpers.push(e); e.face = ctx.rnd() * 6;
+  G.pick.push(e.P.root); G.helpers.push(e); e.face = ctx.rnd() * 6;
   return e;
 }
 
-// 頭に積んだ物の見た目
+// 頭に積んだ物の見た目（運んでいる料理は いちばん上）
 export function restack(e) {
-  e.P.stack.clear();
-  e.carry.forEach((k, i) => { const m = item(k); m.position.y = i * .15; m.rotation.y = (i % 2) * .4; e.P.stack.add(m); });
+  e.P.stack.clear(); const list = e.dish ? [...e.carry, e.dish.kind] : e.carry;
+  list.forEach((k, i) => { const m = item(k); m.position.y = i * .15; m.rotation.y = (i % 2) * .4; e.P.stack.add(m); });
 }
 
-// 毎こま：向き・よちよち歩き・仕事のしぐさ・助けられたときのジャンプ
+const lerp = (o, k, v, q) => { o[k] += (v - o[k]) * q; };
+
+// 毎こま：向き・よちよち・仕事やくらしの しぐさ（まばたき・見まわす・手をふる・のび・ねる・食べる・おどる…）
 export function animEnt(e, dt) {
-  const P = e.P; let da = e.face - P.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
-  P.root.rotation.y += da * Math.min(1, dt * 12);
-  const tt = ctx.t + e.ph, k = Math.min(1, dt * 14);
+  const P = e.P, G = ctx.G; if (!P.root.visible) return;
+  const isP = e === G.player, st = e.state, wk = st === 'work' && e.target ? e.target.kind : null;
+  const tt = ctx.t + e.ph, k = Math.min(1, dt * 12), K = G.kitchen;
+  // 向き（雪だまが当たったら くるっ）
+  if (e.hit > 0) { e.hit -= dt; P.root.rotation.y += dt * 16; e.face = P.root.rotation.y; }
+  else { let da = e.face - P.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); P.root.rotation.y += da * Math.min(1, dt * 12); }
+  // まばたき（ねているときは目をとじる）
+  e.blink -= dt; if (e.blink <= 0) e.blink = 2 + ctx.rnd() * 3;
+  const shut = st === 'sleep' || (st === 'wake' && e.t > .9) || e.blink < .12;
+  for (const ey of P.eyes) ey.scale.y += ((shut ? .15 : 1) - ey.scale.y) * Math.min(1, dt * 30);
+  // なかまは、リーダーが近くを通ると 手をふる
+  if (!isP) {
+    e.waveCd -= dt; const pl = G.player.pos;
+    if (e.waveCd <= 0 && (st === 'idle' || st === 'walk') && Math.hypot(pl.x - e.pos.x, pl.z - e.pos.z) < 1.8) { e.wave = 1.3; e.waveCd = 14 + ctx.rnd() * 8; }
+  }
+  if (e.wave > 0) e.wave -= dt; if (e.joy > 0) e.joy -= dt; if (e.throwT > 0) e.throwT -= dt;
+
+  let ax = 0, az = 0, alx = 0, al = 0, lx = 0, py = 0, hx = 0, hy = 0, hz = 0, sy = 1 + Math.sin(tt * 2.2) * .012;
+  const holding = e.carry.length || e.dish;
   if (e.moving && !e.slide) {
     const s = Math.sin(tt * 14); P.piv.rotation.z = s * .16; P.fl.position.y = Math.max(0, s) * .05; P.fr.position.y = Math.max(0, -s) * .05;
+    if (!holding) { az = .25 + Math.abs(Math.sin(tt * 14)) * .2; al = -az; }
   } else { P.piv.rotation.z *= .8; P.fl.position.y *= .7; P.fr.position.y *= .7; }
-  const wk = e.state === 'work' && e.target ? e.target.kind : null;
-  let ax = 0, az = 0, al = 0, lx = 0;
+  if (holding && (st === 'walk' || st === 'idle')) { az = 2.55; al = -2.55; hx = -.08; }     // 頭の荷物を つばさで ささえる
+
   if (wk === 'ice') { ax = -1.5 - Math.sin(tt * 10) * .8; lx = .12 + Math.sin(tt * 10) * .08; }
-  else if (wk === 'fish') ax = -1.1 + Math.sin(tt * 3) * .12;
-  else if (wk === 'cook' || wk === 'kitchen') { ax = -1.15; az = .25 + Math.sin(tt * 7) * .3; }
-  else if (e.moving) { az = .25 + Math.abs(Math.sin(tt * 14)) * .2; al = -az; }
-  else if (e.pop > 0) { az = 2.3; al = -2.3; }
+  else if (wk === 'fish') { ax = -1.1 + Math.sin(tt * 3) * .12; hx = .18; hy = Math.sin(tt * .8) * .15; }
+  else if (wk === 'cook' || wk === 'kitchen') {
+    const ph = K.cooking ? K.phase : null; hx = .22;
+    if (ph === 'add') { ax = -2.3 + Math.sin(tt * 12) * .4; az = .35; alx = -1.2; }               // 材料を ぽいっ
+    else if (ph === 'mix') { ax = -1.15 + Math.sin(tt * 6) * .28; az = .25 + Math.cos(tt * 6) * .28; hz = Math.sin(tt * 3) * .06; }  // ぐるぐる
+    else if (ph === 'taste') { ax = -2.5; az = .55; hx = -.1; hz = .22 + Math.sin(tt * 8) * .06; }   // あじみ
+    else { hy = Math.sin(tt * .9) * .4; hx = 0; }
+  } else if (wk === 'build') { ax = -1.6 - Math.sin(tt * 12) * .9; lx = .1 + Math.sin(tt * 12) * .06; hx = .2; }
+  else if (st === 'eat' || wk === 'table') { hx = .35 + Math.sin(tt * 10) * .22; az = .45 + Math.sin(tt * 10) * .2; al = -az; }  // もぐもぐ
+  else if (st === 'sleep') {
+    lx = 1.45; py = .2; az = .3; al = -.3; hx = -.4;
+    if (!e.home && Math.sin(tt * .9) > .92) P.piv.rotation.z = Math.sin(tt * 50) * .06;          // おうちがないと ぶるっ
+  } else if (st === 'wake') {
+    if (e.t < .9) { az = 2.8; al = -2.8; sy = 1.08; hx = -.25; }                                // のびー
+    else { hx = -.4; sy = 1.02; }                                                                 // あくび
+  } else if (st === 'play') {
+    const p = e.play || {};
+    if (p.type === 'dance') { py = Math.abs(Math.sin(tt * 8)) * .18; az = 1.5 + Math.sin(tt * 8); al = -(1.5 - Math.sin(tt * 8)); e.face += dt * 3; }
+    else if (p.type === 'slide') { if (e.climb) { az = 1.4 + Math.sin(tt * 12) * .5; al = -(1.4 - Math.sin(tt * 12) * .5); } else if (e.sliding) { az = 2.6; al = -2.6; lx = -.35; } }
+    else if (p.type === 'ball') { if (e.throwT > 0) { ax = -2.8 + (.35 - e.throwT) * 9; } else { lx = .25; az = .6; al = -.6; } }
+    else { hy = Math.sin(tt * .6) * .6; hx = -.15; py = -.04; }                                   // 海を ながめる
+  } else if (st === 'idle' && !holding) { hy = Math.sin(tt * .7) * .45 * (Math.sin(tt * .23) > 0 ? 1 : 0); }
+  if (e.wave > 0) { az = 2.5 + Math.sin(tt * 16) * .35; hz = .12; }
+  if (e.joy > 0) { py = Math.max(py, Math.sin(Math.min(1, e.joy) * Math.PI) * .35); az = 2.6; al = -2.6; }
   if (e.slide) { ax = 0; az = 1.35; al = -1.35; lx = 1.45; }
-  P.ar.rotation.x += (ax - P.ar.rotation.x) * k; P.ar.rotation.z += (az - P.ar.rotation.z) * k; P.al.rotation.z += (al - P.al.rotation.z) * k;
-  P.piv.rotation.x += (lx - P.piv.rotation.x) * k;
-  P.piv.position.y = e.pop > 0 ? Math.sin((1 - e.pop / .7) * Math.PI) * .6 : P.piv.position.y + ((e.slide ? .2 : 0) - P.piv.position.y) * k;
-  if (e === ctx.G.player) for (const n in P.tools) P.tools[n].visible = (n === wk) || (n === 'cook' && wk === 'kitchen');
+
+  lerp(P.ar.rotation, 'x', ax, k); lerp(P.ar.rotation, 'z', az, k); lerp(P.al.rotation, 'x', alx, k); lerp(P.al.rotation, 'z', al, k);
+  lerp(P.piv.rotation, 'x', lx, k); lerp(P.head.rotation, 'x', hx, k); lerp(P.head.rotation, 'y', hy, k); lerp(P.head.rotation, 'z', hz, k);
+  lerp(P.piv.scale, 'y', sy, k);
+  P.piv.position.y = e.pop > 0 ? Math.sin((1 - e.pop / .7) * Math.PI) * .6 : P.piv.position.y + ((e.slide ? .2 : py) - P.piv.position.y) * Math.min(1, dt * 18);
+  // 持つ道具
+  const tool = wk === 'build' ? 'build' : wk === 'ice' || wk === 'fish' ? wk : wk === 'cook' || wk === 'kitchen' ? 'cook'
+    : !isP && !holding && (st === 'walk' || st === 'idle') ? e.role : null;
+  for (const n in P.tools) P.tools[n].visible = n === tool;
 }
