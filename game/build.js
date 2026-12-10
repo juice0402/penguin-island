@@ -91,7 +91,7 @@ function setPos(b) {
 
 // 置く。done：工事なしで すぐできあがり（材料は先に払っておく）
 export function place(type, x, y, rot, done) {
-  const G = ctx.G, def = BUILDINGS[type], [w, h] = dims(def, rot);
+  const G = ctx.G, def = BUILDINGS[type], [w, h] = dims(def, rot); ctx.saveSoon?.();
   const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
   b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true);
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
@@ -105,7 +105,7 @@ export function place(type, x, y, rot, done) {
 
 // できあがり
 export function finish(b, quiet) {
-  b.site = false; b.t = total(b); b.m.scale.y = 1;
+  b.site = false; b.t = total(b); b.m.scale.y = 1; ctx.saveSoon?.();
   if (b.frame) { b.g.remove(b.frame); b.frame = null; }
   if (b.tag) { b.tag.remove(); b.tag = null; }
   if (b.def.chute) addChute(b);
@@ -117,7 +117,7 @@ export function finish(b, quiet) {
 
 // かたづける（材料はもどる）
 export function removeB(b) {
-  const G = ctx.G, s = G.kitchen.stock, back = b.site ? b.have : b.def.cost;
+  const G = ctx.G, s = G.kitchen.stock, back = b.site ? b.have : b.def.cost; ctx.saveSoon?.();
   for (const [k, n] of Object.entries(back)) s[k] = (s[k] || 0) + n;
   if (b.def.chute) removeChute(b);
   if (b.def.on === 'F') removeNet(b);
@@ -132,7 +132,7 @@ export function removeB(b) {
 
 // 移す（工事のとちゅうでも、そのまま）
 export function moveB(b, x, y, rot) {
-  kickOut(b);
+  kickOut(b); ctx.saveSoon?.();
   if (b.def.chute && !b.site) removeChute(b);
   if (b.def.on === 'F' && !b.site) removeNet(b);
   mark(b, false);

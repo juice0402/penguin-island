@@ -16,7 +16,7 @@
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
-- main.js：つなぐ・1こまの動き tick・画面合わせ layout・?dev=1 のとき window.__ctx と早送り window.__step(こま数)
+- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
 - world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll
 - penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
@@ -31,7 +31,7 @@
 - drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
 - hud.js：上の表示（Lv・時こく clockHud・ためた物）・ヒント hint・なかまの札 openPanel/drawPanel
 - scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
-- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す
+- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す
 - style.css：画面の見た目
 
 ## game/data/（中身を足すのはここだけ）
@@ -52,10 +52,11 @@
 - buildings.js：建てる物（イグルー 2×2 の入口つき・倉庫・しかけ網・すべり台・ゆきだるま・ランタン・かまど・道）・工事のわく siteModel・置く前の見本 ghostModel
 
 ## 確かめ
-- tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`
+- tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`。iPad は `--size 820x1180`（たて）・`--size 1180x820`（よこ）
 - tools/perf.py：重さをはかる（起動の秒・描く回数・三角・1こまの計算・出口の大きさ）。例 `python3 tools/perf.py village night`
 - tools/slim-three.mjs：three.js を縮める（`cd tools && npm i && node slim-three.mjs`）。新しい T.〇〇 を使ったら走らせる
 - tools/savecheck.py：場面をセーブ → 開き直して、中身のちがいとスクショ2枚（tools/out/save.png）。例 `python3 tools/savecheck.py night`。セーブの形を変えたら必ず
+- tools/monkey.py：連打のためし（iPad Air の大きさで ボタン・タップ・ドラッグ・ピンチ・切れた指を でたらめに。なかばで WebGL を消して戻す）。例 `python3 tools/monkey.py 40`・`--size 1180x820 --scene start`
 - ?dev=1 のとき：window.__saveNow()（場面でもセーブ）・window.__snap()（セーブの中身）・調整パネルの「最初から」
 
 ## 軽さの記録（tools/perf.py・村／夜／はじめ）
@@ -63,4 +64,5 @@
 - 12/10 あと：出口 705KB（three.js 2.1MB → 530KB）・描く回数 22／21／11（箱を材料ごとにまとめ描き）・見た目は同じ
 
 ## そのほか
+- App Store（ios-kobo の app.json）：game.extra は engine・game・assets・"origin": "scheme"（file:// ではモジュールが止まる）・zoom none・safeArea ignore・たて。iPad は横にもなる（1180×820・1024×768 も見る）
 - lab/penguin-lab.html：引っ越す前の見本（1ファイル・CDN の three.js r158）。参考だけ

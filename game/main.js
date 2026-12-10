@@ -75,5 +75,10 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
 if (!loadGame()) applyScene(sceneName);   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);
+// WebGL が消えたとき（ホームに戻って しばらくあと など）：three.js が描きなおす。見えているのに3秒もどらなければ、セーブして開き直す
+let lostSec = -1;
+stage.renderer.domElement.addEventListener('webglcontextlost', () => { lostSec = 0; });
+stage.renderer.domElement.addEventListener('webglcontextrestored', () => { lostSec = -1; layout(); });
+setInterval(() => { if (lostSec >= 0 && !document.hidden && ++lostSec >= 3) { saveGame(); location.reload(); } }, 1000);
 if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__saveNow = () => saveGame(true); window.__vox = vox; window.__snap = snapshot; }   // 確かめ用（?dev=1 のときだけ）
 requestAnimationFrame(frame);
