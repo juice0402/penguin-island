@@ -107,8 +107,10 @@ export function loadGame() {
 }
 
 // 毎こま：TUNE.saveEvery 秒ごとに入れる。アプリを とじる・うしろに回すときも入れる
+// 大事なこと（建てる・できた・こわす・移す・Lv・なかま・係）のあとは ctx.saveSoon() → つぎのこまで入れる
 export function autoSave(dt) { timer += dt; if (timer >= TUNE.saveEvery) { timer = 0; saveGame(); } }
 export function initSave() {
+  ctx.saveSoon = () => { timer = TUNE.saveEvery; };
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   addEventListener('pagehide', () => saveGame());
 }

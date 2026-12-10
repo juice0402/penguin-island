@@ -102,7 +102,7 @@ export function hitIce(b, e) {
 }
 
 function rescue(b) {
-  const G = ctx.G, h = mkHelper(b.x, b.y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0;
+  const G = ctx.G, h = mkHelper(b.x, b.y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0; ctx.saveSoon?.();
   ctx.fx.float('！', h.pos, 1.1, 'big');
   if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！ いっしょに くらそう');
   else ctx.fx.toast(h.name + 'が なかまに なったよ！');

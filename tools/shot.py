@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """場面のスクショをスマホの大きさ（390x844）で撮って、横に1枚にならべる。
 
-使い方:  python3 tools/shot.py [場面 ...] [--wait ミリ秒] [--dev]
+使い方:  python3 tools/shot.py [場面 ...] [--wait ミリ秒] [--dev] [--size 1180x820]
          場面を書かないと start cook village night build
 出力:    tools/out/shots.png と、ページのエラー（なければ「エラーなし」）
 いる物:  Python の playwright（chromium）と Pillow。three.js は assets/ から読むので、ネットはいらない
@@ -26,13 +26,13 @@ def serve():
     return srv
 
 
-async def main(scenes, wait, dev):
+async def main(scenes, wait, dev, size):
     srv = serve(); port = srv.server_address[1]; OUT.mkdir(parents=True, exist_ok=True)
     errs, files = [], []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         for s in scenes:
-            pg = await b.new_page(viewport={'width': 390, 'height': 844})
+            pg = await b.new_page(viewport={'width': size[0], 'height': size[1]})
             pg.on('pageerror', lambda e, s=s: errs.append(f'{s}: {e}'))
             pg.on('console', lambda m, s=s: errs.append(f'{s}: {m.text}') if m.type == 'error' else None)
             q = f'?scene={s}' + ('&dev=1' if dev else '')
@@ -55,5 +55,8 @@ if __name__ == '__main__':
     a = sys.argv[1:]; wait = 3000; dev = '--dev' in a
     if '--wait' in a:
         i = a.index('--wait'); wait = int(a[i + 1]); del a[i:i + 2]
+    size = (390, 844)   # スマホ。iPad は --size 820x1180（たて）・1180x820（よこ）
+    if '--size' in a:
+        i = a.index('--size'); size = tuple(int(n) for n in a[i + 1].split('x')); del a[i:i + 2]
     a = [x for x in a if x != '--dev']
-    asyncio.run(main(a or ['start', 'cook', 'village', 'night', 'build'], wait, dev))
+    asyncio.run(main(a or ['start', 'cook', 'village', 'night', 'build'], wait, dev, size))

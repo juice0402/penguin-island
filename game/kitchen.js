@@ -161,7 +161,7 @@ export function updTable(dt) {
 
 export function addNigi(n) {
   const G = ctx.G; G.nigi += n;
-  while (G.lv < LV.length - 1 && G.nigi >= LV[G.lv + 1]) { G.lv++; levelUp(); }
+  while (G.lv < LV.length - 1 && G.nigi >= LV[G.lv + 1]) { G.lv++; levelUp(); ctx.saveSoon?.(); }
   updHud();
 }
 
