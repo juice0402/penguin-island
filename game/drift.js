@@ -11,6 +11,7 @@ import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
+import { sfx } from './sound.js';
 
 // opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
@@ -90,7 +91,7 @@ export function pickupAt(P) {
     if (!c.warned) { c.warned = true; hint('いっぱい！ キッチンへ はこんでから ひろおう', true); }
     return;
   }
-  G.cargo.delete(k); c.m.parent?.remove(c.m);
+  G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
   const got = {}; for (const a of give) if (P.carry.length < TUNE.pcap) { P.carry.push(a); got[a] = (got[a] || 0) + 1; }
   if (give.length) { restack(P); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
   if (def.unlock && !G.unlock.has(def.unlock)) {
