@@ -62,6 +62,16 @@ export function createCamera(cam) {
   // 指でずらす（画面の点の数）。ずらしたあとは free（ついていかない）
   C.pan = (dx, dy) => { C.cx -= dx / C.s; C.cy += dy / C.s; C.free = true; C.apply(); };
 
+  // pos が画面のはしに近づいたときだけ、少しずらす（まん中には戻さない）。
+  // mx・my：はしから何わりの所で ずらしはじめるか。画面の外にいるとき（指で見わたしているとき）は何もしない
+  C.keep = (pos, mx, my, k) => {
+    const v = C.v, [sx, sy] = C.project(pos), y0 = v.top, y1 = v.top + v.ah;
+    if (sx < 0 || sx > v.w || sy < y0 || sy > y1) return;
+    const xl = v.w * mx, xr = v.w * (1 - mx), yt = y0 + v.ah * my, yb = y1 - v.ah * my;
+    const dx = sx < xl ? sx - xl : sx > xr ? sx - xr : 0, dy = sy < yt ? sy - yt : sy > yb ? sy - yb : 0;
+    if (dx || dy) { const f = C.free; C.pan(-dx * k, -dy * k); C.free = f; }
+  };
+
   // 2本指で大きく・小さく（横に minAcross〜maxAcross マス）
   C.zoomBy = (r, minAcross = 5, maxAcross = 16) => {
     const w = C.v.w; C.s = Math.max(w / maxAcross, Math.min(w / minAcross, C.s * r)); C.apply();

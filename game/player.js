@@ -102,7 +102,7 @@ export function onTapWorld(cx, cy) {
   closePanel();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
-  fx.mark(gr.wx(x), gr.wz(y)); ctx.camApi.free = false; hint();
+  fx.mark(gr.wx(x), gr.wz(y)); hint();
   P.play = null; P.pos.y = 0; P.eatD = null;
   if (k === 'walk' || (k === 'chute' && !P.carry.length)) {
     const [sx, sy] = tileOf(P), p = gr.bfs(sx, sy, new Set([gr.key(x, y)]));

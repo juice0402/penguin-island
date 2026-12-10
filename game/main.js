@@ -61,7 +61,7 @@ function tick(dt) {
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
-    if (!camApi.free) camApi.follow(G.player.pos, Math.min(1, dt * 5));
+    if (ctx.mode !== 'build') camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // リーダーが はしに来たときだけ ずらす
     ctx.fx.update(dt); updPanel(dt);
   }
 }
@@ -71,6 +71,6 @@ buildHud(); mountBuildUi(); buildWorld(); updHud(); clockHud(); hint(); layout()
 new ResizeObserver(layout).observe(stageEl);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
-applyScene(sceneName); hint();
+applyScene(sceneName); hint(); camApi.follow(ctx.G.player.pos, 1);
 if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; }   // 確かめ用（?dev=1 のときだけ）
 requestAnimationFrame(frame);
