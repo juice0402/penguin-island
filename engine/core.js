@@ -1,15 +1,16 @@
 // ボクセルエンジン：描く部品（レンダラー・光・海・箱・まとめ描き）
-import * as T from '../assets/three.module.js';
+import * as T from '../assets/three.2fa788bb.js';
 export { T };
 
 export const BOX = new T.BoxGeometry(1, 1, 1);
 const MC = new Map();
+export const MAT_INFO = new WeakMap();   // mat() で作った材料 → { key, o }（まとめ描き voxbatch.js が使う）
 
 // 色ごとの材料（同じ色は1つを使い回す）
 export function mat(c, o) {
   const k = c + (o ? JSON.stringify(o) : '');
   let m = MC.get(k);
-  if (!m) { m = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {})); MC.set(k, m); }
+  if (!m) { m = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, metalness: 0 }, o || {})); MC.set(k, m); MAT_INFO.set(m, { key: o ? JSON.stringify(o) : '', o }); }
   return m;
 }
 
@@ -64,7 +65,7 @@ export function bounce(x) {
 export function createStage(el, o = {}) {
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;   // r187 から PCFSoft はなくなった（もともと PCF で描いていた）
   el.appendChild(renderer.domElement);
   const sea = o.sea ?? 0x2a82c4;
   const scene = new T.Scene(); scene.background = new T.Color(sea);
