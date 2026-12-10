@@ -1,16 +1,49 @@
 # 地図（penguin-island）
 
-## いま（12/10）
-- lab/penguin-lab.html：見本の1ファイル版（約600行・three.js r158 を CDN から）。探すときは grep -n で
-  - 数字の表：`const TUNE`・調整パネルの行 `TUNE_UI`・漂流でくる物 `DRIFT`・地図 `MAPS`
-  - 模型：`function peng`・`function item`・`function deco`・`function cargoModel`
-  - 世界づくり `buildWorld`・道さがし `bfs` `goAdj` `goTo`・係 `think` `updHelper`・リーダー `updPlayer`
-  - 料理 `updKitchen`・漂流 `spawnDrift` `dock` `updDrift` `pickupAt`・カメラ `setCam` `layout` `slide` `calcBounds`
-  - 画面の上の表示 `updHud`・調整パネル `tuneRows`
+出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールをそのまま読む）。向きは game → engine だけ。
 
-## これから（夜 #1 で作る形）
-- index.html：出口（場所と名前は変えない）
-- assets/：three.js（ES モジュール・版を固定）
-- engine/：描く・カメラ・操作・道さがし・演出・調整パネル・場面の呼び出し（ゲームの直しでは読まない）
-- game/：ペンギン島のしくみ。game/data/（tune・maps・items・recipes・drift・decos）・game/models/（模型）
-- tools/shot.py：場面のスクショをスマホの大きさで1枚にならべる
+## 出口と外の部品
+- index.html：遊ぶ人が開くページ（場所と名前は変えない）。game/style.css と game/main.js を読む
+- assets/three.module.js・three.core.js：three.js r187（npm の three@0.187.0 の build から。手で直さない・読まない）・three.LICENSE
+
+## engine/（ほかのボクセルゲームでも使う。ゲームの直しでは読まない）
+- core.js：レンダラー・光・海（createStage）・箱 bx・まとめ描き batch・色の材料 mat・タップ用の見えない箱 pickBox・乱数 makeRnd・ease/bounce
+- camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・すべる follow・画面→世界の向き screenToWorldDir・タップの当たり pick
+- grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
+- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの印
+- input.js：タップ・左下に出るスティック・スワイプ（入口だけ）・キーボード
+- tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
+
+## game/（ペンギン島）
+- main.js：つなぐ・毎こま（frame）・画面合わせ（layout）
+- state.js：ctx（ctx.G がいまの島）
+- world.js：島づくり buildWorld・雪のマス landTile・氷 mkIce/removeIce・歩けるか walk・カメラの範囲 landBounds・氷が生える・Lv の建物が立つ（updWorld）
+- penguins.js：ペンギンを作る mkEnt/mkHelper・係 setRole・頭の荷物 restack・見た目の動き animEnt
+- jobs.js：なかまの仕事 think/updHelper・道 stepPath/goAdj/goTo・ほる hitIce・釣る catchFish・運ぶ deliver・助ける
+- player.js：リーダー updPlayer・止まると使う autoAct・なかまのタップ onTapWorld
+- kitchen.js：料理 updKitchen（recipes の表どおり）・テーブル serve/updTable・にぎわいと Lv addNigi
+- drift.js：漂流 spawnDrift/updDrift・ひろう pickupAt
+- hud.js：上の表示（items の表から作る）・下のヒント
+- scenes.js：場面 start・drift・cook・rescue（?scene=）
+- style.css：画面の見た目
+
+## game/data/（中身を足すのはここだけ）
+- tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI
+- maps.js：島の地図（文字の意味は上に書いてある）
+- items.js：アイテム（さかな・こおり・りゅうぼく）と係（つり・りょうり・ほり）
+- recipes.js：料理（さしみ・やき魚）
+- drift.js：漂流でくる物 PLANS・流氷の形 SHAPES・ひろうとどうなるか CARGO
+- decos.js：Lv の線 LV と、立つ建物 DECOS
+- colors.js：色
+
+## game/models/（模型。絵はコードだけ）
+- penguin.js：ペンギン・帽子と道具
+- items.js：持つ物・料理・氷のブロック・ひび
+- decos.js：Lv の建物・漂流の荷物
+- stalls.js：岩・つり穴・調理台（屋根は前だけ）・テーブル
+
+## 確かめ
+- tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py drift --dev`
+
+## そのほか
+- lab/penguin-lab.html：引っ越す前の見本（1ファイル・CDN の three.js r158）。参考だけ
