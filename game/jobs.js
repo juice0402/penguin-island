@@ -6,12 +6,13 @@ import { C } from './data/colors.js';
 import { item, crack } from './models/items.js';
 import { allEnts, tileOf, faceTo, mkHelper, restack, setRole } from './penguins.js';
 import { removeIce } from './world.js';
-import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname } from './kitchen.js';
+import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname, freeDish } from './kitchen.js';
 import { nearestDrop, putOnChute } from './logistics.js';
 import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
 import { sites } from './build.js';
 import { updHud, hint } from './hud.js';
+import { sfx, jingle } from './sound.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -91,8 +92,9 @@ export function pickRole(self) {
 export function hitIce(b, e) {
   const G = ctx.G, fx = ctx.fx, col = b.give === 'stone' ? C.rock : C.ice;
   b.hp--; b.shake = .18; fx.chips(b.g.position, col, 4, .9);
+  const k = e === G.player ? 1 : .6; sfx(b.give === 'stone' ? 'rock' : 'ice', b.g.position, k);
   if (b.hp > 0) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
-  removeIce(b); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, 0xffffff, 5, 1);
+  removeIce(b); sfx('break', b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, 0xffffff, 5, 1);
   const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
   for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
@@ -103,7 +105,7 @@ export function hitIce(b, e) {
 
 function rescue(b) {
   const G = ctx.G, h = mkHelper(b.x, b.y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0; ctx.saveSoon?.();
-  ctx.fx.float('！', h.pos, 1.1, 'big');
+  ctx.fx.float('！', h.pos, 1.1, 'big'); jingle('friend');
   if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！ いっしょに くらそう');
   else ctx.fx.toast(h.name + 'が なかまに なったよ！');
   ctx.fx.toast(h.name + 'は じぶんで ' + ROLE[h.role].name + 'を えらんだよ');
@@ -114,7 +116,7 @@ function rescue(b) {
 export function catchFish(e, tg) {
   const G = ctx.G, gr = G.gr, fx = ctx.fx; e.carry.push('fish'); restack(e);
   const hx = gr.wx(tg.x), hz = gr.wz(tg.y);
-  fx.chips({ x: hx, z: hz }, 0x9fd8ff, 6, 1.2);
+  fx.chips({ x: hx, z: hz }, 0x9fd8ff, 6, 1.2); sfx('fish', { x: hx, z: hz }, e === G.player ? 1 : .6);
   const f = item('fish'); f.position.set(hx, .1, hz); G.world.add(f); fx.part(f, (e.pos.x - hx) * 1.6, 4, (e.pos.z - hz) * 1.6, .55, 12, 9);
   fx.float('さかな+1', e.pos, 1.3); e.joy = .35;
 }
@@ -203,7 +205,7 @@ export function updHelper(h, dt) {
   if (h.pop > 0) { h.pop -= dt; return; }
   if (updLife(h, dt, think)) return;
   // おなかがすいて、テーブルに料理があれば、手を止めて食べに行く
-  if (h.state === 'work' && h.hunger >= 1 && h.target?.kind !== 'build' && ctx.G.table.dishes.some(d => !d.claim)) { think(h); return; }
+  if (h.state === 'work' && h.hunger >= 1 && h.target?.kind !== 'build' && ctx.G.table.dishes.some(freeDish)) { think(h); return; }
   if (h.state === 'walk') { h.moving = true; if (stepPath(h, dt, TUNE.helperWalk)) arriveH(h); }
   else if (h.state === 'idle') { h.t -= dt; if (h.t <= 0) think(h); }
   else if (h.state === 'work') {

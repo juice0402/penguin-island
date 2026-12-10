@@ -11,6 +11,7 @@ import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
+import { sfx } from './sound.js';
 
 // opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
@@ -69,10 +70,11 @@ function dock(d) {
   ctx.fx.toast('流氷が くっついて 島が ひろがった！'); landBounds();
 }
 
+let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
   // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
-  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true }); }
+  if (!G.drifts.length && G.driftQ.length && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);
@@ -89,7 +91,7 @@ export function pickupAt(P) {
     if (!c.warned) { c.warned = true; hint('いっぱい！ キッチンへ はこんでから ひろおう', true); }
     return;
   }
-  G.cargo.delete(k); c.m.parent?.remove(c.m);
+  G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
   const got = {}; for (const a of give) if (P.carry.length < TUNE.pcap) { P.carry.push(a); got[a] = (got[a] || 0) + 1; }
   if (give.length) { restack(P); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
   if (def.unlock && !G.unlock.has(def.unlock)) {

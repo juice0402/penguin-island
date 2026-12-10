@@ -10,6 +10,7 @@ import { updStock } from './kitchen.js';
 import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
+import { sfx } from './sound.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -74,6 +75,7 @@ function mark(b, on) {
   // 上に立っていた子は となりへ ぴょん・通る道がかかった子は 考えなおす
   if (!blocks(b.def)) return;
   for (const e of allEnts()) {
+    if (e.inside) continue;   // イグルーの中で ねている子は そのまま
     const [x, y] = tileOf(e), inside = G.built.has(gr.key(x, y));
     if (inside) { const a = nearFree(x, y); if (a) { e.pos.x = gr.wx(a[0]); e.pos.z = gr.wz(a[1]); e.stand = a; e.pop = .35; } }
     if (inside || e.path.some(([px, py]) => G.built.has(gr.key(px, py)))) { e.path = []; e.state = 'idle'; e.t = .2; }
@@ -111,7 +113,7 @@ export function finish(b, quiet) {
   if (b.def.chute) addChute(b);
   if (b.def.on === 'F') addNet(b);
   if (b.def.home) assignHomes();
-  if (!quiet) { b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
+  if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
   updHud();
 }
 
@@ -178,7 +180,7 @@ export function hammer(b, dt) {
 export function updBuild(dt) {
   const G = ctx.G, s = G.kitchen.stock;
   for (const b of G.blds) {
-    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, 1 - k * .2, 1 + k * .25); }
+    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, (b.site ? Math.max(.02, (b.t || 0) / total(b)) : 1) * (1 - k * .2), 1 + k * .25); }   // 工事中は 工事の高さのまま
     if (!b.tag) continue;
     const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z });
     b.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;

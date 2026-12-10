@@ -6,6 +6,7 @@ import { buildingModel, ghostModel } from './models/buildings.js';
 import { DIRS } from './logistics.js';
 import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, bAt } from './build.js';
 import { closePanel } from './hud.js';
+import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const U = { tool: null, type: null, rot: 0, x: 0, y: 0, ghost: null, moving: null };
@@ -71,10 +72,13 @@ export function pickType(t) {
 function makeGhost() {
   clearGhost(); const d = BUILDINGS[U.type], [w, h] = dims(d, U.rot);
   const g = ghostModel(w, h), m = buildingModel(U.type); m.rotation.y = U.rot * Math.PI / 2;
-  m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
+  m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.ghost = 1; o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
   g.add(m); U.ghost = g; ctx.G.world.add(g);
 }
-function clearGhost() { if (U.ghost) { U.ghost.parent?.remove(U.ghost); U.ghost = null; } }
+function clearGhost() {
+  if (!U.ghost) return; U.ghost.parent?.remove(U.ghost);
+  U.ghost.traverse(o => { if (o.isMesh && o.material.userData.ghost) o.material.dispose(); }); U.ghost = null;   // 写した材料は すてる
+}
 
 // 世界の点 (px,pz) のまわりに見本を合わせる
 function at(px, pz) {
@@ -98,14 +102,14 @@ function confirm() {
   if (!U.ghost) return;
   const d = BUILDINGS[U.type], why = whyNot(U.type, U.x, U.y, U.rot, U.moving);
   if (why) { msg(why); return; }
-  if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot); U.moving = null; setTool(null); msg('移したよ'); return; }
+  if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot); sfx('place'); U.moving = null; setTool(null); msg('移したよ'); return; }
   if (d.instant) {
     const lk = lack(d); if (lk.length) { msg(lk.join('・') + 'が たりないよ'); return; }
-    pay(d); place(U.type, U.x, U.y, U.rot, true);
+    pay(d); place(U.type, U.x, U.y, U.rot, true); sfx('place');
     if (d.repeat) { const [dx, dy] = DIRS[U.rot]; setAnchor(U.x + dx, U.y + dy); return; }   // 続けて置ける物は、向きの先へ
     setTool(null); msg(d.name + 'を 置いたよ'); return;
   }
-  place(U.type, U.x, U.y, U.rot, false); setTool(null);
+  place(U.type, U.x, U.y, U.rot, false); sfx('place'); setTool(null);
   msg('工事の 札を 立てたよ。なかまが 材料を はこんで 建てるよ');
 }
 
@@ -116,7 +120,7 @@ export function buildTap(cx, cy) {
   const pk = ctx.camApi.pick(dom, G.pick.filter(o => o.userData.pick?.kind !== 'helper'), cx, cy); if (!pk) return;
   const [x, y] = pk.kind === 'ground' ? G.gr.tileAt(pk.x, pk.z) : [pk.x, pk.y], b = bAt(x, y);
   if (!b) { if (U.tool) msg('そこには 建物が ないよ'); return; }
-  if (U.tool === 'del') { removeB(b); msg(b.def.name + 'を かたづけたよ（材料は もどったよ）'); return; }
+  if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を かたづけたよ（材料は もどったよ）'); return; }
   if (U.tool === 'move') {
     U.moving = b; b.g.visible = false; U.tool = 'moving'; U.type = b.type; U.rot = b.rot;
     $('tray').classList.add('placing'); makeGhost(); setAnchor(b.x, b.y); return;

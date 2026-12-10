@@ -1,7 +1,7 @@
 // ボクセルエンジン：演出（かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ・タップの印）
 import { T, bx, BOX } from './core.js';
 
-export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
+export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   // onToast(文)：お知らせが 出たとき（音など）
   const F = { parts: [], floats: [], marker: null, sel: null, time: 0 };
   // うすく光る材料（重ねると明るくなる・うしろを消さない）
   const glowMat = new T.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false });
@@ -89,10 +89,11 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
   const tq = []; let busy = false;
   const next = () => {
     if (!tq.length) { busy = false; return; }
-    busy = true; toastEl.textContent = tq.shift(); toastEl.classList.add('on');
+    busy = true; toastEl.textContent = tq.shift(); toastEl.classList.add('on'); try { onToast?.(toastEl.textContent); } catch (e) { /* なにもしない */ }
     setTimeout(() => { toastEl.classList.remove('on'); setTimeout(next, 300); }, 2300);
   };
-  F.toast = s => { tq.push(s); if (!busy) next(); };
+  // 同じ知らせは かさねない・まつのは 4つまで（古い物から すてる）
+  F.toast = s => { if (tq.includes(s) || (busy && toastEl.textContent === s && !tq.length)) return; if (tq.length >= 4) tq.shift(); tq.push(s); if (!busy) next(); };
   F.toastClear = () => { tq.length = 0; };
   return F;
 }
