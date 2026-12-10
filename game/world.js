@@ -1,0 +1,177 @@
+// ペンギン島：島をつくる・氷・まわりの動き
+import { T, bx, batch, pickBox, ease, bounce } from '../engine/core.js';
+import { createGrid } from '../engine/grid.js';
+import { ctx } from './state.js';
+import { C } from './data/colors.js';
+import { MAP } from './data/maps.js';
+import { TUNE } from './data/tune.js';
+import { RECIPES } from './data/recipes.js';
+import { rock, hole, kitchenStatic, kitchenParts, table } from './models/stalls.js';
+import { iceModel, oreModel } from './models/items.js';
+import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
+import { updStock, serve } from './kitchen.js';
+
+// 地図のまわりに海を足す
+export function padRows(rows, p) {
+  const w = rows[0].length + p * 2, line = '~'.repeat(w), pd = '~'.repeat(p), out = [];
+  for (let i = 0; i < p; i++) out.push(line);
+  for (const q of rows) out.push(pd + q + pd);
+  for (let i = 0; i < p; i++) out.push(line);
+  return out;
+}
+
+// 歩けるマス：雪で、氷も建物もない
+export function walk(x, y) {
+  const G = ctx.G, k = G.gr.key(x, y);
+  return G.gr.inside(x, y) && G.grid[y][x] === '.' && !G.ice.has(k) && !G.built.has(k);
+}
+
+// そのマスで何ができるか（ice・fish・kitchen・table・site・net・chute・bld・walk・null）
+export function actKind(x, y) {
+  const G = ctx.G; if (!G.gr.inside(x, y)) return null;
+  if (G.ice.has(G.gr.key(x, y))) return 'ice';
+  const c = G.grid[y][x];
+  const b = G.bmap.get(G.gr.key(x, y));
+  if (b && !b.def.road) return b.site ? 'site' : b.def.on === 'F' ? 'net' : b.def.chute ? 'chute' : 'bld';
+  if (c === 'F') return 'fish'; if (c === 'K') return 'kitchen'; if (c === 'T') return 'table';
+  return walk(x, y) ? 'walk' : null;
+}
+
+export function buildWorld() {
+  const { scene, rnd } = ctx;
+  if (ctx.G) { scene.remove(ctx.G.world); ctx.G.world.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ctx.fx.clear(); }
+  const R = padRows(MAP.rows, MAP.pad);
+  const G = ctx.G = {
+    W: R[0].length, H: R.length, grid: [], ice: new Map(), built: new Set(), field: [], holes: [], pick: [], helpers: [],
+    anims: [], floes: [], flags: [], cargo: new Map(), drifts: [], reserved: new Set(),
+    blds: [], bmap: new Map(), chutes: new Map(), cItems: [], nets: new Map(), roads: new Set(), named: 0, bid: 0,
+    clock: TUNE.startHour, day: 1,
+    unlock: new Set(RECIPES.filter(r => r.start).map(r => r.id)),
+    nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
+  };
+  const gr = G.gr = createGrid(G.W, G.H, walk), world = G.world;
+  scene.add(world); rnd.reset(13);
+  const S = [], add = (w, h, d, x, y, z, c) => S.push([w, h, d, x, y, z, c]);
+  let start = [G.W >> 1, G.H >> 1];
+  for (let y = 0; y < G.H; y++) {
+    G.grid.push([]);
+    for (let x = 0; x < G.W; x++) {
+      const ch = R[y][x], X = gr.wx(x), Z = gr.wz(y);
+      if (ch === '~') {
+        G.grid[y].push('~');
+        let land = false;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c2 = (R[y + dy] || '')[x + dx]; if (c2 && c2 !== '~') land = true; }
+        if (land) add(1, .04, 1, X, -.54, Z, C.shallow);
+        continue;
+      }
+      G.grid[y].push('Sipd'.includes(ch) ? '.' : ch);
+      if (ch === 'S') start = [x, y];
+      if (ch === 'i' || ch === 'p') G.field.push([x, y, ch === 'p']);
+      landTile(add, X, Z, ch !== 'F', (R[y + 1] || '')[x] === '~', ch === '.');
+      if (ch === 'R') rock(add, X, Z);
+      if (ch === 'F') { hole(add, X, Z); G.holes.push({ x, y }); G.pick.push(pickBox(world, 1, .4, 1, X, .2, Z, { kind: 'tile', x, y })); }
+      if (ch === 'K') {
+        kitchenStatic(add, X, Z); const kp = kitchenParts(X, Z); world.add(kp.g);
+        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp };
+        G.pick.push(pickBox(world, 1, 1.3, 1, X, .65, Z, { kind: 'tile', x, y }));
+      }
+      if (ch === 'T') { table(add, X, Z); G.table = { x, y, dishes: [] }; G.pick.push(pickBox(world, 1, .7, 1, X, .35, Z, { kind: 'tile', x, y })); }
+    }
+  }
+  batch(S, world);
+  floes(R);
+  ctx.stage.shadowBox(Math.max(G.W, G.H) / 2 + 2);
+  for (const [x, y, p] of G.field) mkIce(x, y, p, false);
+  G.player = mkEnt('player', start[0], start[1]); G.player.P.root.scale.setScalar(1.22);
+  for (let i = 0; i < (MAP.startHelpers || 0); i++) mkHelper(start[0] + 1, start[1], 'fish');
+  updStock(); serve('dish', 1);
+}
+
+// 雪のマス（下の氷・上の雪・南の岸のつらら・雪のでこぼこ）。col：[下の色, 上の色] を決めるとき
+export function landTile(add, X, Z, snowTop, southShore, bumps, col) {
+  const rnd = ctx.rnd;
+  add(1, .62, 1, X, -.61, Z, col ? col[0] : rnd() < .5 ? C.body : C.body2);
+  if (snowTop) add(1, .3, 1, X, -.15, Z, col ? col[1] : [C.snow, C.snow2, C.snow3][Math.floor(rnd() * 3)]);
+  if (southShore) for (let k = 0; k < 2; k++) if (rnd() < .6) add(.1, .14 + rnd() * .12, .06, X - .3 + rnd() * .6, -.36, Z + .52, 0xe9f6ff);
+  if (bumps && rnd() < .28) add(.2 + rnd() * .12, .1, .16 + rnd() * .1, X - .3 + rnd() * .6, .05, Z - .3 + rnd() * .6, 0xffffff);
+}
+
+// 海にうかぶ小さな氷（かざり）
+function floes(R) {
+  const G = ctx.G, rnd = ctx.rnd;
+  for (let i = 0, n = 0; i < 60 && n < 8; i++) {
+    const x = Math.floor(rnd() * (G.W + 4)) - 2, y = Math.floor(rnd() * (G.H + 4)) - 2; let near = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c2 = (R[y + dy] || '')[x + dx]; if (c2 && c2 !== '~') near = true; }
+    if (near || (R[y] && R[y][x] && R[y][x] !== '~')) continue;
+    G.floes.push({ m: bx(G.world, .5 + rnd() * .4, .12, .4 + rnd() * .3, G.gr.wx(x), -.52, G.gr.wz(y), C.snow2), ph: rnd() * 6 }); n++;
+  }
+}
+
+// ほれる氷（p：中に仲間・grow：にょきっと生える・ore：いしの岩）
+export function mkIce(x, y, p, grow, ore) {
+  const G = ctx.G, g = ore ? oreModel() : iceModel(p);
+  g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); g.userData.pick = { kind: 'tile', x, y };
+  const b = { x, y, p, hp: ore ? 5 : 3, g, shake: 0, grow: grow ? 0 : 1, give: ore ? 'stone' : 'ice' };
+  if (grow) g.scale.setScalar(.01);
+  G.ice.set(G.gr.key(x, y), b); G.world.add(g); G.pick.push(g); return b;
+}
+export function removeIce(b) {
+  const G = ctx.G; G.ice.delete(G.gr.key(b.x, b.y)); G.world.remove(b.g);
+  const i = G.pick.indexOf(b.g); if (i >= 0) G.pick.splice(i, 1);
+}
+
+// カメラが映してよい範囲＝陸の外わく＋1.4マス
+export function landBounds() {
+  const G = ctx.G; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] !== '~') {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  const m = 1.4, { wx, wz } = G.gr;
+  ctx.camApi.setBounds(wx(x0) - .5 - m, wx(x1) + .5 + m, wz(y0) - .5 - m, wz(y1) + .5 + m);
+}
+
+// ペンギンが立っている・これから通るマス
+export function occupied() {
+  const G = ctx.G, gr = G.gr, s = new Set();
+  for (const e of allEnts()) {
+    const [x, y] = tileOf(e); s.add(gr.key(x, y));
+    if (e.stand) s.add(gr.key(e.stand[0], e.stand[1]));
+    for (const p of e.path) s.add(gr.key(p[0], p[1]));
+    for (const o of [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]]) {
+      const x2 = Math.floor(e.pos.x + o[0] + G.W / 2), y2 = Math.floor(e.pos.z + o[1] + G.H / 2);
+      if (gr.inside(x2, y2)) s.add(gr.key(x2, y2));
+    }
+  }
+  return s;
+}
+
+// 夜が明けたら、ほった所に氷が また生える（1つずつ にょきっ）
+export function regrowAll() {
+  const G = ctx.G; G.regrowQ = G.field.filter(([x, y]) => !G.ice.has(G.gr.key(x, y))).sort(() => ctx.rnd() - .5);
+  return G.regrowQ.length;
+}
+function regrowOne() {
+  const G = ctx.G, gr = G.gr, occ = occupied();
+  while (G.regrowQ.length) {
+    const [x, y] = G.regrowQ.shift(), k = gr.key(x, y);
+    if (!walk(x, y) || occ.has(k) || G.bmap.has(k) || G.cargo.has(k)) continue;
+    let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
+    mkIce(x, y, G.helpers.length + frozen < MAP.cap && ctx.rnd() < TUNE.frozenChance, true); return;
+  }
+}
+
+export function updWorld(dt) {
+  const G = ctx.G, gr = G.gr, t = ctx.t;
+  for (const b of G.ice.values()) {
+    if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt * 2.2); b.g.scale.setScalar(Math.max(.01, ease(b.grow))); }
+    if (b.shake > 0) { b.shake = Math.max(0, b.shake - dt); b.g.position.x = gr.wx(b.x) + Math.sin(b.shake * 90) * .05 * (b.shake / .18); }
+  }
+  if (G.regrowQ && G.regrowQ.length) { G.regrow -= dt; if (G.regrow <= 0) { G.regrow = TUNE.regrowGap; regrowOne(); } }
+  // できた建物が、上から ぽんと おりてくる
+  for (let i = G.anims.length - 1; i >= 0; i--) {
+    const a = G.anims[i]; a.t += dt; const k = Math.min(1, a.t / .55); a.g.position.y = 2.8 * (1 - bounce(k));
+    if (k >= 1) { G.anims.splice(i, 1); ctx.fx.chips(a.g.position, 0xffffff, 12, 1.4); }
+  }
+  for (const f of G.floes) { f.m.position.y = -.52 + Math.sin(t * 1.5 + f.ph) * .025; f.m.rotation.y = Math.sin(t * .4 + f.ph) * .08; }
+  for (const f of G.flags) f.rotation.y = Math.sin(t * 3) * .25;
+}

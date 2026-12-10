@@ -1,0 +1,101 @@
+// ペンギン島：漂流（流氷が流れてきて島にくっつく・のってきた物をひろう）
+import { T, batch } from '../engine/core.js';
+import { D4 } from '../engine/grid.js';
+import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
+import { MAP } from './data/maps.js';
+import { PLANS, SHAPES, CARGO } from './data/drift.js';
+import { ITEMS } from './data/items.js';
+import { C } from './data/colors.js';
+import { cargoModel } from './models/cargo.js';
+import { mkIce, landTile, landBounds } from './world.js';
+import { tileOf, restack } from './penguins.js';
+import { updHud, hint } from './hud.js';
+
+// opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
+export function spawnDrift(opts = {}) {
+  const G = ctx.G, gr = G.gr, rnd = ctx.rnd, W = G.W, H = G.H;
+  const [w, h] = opts.shape || SHAPES[Math.floor(rnd() * SHAPES.length)];
+  const land = (x, y) => gr.inside(x, y) && G.grid[y][x] !== '~', cands = [];
+  for (let y = 1; y + h < H; y++) for (let x = 1; x + w < W; x++) {
+    let ok = true, touch = 0;
+    for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) {
+      const X = x + i, Y = y + j;
+      if (G.grid[Y][X] !== '~' || G.reserved.has(gr.key(X, Y))) { ok = false; break; }
+      for (const [dx, dy] of D4) if (land(X + dx, Y + dy)) touch++;
+    }
+    if (ok && touch) cands.push([x, y]);
+  }
+  if (!cands.length) return null;
+  let pick = cands[Math.floor(rnd() * cands.length)];
+  if (opts.near) {
+    const [px, py] = tileOf(G.player); let bd = 1e9;
+    for (const c of cands) { const d = Math.abs(c[0] + w / 2 - px) + Math.abs(c[1] + h / 2 - py); if (d < bd) { bd = d; pick = c; } }
+  }
+  const [x0, y0] = pick;
+  // 島のまん中から外へ向かう向きの、遠くから流れてくる
+  let lx = 0, ly = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (land(x, y)) { lx += x; ly += y; n++; }
+  let dx = x0 + w / 2 - lx / n, dy = y0 + h / 2 - ly / n; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  const plans = PLANS.filter(p => G.lv >= 5 || !p.includes('ore')), plan = opts.plan || plans[Math.floor(rnd() * plans.length)]; G.driftN++;
+  const g = new T.Group(), S = [], tiles = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const X = x0 + i, Y = y0 + j; tiles.push([X, Y]); G.reserved.add(gr.key(X, Y));
+    landTile(add, gr.wx(X), gr.wz(Y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]);
+  }
+  batch(S, g);
+  let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
+  const order = tiles.slice().sort(() => rnd() - .5), cargo = [];
+  plan.forEach((k, i) => {
+    if (i >= order.length) return;
+    if (CARGO[k].frozen) { if (G.helpers.length + frozen >= MAP.cap) k = 'wood'; else frozen++; }
+    const [X, Y] = order[i], m = cargoModel(k); m.position.set(gr.wx(X), 0, gr.wz(Y));
+    if (!CARGO[k].frozen) m.rotation.y = (rnd() - .5) * .6;
+    g.add(m); cargo.push({ kind: k, x: X, y: Y, m });
+  });
+  const D = TUNE.driftDist; g.position.set(dx * D, 0, dy * D); G.world.add(g);
+  const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed, toast: opts.toast };
+  G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにかが ながれてくる…！');
+  return d;
+}
+
+function dock(d) {
+  const G = ctx.G, gr = G.gr; d.g.position.set(0, 0, 0);
+  for (const [x, y] of d.tiles) { G.grid[y][x] = '.'; G.reserved.delete(gr.key(x, y)); }
+  for (const c of d.cargo) {
+    if (CARGO[c.kind].frozen || CARGO[c.kind].ore) { d.g.remove(c.m); mkIce(c.x, c.y, !!CARGO[c.kind].frozen, false, !!CARGO[c.kind].ore); }
+    else G.cargo.set(gr.key(c.x, c.y), c);
+  }
+  const ct = d.tiles[0]; ctx.fx.chips({ x: gr.wx(ct[0]), z: gr.wz(ct[1]) }, 0xffffff, 10, 1.4);
+  ctx.fx.toast('流氷が くっついて 島が ひろがった！'); landBounds();
+}
+
+export function updDrift(dt) {
+  const G = ctx.G; G.driftT -= dt;
+  // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
+  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true }); }
+  else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
+  for (let i = G.drifts.length - 1; i >= 0; i--) {
+    const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);
+    d.g.position.set(d.ox * (1 - e), Math.sin(ctx.t * 1.6) * .04 * (1 - k), d.oz * (1 - e));
+    if (k >= 1) { G.drifts.splice(i, 1); dock(d); }
+  }
+}
+
+// リーダーがのってきた物の上を通ったら、ひろう
+export function pickupAt(P) {
+  const G = ctx.G, gr = G.gr, [x, y] = tileOf(P), k = gr.key(x, y), c = G.cargo.get(k); if (!c) return;
+  const def = CARGO[c.kind], give = def.give || [];
+  if (give.length && P.carry.length >= TUNE.pcap) {
+    if (!c.warned) { c.warned = true; hint('いっぱい！ キッチンへ はこんでから ひろおう', true); }
+    return;
+  }
+  G.cargo.delete(k); c.m.parent?.remove(c.m);
+  const got = {}; for (const a of give) if (P.carry.length < TUNE.pcap) { P.carry.push(a); got[a] = (got[a] || 0) + 1; }
+  if (give.length) { restack(P); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
+  if (def.unlock && !G.unlock.has(def.unlock)) {
+    G.unlock.add(def.unlock);
+    if (def.big) ctx.fx.float(def.big, P.pos, 1.3, 'big');
+    if (def.toast) ctx.fx.toast(def.toast);
+    updHud();
+  }
+}

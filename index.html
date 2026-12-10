@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ペンギン島</title>
+<link rel="stylesheet" href="game/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="fx"></div>
+  <header id="hud">
+    <div class="card">
+      <div class="lvrow"><span class="clock" id="clock"><b>1日め</b> 7時</span><span class="lv" id="lv">にぎわい Lv1</span><div class="bar"><i id="barFill"></i></div><button type="button" id="tuneBtn">調整</button></div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </header>
+  <div id="toast" role="status"></div>
+  <div id="hint">しまを よみこんでいます</div>
+  <button type="button" id="buildBtn" hidden>建てる</button>
+  <section id="panel" class="sheet" hidden aria-label="なかまの札">
+    <div class="ph"><b id="pName"></b><span id="pDo"></span><button type="button" id="pClose">とじる</button></div>
+    <div class="pm"><span>おなか</span><i><b id="pHunger"></b></i><span id="pHome"></span></div>
+    <div class="pr" id="pRoles"></div>
+  </section>
+  <section id="tray" class="sheet" hidden aria-label="建てる">
+    <div id="tMsg"></div>
+    <div id="tCards" class="cards"></div>
+    <div class="tbar">
+      <button type="button" data-b="rot" class="pl">回す</button><button type="button" data-b="cancel" class="pl">やめる</button><button type="button" data-b="ok" class="pl main">決める</button>
+      <button type="button" data-b="move" class="nm">移す</button><button type="button" data-b="del" class="nm">こわす</button><button type="button" data-b="close" class="nm main">とじる</button>
+    </div>
+  </section>
+  <div id="ghost" hidden>ここを<br>さわって<br>あるく</div>
+  <div id="stick" hidden><div id="knob"></div></div>
+  <div id="loading">しまを つくっています…</div>
+</div>
+<script type="module" src="game/main.js"></script>
+</body>
+</html>
