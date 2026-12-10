@@ -179,7 +179,7 @@ export function updLife(h, dt, think) {
   }
   if (s === 'sleep') {
     h.t += dt; h.zz -= dt;
-    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8); }
+    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8, 'zz'); }
     if (!isNight(G.clock) && G.clock >= h.wakeAt) {
       if (h.inside) outOf(h, doorOf(h.inside));
       h.state = 'wake'; h.t = 0; h.face = 0; h.hunger = Math.max(h.hunger, .9); h.wakeAt = 6 + ctx.rnd() * .9;
@@ -229,8 +229,9 @@ export function updPlay(h, dt, think) {
 }
 
 // 雪だまを投げる（当たった子は くるっ）
+const BALL = {};   // 雪だまの形と材料は 1つを 使いまわす
 function throwBall(h, to, tgt) {
-  const G = ctx.G, m = new T.Mesh(new T.BoxGeometry(.13, .13, .13), new T.MeshStandardMaterial({ color: 0xffffff }));
+  const G = ctx.G, m = new T.Mesh(BALL.g ||= new T.BoxGeometry(.13, .13, .13), BALL.m ||= new T.MeshStandardMaterial({ color: 0xffffff }));
   m.position.set(h.pos.x, .7, h.pos.z); G.world.add(m);
   const dur = .6, g = 9; ctx.fx.part(m, (to.x - h.pos.x) / dur, g * dur / 2 - .3 / dur, (to.z - h.pos.z) / dur, dur, g, 6);
   if (tgt) setTimeout(() => { if (!ctx.G || !tgt.P.root.visible) return; tgt.hit = .6; ctx.fx.chips(tgt.pos, 0xffffff, 6, 1); ctx.fx.float('きゃっ', tgt.pos, 1.2); }, dur * 1000);

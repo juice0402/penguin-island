@@ -145,8 +145,10 @@ export function serve(kind, val) {
   G.world.add(m); T2.dishes.push({ m, i, age: 0, val, claim: null, kind });
   if (!G.helpers.length && G.nigi < 3) hint();
 }
+// だれも 食べに来ていない皿（予約した子が もう その皿に向かっていなければ あいている）
+export const freeDish = q => !q.claim || q.claim.eatD !== q;
 export function claimDish(e) {
-  const d = ctx.G.table.dishes.find(q => !q.claim || q.claim === e); if (d) d.claim = e; return d || null;
+  const d = ctx.G.table.dishes.find(q => freeDish(q) || q.claim === e); if (d) d.claim = e; return d || null;
 }
 // 食べる：にぎわいが上がる
 export function eatDish(d, e) {

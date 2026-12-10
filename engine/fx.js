@@ -31,11 +31,12 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
     part(m, (rnd() - .5) * 1.2, 1 + rnd(), (rnd() - .5) * 1.2, .4, 7);
   };
 
-  // 浮かぶ文字（cls：big・warn）
+  // 浮かぶ文字（cls：big・warn・zz）。ふつうと big は、体から ポロっと とび出す（上へ はやく → ゆっくり・少し横へ）
   F.float = (text, pos, h, cls) => {
-    const d = document.createElement('div');
-    d.className = 'fl' + (cls ? ' ' + cls : ''); d.textContent = text; fxEl.appendChild(d);
-    F.floats.push({ d, p: new T.Vector3(pos.x, h || 1, pos.z), life: cls === 'warn' ? 1.8 : 1.2 });
+    const d = document.createElement('div'), s = document.createElement('span');
+    d.className = 'fl' + (cls ? ' ' + cls : ''); s.textContent = text; d.appendChild(s); fxEl.appendChild(d);
+    const pop = !cls || cls === 'big';
+    F.floats.push({ d, p: new T.Vector3(pos.x, h || 1, pos.z), life: cls === 'warn' ? 1.8 : 1.2, vy: pop ? 2.4 : .7, vx: pop ? (rnd() - .5) * .9 : 0, pop });
   };
 
   // タップした所に、光の四角がふわっと広がる
@@ -71,7 +72,9 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
     for (let i = F.floats.length - 1; i >= 0; i--) {
       const f = F.floats[i]; f.life -= dt;
       if (f.life <= 0) { f.d.remove(); F.floats.splice(i, 1); continue; }
-      f.p.y += dt * .7; const [x, y] = camApi.project(f.p);
+      f.p.y += dt * f.vy; f.p.x += dt * f.vx;
+      if (f.pop) { f.vy = Math.max(.15, f.vy - dt * 5.5); f.vx *= Math.max(0, 1 - dt * 3); }
+      const [x, y] = camApi.project(f.p);
       f.d.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
       f.d.style.opacity = Math.min(1, f.life / .35);
     }
@@ -92,7 +95,8 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
     busy = true; toastEl.textContent = tq.shift(); toastEl.classList.add('on');
     setTimeout(() => { toastEl.classList.remove('on'); setTimeout(next, 300); }, 2300);
   };
-  F.toast = s => { tq.push(s); if (!busy) next(); };
+  // 同じ知らせは かさねない・まつのは 4つまで（古い物から すてる）
+  F.toast = s => { if (tq.includes(s) || (busy && toastEl.textContent === s && !tq.length)) return; if (tq.length >= 4) tq.shift(); tq.push(s); if (!busy) next(); };
   F.toastClear = () => { tq.length = 0; };
   return F;
 }
