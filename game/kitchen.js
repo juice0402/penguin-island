@@ -11,6 +11,7 @@ import { item } from './models/items.js';
 import { mixChunks } from './models/stalls.js';
 import { allEnts } from './penguins.js';
 import { updHud, hint } from './hud.js';
+import { sfx, jingle } from './sound.js';
 
 const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テーブルの皿の場所
 const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
@@ -64,7 +65,7 @@ export function updKitchen(dt) {
       K.cooking = null; K.mix.visible = false; K.phase = null; G.made++;
       const i = K.readyList.length, m = item(C.r.dish); m.position.set(...READY[i]); K.ready.add(m);
       K.readyList.push({ m, kind: C.r.dish, val: C.r.value, wait: 0, taken: null });
-      fx.float(C.r.name + ' できた！', { x: X, z: Z }, 1.5); fx.chips({ x: X + P.x, z: Z + P.z }, 0xfff1a8, 6, .9); updHud();
+      fx.float(C.r.name + ' できた！', { x: X, z: Z }, 1.5); sfx('dish', { x: X, z: Z }); fx.chips({ x: X + P.x, z: Z + P.z }, 0xfff1a8, 6, .9); updHud();
     }
   } else if (!cooks && nextRecipe() && G.toldCook) {
     K.nag -= dt;
@@ -153,7 +154,7 @@ export function claimDish(e) {
 // 食べる：にぎわいが上がる
 export function eatDish(d, e) {
   const G = ctx.G, T2 = G.table, i = T2.dishes.indexOf(d); if (i < 0) return;
-  T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position);
+  T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position); sfx('eat', d.m.position, e === G.player ? 1 : .6);
   ctx.fx.float('おいしい！ +' + d.val, e ? e.pos : d.m.position, 1.3); addNigi(d.val);
 }
 
@@ -170,6 +171,7 @@ export function addNigi(n) {
 function levelUp() {
   const G = ctx.G;
   if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
+  jingle('lvup');
   const nb = Object.values(BUILDINGS).filter(b => b.lv === G.lv && (!b.need || G.unlock.has(b.need))).map(b => b.name);
   ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' ' + nb.join('・') + 'が 建てられるよ' : ''));
   for (const e of allEnts()) e.joy = 1;

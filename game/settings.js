@@ -1,15 +1,17 @@
-// ペンギン島：せっていの札（上の ⚙）。いまは「最初から」だけ
+// ペンギン島：せっていの札（上の ⚙）。音の オンオフ（BGM と 効果音 いっしょ）と「最初から」・下に 音の クレジット
 // まちがえて押さないように：⚙ → 最初から → たしかめ（なにが きえるか）→ ゲージが いっぱいになるまで ながおし
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { closePanel } from './hud.js';
 import { closeBuild } from './buildui.js';
 import { resetGame } from './save.js';
+import { soundOn, setSound } from './sound.js';
 
 const $ = id => document.getElementById(id);
 let hold = null;   // ながおしの はじまり（ms）。押していないときは null
 
 export function mountSettings() {
+  mountSoundRow();
   $('setBtn').addEventListener('click', openSettings);
   $('sClose').addEventListener('click', closeSettings);
   $('sReset').addEventListener('click', () => ask(true));
@@ -34,7 +36,7 @@ export function closeSettings() { stop(false); $('setting').hidden = true; }
 // たしかめの画面を出す／もどす
 function ask(on) {
   stop(false); $('sTip').textContent = '';
-  $('sMain').hidden = on; $('sAsk').hidden = !on;
+  $('sMain').hidden = $('sSound').hidden = $('sCredit').hidden = on; $('sAsk').hidden = !on;
   if (!on) return;
   const G = ctx.G, n = G.helpers.length, k = G.blds.length;
   $('sMsg').innerHTML = `<b>${G.day}日め</b>の 島が きえて、ひとりぐらしから やりなおします。` +
@@ -55,3 +57,16 @@ function stop(tell) {
   if (tell && short) tip();
 }
 function tip() { $('sTip').textContent = 'ゲージが いっぱいになるまで ぐっと おしてね'; }
+
+// 音の行（いまある .srow で 作る・CSS は 足さない）と クレジット
+const CREDIT = '楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）／効果音：Kenney・Wyzowl（CC0）';
+function mountSoundRow() {
+  const row = document.createElement('div'); row.className = 'srow'; row.id = 'sSound';
+  row.innerHTML = '<div><b>音</b><small>BGM と 効果音</small></div><button type="button" id="sSnd"></button>';
+  const cr = document.createElement('div'); cr.className = 'srow'; cr.id = 'sCredit';
+  cr.innerHTML = '<div><small></small></div>'; cr.querySelector('small').textContent = CREDIT;
+  $('sMain').before(row); $('sAsk').after(cr);
+  const b = $('sSnd'), show = () => { const o = soundOn(); b.textContent = o ? 'オン' : 'オフ'; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); };
+  b.addEventListener('click', () => { setSound(!soundOn()); show(); });
+  show();
+}

@@ -10,6 +10,7 @@ import { updStock } from './kitchen.js';
 import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
+import { sfx } from './sound.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -112,7 +113,7 @@ export function finish(b, quiet) {
   if (b.def.chute) addChute(b);
   if (b.def.on === 'F') addNet(b);
   if (b.def.home) assignHomes();
-  if (!quiet) { b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
+  if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
   updHud();
 }
 
