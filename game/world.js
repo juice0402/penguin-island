@@ -44,7 +44,7 @@ export function buildWorld() {
     W: R[0].length, H: R.length, grid: [], ice: new Map(), built: new Set(), slots: [], field: [], holes: [], pick: [], helpers: [],
     buildQ: [], anims: [], floes: [], flags: [], cargo: new Map(), drifts: [], reserved: new Set(),
     unlock: new Set(RECIPES.filter(r => r.start).map(r => r.id)),
-    nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, toldCook: false, world: new T.Group(),
+    nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
   };
   const gr = G.gr = createGrid(G.W, G.H, walk), world = G.world;
   scene.add(world); rnd.reset(13);
@@ -81,7 +81,7 @@ export function buildWorld() {
   ctx.stage.shadowBox(Math.max(G.W, G.H) / 2 + 2);
   for (const [x, y, p] of G.field) mkIce(x, y, p, false);
   G.player = mkEnt('player', start[0], start[1]); G.player.P.root.scale.setScalar(1.22);
-  mkHelper(start[0] + 1, start[1], 'fish');
+  for (let i = 0; i < (MAP.startHelpers || 0); i++) mkHelper(start[0] + 1, start[1], 'fish');
   updStock(); serve('dish', 1);
 }
 

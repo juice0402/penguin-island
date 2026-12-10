@@ -12,7 +12,7 @@ import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
 
-// opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒
+// opts.plan：のってくる物（なければ材料をランダム）  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
   const G = ctx.G, gr = G.gr, rnd = ctx.rnd, W = G.W, H = G.H;
   const [w, h] = SHAPES[Math.floor(rnd() * SHAPES.length)];
@@ -36,7 +36,7 @@ export function spawnDrift(opts = {}) {
   // 島のまん中から外へ向かう向きの、遠くから流れてくる
   let lx = 0, ly = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (land(x, y)) { lx += x; ly += y; n++; }
   let dx = x0 + w / 2 - lx / n, dy = y0 + h / 2 - ly / n; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-  const plan = PLANS[G.driftN < 2 ? G.driftN : 2 + Math.floor(rnd() * (PLANS.length - 2))]; G.driftN++;
+  const plan = opts.plan || PLANS[Math.floor(rnd() * PLANS.length)]; G.driftN++;
   const g = new T.Group(), S = [], tiles = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const X = x0 + i, Y = y0 + j; tiles.push([X, Y]); G.reserved.add(gr.key(X, Y));
@@ -54,7 +54,7 @@ export function spawnDrift(opts = {}) {
   });
   const D = TUNE.driftDist; g.position.set(dx * D, 0, dy * D); G.world.add(g);
   const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed };
-  G.drifts.push(d); ctx.fx.toast('なにかが ながれてくる…！');
+  G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにかが ながれてくる…！');
   return d;
 }
 
@@ -71,7 +71,9 @@ function dock(d) {
 
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
-  if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
+  // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
+  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, toast: q.toast, near: true }); }
+  else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);
     d.g.position.set(d.ox * (1 - e), Math.sin(ctx.t * 1.6) * .04 * (1 - k), d.oz * (1 - e));

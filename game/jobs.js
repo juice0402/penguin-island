@@ -63,10 +63,13 @@ function wander(h) {
   h.state = 'idle'; h.t = 1;
 }
 
-// 新しいなかまの係（いちばん少ない係・同じなら表の順）
+// 新しいなかまは、いま足りない仕事を自分でえらぶ（同じなら表の順）
 export function pickRole() {
-  const n = {}; for (const r of ROLES) n[r] = 0; for (const h of ctx.G.helpers) n[h.role]++;
-  let best = ROLES[0]; for (const r of ROLES) if (n[r] < n[best]) best = r; return best;
+  const G = ctx.G, s = G.kitchen.stock, n = {}; for (const r of ROLES) n[r] = 0; for (const h of G.helpers) n[h.role]++;
+  const need = { fish: 3 - (s.fish || 0), ice: 3 - (s.ice || 0), cook: (s.fish || 0) + (s.ice || 0) > 2 ? 2 : 0 };
+  let best = ROLES[0], bs = -1e9;
+  for (const r of ROLES) { const sc = (need[r] || 0) - n[r] * 3; if (sc > bs) { bs = sc; best = r; } }
+  return best;
 }
 
 // 氷を1回たたく。こわれたら true
@@ -83,7 +86,9 @@ export function hitIce(b, e) {
 
 function rescue(b) {
   const h = mkHelper(b.x, b.y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0;
-  ctx.fx.float('！', h.pos, 1.1, 'big'); ctx.fx.toast('なかまが ふえた！ ' + ROLE[h.role].name + 'に なったよ'); updHud();
+  ctx.fx.float('！', h.pos, 1.1, 'big');
+  if (ctx.G.helpers.length === 1) ctx.fx.toast('はじめての なかま！ いっしょに くらそう'); 
+  ctx.fx.toast('じぶんで ' + ROLE[h.role].name + 'を えらんだよ'); updHud(); hint();
 }
 
 export function catchFish(e, tg) {

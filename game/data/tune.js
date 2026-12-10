@@ -19,9 +19,9 @@ export const TUNE = {
   pcap: 4,            // リーダーが頭に積める数
   helperCap: 3,       // なかまが頭に積める数
   regrow: 4,          // 氷がまた生える間（秒）
-  frozenChance: .3,   // 生えた氷に仲間が入っている見こみ
-  driftFirst: 10,     // はじめの漂流までの秒
-  driftEvery: 90,     // 漂流がくる間（秒）
+  frozenChance: 0,    // 生えた氷に仲間が入っている見こみ（いまは仲間は流氷だけでくる）
+  driftFirst: 60,     // はじめの「材料の漂流」までの秒
+  driftEvery: 90,     // 材料の漂流がくる間（秒）
   driftSpeed: 1.3, driftDist: 9,
 };
 

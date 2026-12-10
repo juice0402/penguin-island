@@ -24,15 +24,15 @@
 - kitchen.js：料理 updKitchen（recipes の表どおり）・テーブル serve/updTable・にぎわいと Lv addNigi
 - drift.js：漂流 spawnDrift/updDrift・ひろう pickupAt
 - hud.js：上の表示（items の表から作る）・下のヒント
-- scenes.js：場面 start・drift・cook・rescue（?scene=）
+- scenes.js：場面 start・drift・friend・cook・rescue（?scene=）
 - style.css：画面の見た目
 
 ## game/data/（中身を足すのはここだけ）
 - tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI（tapControl：1＝タップ〔決まり〕・0＝スティック）
-- maps.js：島の地図（文字の意味は上に書いてある）
+- maps.js：島の地図（文字の意味は上に書いてある）・startHelpers（0＝ひとりぐらしではじまる）
 - items.js：アイテム（さかな・こおり・りゅうぼく）と係（つり・りょうり・ほり）
 - recipes.js：料理（さしみ・やき魚）
-- drift.js：漂流でくる物 PLANS・流氷の形 SHAPES・ひろうとどうなるか CARGO
+- drift.js：時間でくる材料の流氷 PLANS・Lv のごほうびの流氷 BY_LV（仲間はここだけ）・流氷の形 SHAPES・ひろうとどうなるか CARGO
 - decos.js：Lv の線 LV と、立つ建物 DECOS
 - colors.js：色
 

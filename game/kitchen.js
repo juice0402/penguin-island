@@ -4,6 +4,7 @@ import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
 import { LV, DECOS, DNAME } from './data/decos.js';
+import { BY_LV } from './data/drift.js';
 import { item } from './models/items.js';
 import { updHud } from './hud.js';
 
@@ -66,6 +67,7 @@ export function addNigi(n) {
 
 function levelUp() {
   const G = ctx.G, i = G.lv - 2;
+  if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
   if (i < G.slots.length) {
     const type = DECOS[i % DECOS.length]; G.buildQ.push({ slot: G.slots[i], type });
     ctx.fx.toast('にぎわい Lv' + G.lv + '！ ' + DNAME[type] + 'が たったよ');

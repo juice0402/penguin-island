@@ -1,12 +1,19 @@
 // 漂流の表
-// PLANS：流氷にのってくる物。1回目・2回目は順番どおり、3回目からは3つ目より後ろからランダム
+// PLANS：時間でくる「材料の漂流」にのってくる物（ランダムに1つ）
 export const PLANS = [
-  ['wood', 'wood', 'frozen'],
-  ['bottle', 'wood'],
-  ['fishbox', 'wood', 'frozen'],
   ['wood', 'fishbox'],
-  ['frozen', 'wood', 'wood'],
+  ['wood', 'wood'],
+  ['fishbox', 'wood'],
 ];
+// BY_LV：にぎわいの Lv が上がったときにくる流氷（仲間はここでだけくる）。toast：流れてくるときのお知らせ
+export const BY_LV = {
+  2: { plan: ['frozen', 'wood'], toast: '流氷に だれか のってる…！' },
+  3: { plan: ['bottle', 'wood'] },
+  4: { plan: ['frozen', 'fishbox'], toast: 'また 流氷に だれか のってる！' },
+  5: { plan: ['frozen', 'wood'], toast: 'また 流氷に だれか のってる！' },
+  6: { plan: ['frozen', 'fishbox', 'wood'], toast: 'また 流氷に だれか のってる！' },
+  7: { plan: ['frozen', 'wood'], toast: 'また 流氷に だれか のってる！' },
+};
 // 流氷の形（横×縦のマス）
 export const SHAPES = [[3, 2], [2, 3], [3, 3]];
 // のってくる物ができること

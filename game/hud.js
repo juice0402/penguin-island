@@ -30,7 +30,9 @@ export function updHud() {
 
 export function hint(txt, warn) {
   const el = $('hint');
+  const alone = ctx.G && !ctx.G.helpers.length;
   el.textContent = txt || (ctx.input.mode === 'stick' ? '下をさわってスティックで歩くよ。止まると、となりの物を使うよ'
+    : alone ? 'ひとりぐらしの はじまり。氷・つり穴・キッチンを タップして 料理を作ろう'
     : '氷・つり穴・キッチンをタップ。ドラッグで見わたす・2本指で大きさを変えられるよ');
   el.classList.toggle('warn', !!warn);
 }
