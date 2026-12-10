@@ -1,5 +1,5 @@
 // ペンギン島：料理（なべで まぜる・できた料理・テーブル）と、にぎわい・Lv
-import { ease } from '../engine/core.js';
+import { T, ease } from '../engine/core.js';
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
@@ -71,6 +71,14 @@ export function updKitchen(dt) {
     if (K.nag <= 0) { K.nag = 8; fx.float('りょうりする人が いないよ', { x: X, z: Z }, 1.7, 'warn'); }
   }
   K.glow.material.emissiveIntensity = K.on ? 1.3 + Math.sin(ctx.t * 20) * .3 : .15;
+  // 前に置いた物は、あいたら 調理台へ
+  if (K.over && K.over.length) {
+    K.overT = (K.overT || 0) - dt;
+    if (K.overT <= 0) {
+      K.overT = .4; const i = K.over.findIndex(k => !stockFull(k));
+      if (i >= 0) { const k = K.over.splice(i, 1)[0]; addStock(k, 1); drawOver(); updStock(); updHud(); fx.chips({ x: X, z: Z + .4 }, 0xffffff, 3, .5); }
+    }
+  }
   // できた料理：だれも運ばなければ、少しまって テーブルへ ぴょん
   for (const d of K.readyList) {
     d.wait += dt;
@@ -106,6 +114,18 @@ export function addStock(k, n) {
   s[k] = (s[k] || 0) + c; return c;
 }
 export const stockFull = k => (ctx.G.kitchen.stock[k] || 0) >= stockCapOf();
+
+// 置き場：いっぱいのときは、調理台の前に置いておく（TUNE.overCap まで）。置けたら true
+export function addOver(k) {
+  const K = ctx.G.kitchen; K.over ||= [];
+  if (K.over.length >= TUNE.overCap) return false;
+  K.over.push(k); drawOver(); return true;
+}
+function drawOver() {
+  const K = ctx.G.kitchen; if (!K.og) { K.og = new T.Group(); K.g.add(K.og); }
+  K.og.clear();
+  K.over.forEach((k, i) => { const m = item(k); m.position.set(-.33 + (i % 4) * .22, Math.floor(i / 4) * .17, .4); m.rotation.y = (i % 3) * .3; K.og.add(m); });
+}
 
 // できた料理を ひとつ取る（e：運ぶ子・d：取る皿）
 export function takeReady(e, d) {

@@ -61,7 +61,7 @@ function tick(dt) {
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
-    if (ctx.mode !== 'build') camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // リーダーが はしに来たときだけ ずらす
+    if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     ctx.fx.update(dt); updPanel(dt);
   }
 }

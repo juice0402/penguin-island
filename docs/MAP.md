@@ -17,12 +17,12 @@
 ## game/（ペンギン島）
 - main.js：つなぐ・1こまの動き tick・画面合わせ layout・?dev=1 のとき window.__ctx と早送り window.__step(こま数)
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
-- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・氷が生える
+- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll
 - penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
 - jobs.js：なかまの考え think（くらし → 運ぶ → 係の仕事 → あそぶ）・updHelper・道 stepPath/goNear/goAdj/goTo/rectAdj・ほる hitIce・釣る catchFish・入れる deliver/deliverTo・係えらび pickRole
 - carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
 - life.js：時こくと明るさ updClock/setClock（夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
-- kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
+- kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
 - logistics.js：運びこむ所 dropPoints/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
 - build.js：建物（置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
 - buildui.js：建てるモード（カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap

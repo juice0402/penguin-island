@@ -145,13 +145,19 @@ export function occupied() {
   return s;
 }
 
-function regrowIce() {
-  const G = ctx.G; if (G.ice.size >= G.field.length) return;
-  const occ = occupied(), free = G.field.filter(([x, y]) => walk(x, y) && !occ.has(G.gr.key(x, y)));
-  if (!free.length) return;
-  const [x, y] = free[Math.floor(ctx.rnd() * free.length)];
-  let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
-  mkIce(x, y, G.helpers.length + frozen < MAP.cap && ctx.rnd() < TUNE.frozenChance, true);
+// 夜が明けたら、ほった所に氷が また生える（1つずつ にょきっ）
+export function regrowAll() {
+  const G = ctx.G; G.regrowQ = G.field.filter(([x, y]) => !G.ice.has(G.gr.key(x, y))).sort(() => ctx.rnd() - .5);
+  return G.regrowQ.length;
+}
+function regrowOne() {
+  const G = ctx.G, gr = G.gr, occ = occupied();
+  while (G.regrowQ.length) {
+    const [x, y] = G.regrowQ.shift(), k = gr.key(x, y);
+    if (!walk(x, y) || occ.has(k) || G.bmap.has(k) || G.cargo.has(k)) continue;
+    let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
+    mkIce(x, y, G.helpers.length + frozen < MAP.cap && ctx.rnd() < TUNE.frozenChance, true); return;
+  }
 }
 
 export function updWorld(dt) {
@@ -160,7 +166,7 @@ export function updWorld(dt) {
     if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt * 2.2); b.g.scale.setScalar(Math.max(.01, ease(b.grow))); }
     if (b.shake > 0) { b.shake = Math.max(0, b.shake - dt); b.g.position.x = gr.wx(b.x) + Math.sin(b.shake * 90) * .05 * (b.shake / .18); }
   }
-  G.regrow += dt; if (G.regrow >= TUNE.regrow) { G.regrow = 0; regrowIce(); }
+  if (G.regrowQ && G.regrowQ.length) { G.regrow -= dt; if (G.regrow <= 0) { G.regrow = TUNE.regrowGap; regrowOne(); } }
   // できた建物が、上から ぽんと おりてくる
   for (let i = G.anims.length - 1; i >= 0; i--) {
     const a = G.anims[i]; a.t += dt; const k = Math.min(1, a.t / .55); a.g.position.y = 2.8 * (1 - bounce(k));

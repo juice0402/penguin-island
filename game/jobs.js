@@ -6,7 +6,7 @@ import { C } from './data/colors.js';
 import { item, crack } from './models/items.js';
 import { allEnts, tileOf, faceTo, mkHelper, restack, setRole } from './penguins.js';
 import { removeIce } from './world.js';
-import { updStock, addStock, stockFull, nextRecipe, readyWaiting, iname } from './kitchen.js';
+import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname } from './kitchen.js';
 import { nearestDrop, putOnChute } from './logistics.js';
 import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
@@ -122,14 +122,16 @@ export function catchFish(e, tg) {
 // 頭の物を、ためる所に入れる（いっぱいの物は頭にのこる）。入った数
 export function deliver(e) {
   if (!e.carry.length) return 0;
-  const G = ctx.G, n = {}, keep = [];
-  for (const k of e.carry) { if (addStock(k, 1)) n[k] = (n[k] || 0) + 1; else keep.push(k); }
+  const G = ctx.G, n = {}, keep = []; let over = 0;
+  for (const k of e.carry) { if (addStock(k, 1)) n[k] = (n[k] || 0) + 1; else if (addOver(k)) over++; else keep.push(k); }
   e.carry = keep; restack(e); updStock(); updHud();
   const got = Object.entries(n);
   if (got.length) ctx.fx.float(got.map(([k, c]) => iname(k) + '+' + c).join(' '), e.pos, 1.6);
-  if (keep.length) ctx.fx.float('いっぱい！', e.pos, 1.9, 'warn');
+  if (over) ctx.fx.float('いっぱいなので 前に置いたよ', e.pos, 1.9, 'warn');
   if (e === G.player) {
-    if (keep.length) hint('いっぱい！ 倉庫を 建てると たくさん ためられるよ', true); else hint();
+    // 置き場も いっぱいなら、リーダーは ぽいっ（頭に のこさない）
+    if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
+    if (over || keep.length) hint('調理台が いっぱい。倉庫を 建てると たくさん ためられるよ', true); else hint();
     if (!G.toldCook && got.length) { G.toldCook = true; ctx.fx.toast('キッチンに いるあいだ、りょうりが すすむよ'); }
   }
   return got.reduce((a, [, c]) => a + c, 0);
