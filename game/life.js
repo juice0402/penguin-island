@@ -179,7 +179,7 @@ export function updLife(h, dt, think) {
   }
   if (s === 'sleep') {
     h.t += dt; h.zz -= dt;
-    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8); }
+    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8, 'zz'); }
     if (!isNight(G.clock) && G.clock >= h.wakeAt) {
       if (h.inside) outOf(h, doorOf(h.inside));
       h.state = 'wake'; h.t = 0; h.face = 0; h.hunger = Math.max(h.hunger, .9); h.wakeAt = 6 + ctx.rnd() * .9;
