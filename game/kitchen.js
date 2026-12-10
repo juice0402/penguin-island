@@ -142,7 +142,7 @@ export function serve(kind, val) {
   const G = ctx.G, T2 = G.table; if (!tableFree()) { addNigi(val); return; }
   const used = new Set(T2.dishes.map(d => d.i)); let i = 0; while (used.has(i)) i++;
   const m = item(kind); m.position.set(G.gr.wx(T2.x) + SPOTS[i][0], .445, G.gr.wz(T2.y) + SPOTS[i][1]); m.scale.setScalar(.01);
-  G.world.add(m); T2.dishes.push({ m, i, age: 0, val, claim: null });
+  G.world.add(m); T2.dishes.push({ m, i, age: 0, val, claim: null, kind });
   if (!G.helpers.length && G.nigi < 3) hint();
 }
 export function claimDish(e) {

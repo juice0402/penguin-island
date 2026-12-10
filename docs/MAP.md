@@ -30,6 +30,7 @@
 - drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
 - hud.js：上の表示（Lv・時こく clockHud・ためた物）・ヒント hint・なかまの札 openPanel/drawPanel
 - scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
+- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す
 - style.css：画面の見た目
 
 ## game/data/（中身を足すのはここだけ）
@@ -51,6 +52,8 @@
 
 ## 確かめ
 - tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`
+- tools/savecheck.py：場面をセーブ → 開き直して、中身のちがいとスクショ2枚（tools/out/save.png）。例 `python3 tools/savecheck.py night`。セーブの形を変えたら必ず
+- ?dev=1 のとき：window.__saveNow()（場面でもセーブ）・window.__snap()（セーブの中身）・調整パネルの「最初から」
 
 ## そのほか
 - lab/penguin-lab.html：引っ越す前の見本（1ファイル・CDN の three.js r158）。参考だけ

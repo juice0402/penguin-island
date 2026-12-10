@@ -1,0 +1,119 @@
+// ペンギン島：セーブ（島の いまを localStorage に入れる・開いたら つづきから）
+// 場面（?scene=…）で開いたときは 読まない・書かない（確かめが 本当のセーブを こわさないように）
+// 動いている とちゅうの物（運んでいる材料・すべり台の上・しかけ網・なべの中）は、ためた物とテーブルの料理に まとめて入れる
+import { T, batch } from '../engine/core.js';
+import { ctx } from './state.js';
+import { MAP } from './data/maps.js';
+import { TUNE } from './data/tune.js';
+import { C } from './data/colors.js';
+import { cargoModel } from './models/cargo.js';
+import { padRows, landTile, mkIce, removeIce, walk, landBounds } from './world.js';
+import { mkHelper, restack, tileOf } from './penguins.js';
+import { place } from './build.js';
+import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
+import { assignHomes, setClock } from './life.js';
+import { updHud, clockHud, hint } from './hud.js';
+
+const KEY = 'penguin-island-save', VER = 1;
+const q = new URLSearchParams(location.search);
+export const sceneFixed = q.has('scene') || /scene=/.test(location.hash);
+let timer = 0, off = false;
+
+// いまの島を ひとまとめに（JSON にできる形）
+export function snapshot() {
+  const G = ctx.G, gr = G.gr, K = G.kitchen, P = G.player, cap = stockCapOf();
+  const base = padRows(MAP.rows, MAP.pad), land = [];
+  for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] !== '~' && base[y][x] === '~') land.push([x, y]);
+  const stock = { ...K.stock }, over = [...(K.over || [])], dishes = [];
+  const put = k => { if (!(k in stock)) return; if (stock[k] < cap) stock[k]++; else if (over.length < TUNE.overCap) over.push(k); };
+  const dish = d => d && dishes.push([d.kind, d.val]);
+  for (const h of G.helpers) { h.carry.forEach(put); dish(h.dish); }
+  for (const it of G.cItems) put(it.k);
+  for (const n of G.nets.values()) for (let i = 0; i < n.fish; i++) put('fish');
+  for (const d of G.table.dishes) dish(d);
+  for (const d of K.readyList) dish(d);
+  if (K.cooking) dishes.push([K.cooking.r.dish, K.cooking.r.value]);
+  dish(P.dish);
+  // 流れている とちゅうの流氷は、もういちど ながれてくるように 先頭へ
+  const driftQ = G.drifts.map(d => {
+    const xs = d.tiles.map(t => t[0]), ys = d.tiles.map(t => t[1]);
+    return { plan: d.cargo.map(c => c.kind), shape: [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1], toast: d.toast };
+  }).concat(G.driftQ);
+  const blds = G.blds.slice().sort((a, b) => a.id - b.id);
+  return {
+    v: VER, W: G.W, H: G.H, at: Date.now(),
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [] },
+    land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, b.give === 'stone' ? 1 : 0]),
+    cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
+    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0]),
+    stock, over, dishes,
+    p: [...tileOf(P), P.face, P.carry],
+    h: G.helpers.map(h => ({ n: h.name, r: h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1 })),
+  };
+}
+
+export function saveGame(force) {
+  if (off || !ctx.G || (sceneFixed && !force)) return false;
+  try { localStorage.setItem(KEY, JSON.stringify(snapshot())); return true; } catch (e) { return false; }
+}
+function readSave() {
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.v === VER ? s : null; } catch (e) { return null; }
+}
+
+// (x,y) の近くの歩けるマス
+function near(x, y) {
+  for (let r = 0; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walk(x + dx, y + dy)) return [x + dx, y + dy];
+  }
+  return [ctx.G.kitchen.x, ctx.G.kitchen.y + 1];
+}
+function standAt(e, [x, y]) { const gr = ctx.G.gr; e.pos.set(gr.wx(x), 0, gr.wz(y)); e.stand = [x, y]; e.path = []; }
+
+// セーブがあれば、つくったばかりの島（buildWorld のあと）に のせる。のせたら true
+export function loadGame() {
+  if (sceneFixed) return false;
+  const s = readSave(), G = ctx.G; if (!s) return false;
+  if (s.W !== G.W || s.H !== G.H) { console.warn('ペンギン島：地図の大きさが変わったので、セーブを使わない'); return false; }
+  const gr = G.gr, rnd = ctx.rnd, K = G.kitchen, P = G.player;
+  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ });
+  // くっついた流氷の土地
+  if (s.land.length) {
+    const S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]), g = new T.Group();
+    for (const [x, y] of s.land) { G.grid[y][x] = '.'; landTile(add, gr.wx(x), gr.wz(y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]); }
+    batch(S, g); G.world.add(g);
+  }
+  for (const b of [...G.ice.values()]) removeIce(b);
+  for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, !!ore);
+  for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
+  // 建物（できている物は、上から おりてこないで その場に）
+  const blds = s.blds.map(([type, x, y, rot, site, have]) => {
+    const b = place(type, x, y, rot, !site);
+    if (site) b.have = { ...have }; else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
+    return b;
+  });
+  Object.assign(K.stock, s.stock); K.over = []; for (const k of s.over) addOver(k);
+  for (const d of G.table.dishes) G.world.remove(d.m);
+  G.table.dishes.length = 0; for (const [kind, val] of s.dishes) serve(kind, val);   // テーブルに のらない皿は、いつもと同じく にぎわいに
+  for (const h of G.helpers) { G.world.remove(h.P.root); const i = G.pick.indexOf(h.P.root); if (i >= 0) G.pick.splice(i, 1); }
+  G.helpers.length = 0;
+  for (const d of s.h) {
+    const h = mkHelper(...near(...d.t), d.r); Object.assign(h, { name: d.n, auto: d.a, hunger: d.hu, home: blds[d.home] || null });
+  }
+  G.named = s.g.named;
+  standAt(P, near(s.p[0], s.p[1])); P.face = s.p[2]; P.carry = s.p[3].slice(0, TUNE.pcap); restack(P);
+  assignHomes(); setClock(G.clock); updStock(); landBounds(); updHud(); clockHud(); hint();
+  ctx.fx.toast('おかえり！ ' + G.day + '日め の つづきから');
+  return true;
+}
+
+// 毎こま：TUNE.saveEvery 秒ごとに入れる。アプリを とじる・うしろに回すときも入れる
+export function autoSave(dt) { timer += dt; if (timer >= TUNE.saveEvery) { timer = 0; saveGame(); } }
+export function initSave() {
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+  addEventListener('pagehide', () => saveGame());
+}
+// 最初から（セーブを消して 開き直す）
+export function resetGame() {
+  off = true; try { localStorage.removeItem(KEY); } catch (e) { /* 入れられない所では なにもしない */ }
+  location.reload();
+}

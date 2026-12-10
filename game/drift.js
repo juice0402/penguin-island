@@ -53,7 +53,7 @@ export function spawnDrift(opts = {}) {
     g.add(m); cargo.push({ kind: k, x: X, y: Y, m });
   });
   const D = TUNE.driftDist; g.position.set(dx * D, 0, dy * D); G.world.add(g);
-  const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed };
+  const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed, toast: opts.toast };
   G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにかが ながれてくる…！');
   return d;
 }
