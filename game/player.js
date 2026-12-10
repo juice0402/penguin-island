@@ -65,9 +65,19 @@ function stickMove(P, dt) {
 
 export function updPlayer(dt) {
   const P = ctx.G.player; P.moving = false;
-  if (!isTap() && stickMove(P, dt)) return;
-  if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk)) arriveP(P); }
-  else if (P.state === 'work') workP(P, dt);
+  if (isTap() || !stickMove(P, dt)) {
+    if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk)) arriveP(P); }
+    else if (P.state === 'work') workP(P, dt);
+  }
+  updSelect(P);
+}
+
+// 向かっている物・仕事をしている物を、うすく光らせる
+const SHELL = { ice: .9, kitchen: .6, table: .5 };
+function updSelect(P) {
+  const tg = P.target, gr = ctx.G.gr;
+  if ((P.state === 'walk' || P.state === 'work') && tg && tg.x !== undefined) ctx.fx.select(gr.wx(tg.x), gr.wz(tg.y), SHELL[tg.kind] || 0);
+  else ctx.fx.unselect();
 }
 
 function arriveP(P) {
@@ -114,7 +124,7 @@ export function onTapWorld(cx, cy) {
   if (pk.kind === 'helper') {
     const h = pk.h, r = ROLES[(ROLES.indexOf(h.role) + 1) % ROLES.length];
     setRole(h, r); h.state = 'idle'; h.t = 0; h.target = null;
-    ctx.fx.float(ROLE[r].name + 'に こうたい', h.pos, 1.4);
+    ctx.fx.float(ROLE[r].name + 'に こうたい', h.pos, 1.4); ctx.fx.mark(h.pos.x, h.pos.z);
     return;
   }
   if (!isTap()) return;

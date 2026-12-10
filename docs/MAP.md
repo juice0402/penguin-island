@@ -10,7 +10,7 @@
 - core.js：レンダラー・光・海（createStage）・箱 bx・まとめ描き batch・色の材料 mat・タップ用の見えない箱 pickBox・乱数 makeRnd・ease/bounce
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
-- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの印
+- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
@@ -28,7 +28,7 @@
 - style.css：画面の見た目
 
 ## game/data/（中身を足すのはここだけ）
-- tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI（tapControl：1＝タップ・0＝スティック）
+- tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI（tapControl：1＝タップ〔決まり〕・0＝スティック）
 - maps.js：島の地図（文字の意味は上に書いてある）
 - items.js：アイテム（さかな・こおり・りゅうぼく）と係（つり・りょうり・ほり）
 - recipes.js：料理（さしみ・やき魚）

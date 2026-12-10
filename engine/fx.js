@@ -1,8 +1,11 @@
 // ボクセルエンジン：演出（かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ・タップの印）
-import { T, bx } from './core.js';
+import { T, bx, BOX } from './core.js';
 
 export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
-  const F = { parts: [], floats: [], marker: null };
+  const F = { parts: [], floats: [], marker: null, sel: null, time: 0 };
+  // うすく光る材料（重ねると明るくなる・うしろを消さない）
+  const glowMat = new T.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false });
+  const markMat = glowMat.clone();
   const W = () => getWorld();
   const part = (m, vx, vy, vz, life, g, spin) => F.parts.push({ m, vx, vy, vz, life, g, spin, base: m.scale.clone() });
   F.part = part;
@@ -35,11 +38,25 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
     F.floats.push({ d, p: new T.Vector3(pos.x, h || 1, pos.z), life: cls === 'warn' ? 1.8 : 1.2 });
   };
 
-  // タップした所に出る白い四角
+  // タップした所に、光の四角がふわっと広がる
   F.mark = (X, Z) => {
     if (F.marker) F.marker.m.parent?.remove(F.marker.m);
-    F.marker = { m: bx(W(), .92, .02, .92, X, .03, Z, 0xffffff, { transparent: true, opacity: .6 }), life: .6 };
+    const m = new T.Mesh(BOX, markMat); m.position.set(X, .04, Z); W().add(m);
+    F.marker = { m, life: .5 };
   };
+
+  // えらんでいる物をうすく光らせる（下の四角＋ shell の高さぶんの箱。shell 0 は四角だけ）
+  F.select = (X, Z, shell) => {
+    if (!F.sel || F.sel.parent !== W()) {
+      F.sel?.parent?.remove(F.sel); F.sel = new T.Group();
+      const plate = new T.Mesh(BOX, glowMat); plate.scale.set(.98, .03, .98); plate.position.y = .03; F.sel.add(plate);
+      const box = new T.Mesh(BOX, glowMat); box.name = 'shell'; F.sel.add(box); W().add(F.sel);
+    }
+    F.sel.visible = true; F.sel.position.set(X, 0, Z);
+    const sh = F.sel.getObjectByName('shell'); sh.visible = !!shell;
+    if (shell) { sh.scale.set(.96, shell, .96); sh.position.y = shell / 2; }
+  };
+  F.unselect = () => { if (F.sel) F.sel.visible = false; };
 
   F.update = dt => {
     for (let i = F.parts.length - 1; i >= 0; i--) {
@@ -59,13 +76,14 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi }) {
       f.d.style.opacity = Math.min(1, f.life / .35);
     }
     if (F.marker) {
-      const mk = F.marker; mk.life -= dt;
-      mk.m.scale.set(.92 + (.6 - mk.life) * .3, .02, .92 + (.6 - mk.life) * .3);
+      const mk = F.marker; mk.life -= dt; const k = 1 - mk.life / .5, s = .9 + k * .6;
+      mk.m.scale.set(s, .03, s); markMat.opacity = .7 * (1 - k);
       if (mk.life <= 0) { mk.m.parent?.remove(mk.m); F.marker = null; }
     }
+    F.time += dt; glowMat.opacity = .16 + .12 * (.5 + .5 * Math.sin(F.time * 5));
   };
 
-  F.clear = () => { F.parts.length = 0; F.floats.forEach(f => f.d.remove()); F.floats.length = 0; F.marker = null; };
+  F.clear = () => { F.parts.length = 0; F.floats.forEach(f => f.d.remove()); F.floats.length = 0; F.marker = null; F.sel = null; };
 
   // お知らせ（順番に1つずつ）
   const tq = []; let busy = false;
