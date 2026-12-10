@@ -44,13 +44,27 @@ export function createCamera(cam) {
   // すべるときの大きさ（横に何マス・縦に最低何マス）
   C.zoomTiles = (across, tall) => { C.s = Math.min(C.v.w / across, C.v.h / tall); };
 
-  // pos についていく（k=1 ですぐ合わせる）。世界の四角の外は映しすぎない
-  C.follow = (pos, k) => {
-    v3.copy(pos).applyMatrix4(cam.matrixWorldInverse);
-    C.cx += (v3.x - C.cx) * k; C.cy += (v3.y - C.cy) * k;
+  // いまのまん中で映す。世界の四角の外は映しすぎない
+  C.apply = () => {
     const s = C.s, v = C.v, bd = C.bd, hw = v.w / 2 / s, hh = v.ah / 2 / s, m = .3;
     const cl = (q, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, q));
-    C.frust(cl(C.cx, bd.x0 + hw - m, bd.x1 - hw + m), cl(C.cy, bd.y0 + hh - m, bd.y1 - hh + m));
+    C.cx = cl(C.cx, bd.x0 + hw - m, bd.x1 - hw + m); C.cy = cl(C.cy, bd.y0 + hh - m, bd.y1 - hh + m);
+    C.frust(C.cx, C.cy);
+  };
+
+  // pos についていく（k=1 ですぐ合わせる）
+  C.free = false;
+  C.follow = (pos, k) => {
+    v3.copy(pos).applyMatrix4(cam.matrixWorldInverse);
+    C.cx += (v3.x - C.cx) * k; C.cy += (v3.y - C.cy) * k; C.apply();
+  };
+
+  // 指でずらす（画面の点の数）。ずらしたあとは free（ついていかない）
+  C.pan = (dx, dy) => { C.cx -= dx / C.s; C.cy += dy / C.s; C.free = true; C.apply(); };
+
+  // 2本指で大きく・小さく（横に minAcross〜maxAcross マス）
+  C.zoomBy = (r, minAcross = 5, maxAcross = 16) => {
+    const w = C.v.w; C.s = Math.max(w / maxAcross, Math.min(w / minAcross, C.s * r)); C.apply();
   };
 
   // 画面の向き（右・下）を世界の向き（x・z）に

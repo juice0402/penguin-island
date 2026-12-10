@@ -30,6 +30,7 @@ export function updHud() {
 
 export function hint(txt, warn) {
   const el = $('hint');
-  el.textContent = txt || '下をさわってスティックで歩くよ。止まると、となりの物を使うよ';
+  el.textContent = txt || (ctx.input.mode === 'stick' ? '下をさわってスティックで歩くよ。止まると、となりの物を使うよ'
+    : '氷・つり穴・キッチンをタップ。ドラッグで見わたす・2本指で大きさを変えられるよ');
   el.classList.toggle('warn', !!warn);
 }

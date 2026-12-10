@@ -21,8 +21,14 @@ const stage = createStage(stageEl);
 const camApi = createCamera(stage.cam);
 Object.assign(ctx, { stage, scene: stage.scene, camApi, rnd: makeRnd(13) });
 ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi });
-ctx.input = createInput({ stage: stageEl, stickEl: $('stick'), knob: $('knob'), ghost: $('ghost'), onTap: onTapWorld });
-mountTunePanel({ btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'ペンギン島の調整', toast: s => ctx.fx.toast(s), onChange: () => layout() });
+ctx.input = createInput({
+  stage: stageEl, stickEl: $('stick'), knob: $('knob'), ghost: $('ghost'), onTap: onTapWorld,
+  onDrag: (dx, dy) => camApi.pan(dx, dy), onPinch: r => camApi.zoomBy(r),
+});
+mountTunePanel({ btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'ペンギン島の調整', toast: s => ctx.fx.toast(s), onChange: () => { applyControl(); layout(); } });
+
+// 操作の形（タップかスティック）を表に合わせる
+function applyControl() { ctx.input.setMode(TUNE.tapControl ? 'tap' : 'stick'); camApi.free = false; if (ctx.G) hint(); }
 
 // 画面の大きさ・カメラの角度・映す範囲を合わせる
 function layout() {
@@ -44,12 +50,13 @@ function frame(now) {
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
     updKitchen(dt); updTable(dt); updDrift(dt); updWorld(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
-    camApi.follow(G.player.pos, Math.min(1, dt * 5)); ctx.fx.update(dt);
+    if (!camApi.free) camApi.follow(G.player.pos, Math.min(1, dt * 5));
+    ctx.fx.update(dt);
   }
   stage.renderer.render(stage.scene, stage.cam);
 }
 
-buildHud(); buildWorld(); updHud(); hint(); ctx.input.setMode('stick'); layout();
+applyControl(); buildHud(); buildWorld(); updHud(); hint(); layout();
 new ResizeObserver(layout).observe(stageEl);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
