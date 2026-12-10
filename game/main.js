@@ -44,7 +44,7 @@ mountTunePanel({
 function layout() {
   if (!ctx.G) return;
   const w = stageEl.clientWidth, h = stageEl.clientHeight; stage.renderer.setSize(w, h, false);
-  const top = $('hud').getBoundingClientRect().bottom + 6, bot = h - $('hint').getBoundingClientRect().top + 6;
+  const top = $('hud').getBoundingClientRect().bottom + 6, bot = h - $('dockSpace').getBoundingClientRect().top + 6;   // 下は 建てる の高さぶん あける
   $('toast').style.top = (top + 4) + 'px';
   camApi.setAngles(TUNE.camYaw, TUNE.camEl); camApi.setView(w, h, top, bot); landBounds();
   camApi.zoomTiles(TUNE.viewTiles, 11.5); camApi.follow(ctx.G.player.pos, 1);
