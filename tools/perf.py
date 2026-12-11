@@ -2,7 +2,7 @@
 """重さをはかる：場面ごとに、起動の秒・描く回数（影もふくむ）・三角の数・1こまの計算・1回描く時間。
 
 使い方:  python3 tools/perf.py [場面 ...]   （場面を書かないと start village night）
-出力:    1場面1行と、出口（index.html＋engine＋game＋assets）の大きさ。描く時間はこの PC のソフト描画なので、前とあとの くらべ用
+出力:    1場面1行と、出口（index.html＋engine＋game＋assets の js・css）の大きさ・音（mp3）の大きさ。描く時間はこの PC のソフト描画なので、前とあとの くらべ用
 """
 import asyncio, pathlib, sys
 from playwright.async_api import async_playwright
@@ -24,6 +24,10 @@ def size():
     return n + (ROOT / 'index.html').stat().st_size
 
 
+def snd():   # 音（assets/snd/）は べつに数える：最初の タッチの あとに 読む
+    return sum(f.stat().st_size for f in (ROOT / 'assets').rglob('*.mp3'))
+
+
 async def main(scenes):
     srv = serve(); port = srv.server_address[1]; errs = []
     async with async_playwright() as p:
@@ -41,7 +45,7 @@ async def main(scenes):
             await pg.close()
         await b.close()
     srv.shutdown()
-    print(f'出口の大きさ {size() / 1024:.0f}KB')
+    print(f'出口の大きさ {size() / 1024:.0f}KB（ほかに 音 {snd() / 1024:.0f}KB・最初の タッチの あとに 読む）')
     print('\n'.join(errs[:10]) if errs else 'エラーなし')
 
 

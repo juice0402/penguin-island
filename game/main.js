@@ -19,18 +19,20 @@ import { mountBuildUi, buildTap } from './buildui.js';
 import { animEnt } from './penguins.js';
 import { buildHud, updHud, hint, clockHud, updPanel } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
-import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot } from './save.js';
+import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave } from './save.js';
 import { mountSettings } from './settings.js';
+import { updSound, sfx, toastSound, mountSound } from './sound.js';
+import { updMood } from './mood.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
-const stage = createStage(stageEl);
+const stage = createStage(stageEl, { sky: 0xdde2ff, ground: 0x8a8fd4 });   // 空の光は うすいラベンダー（雪のかげが 青むらさきに）
 const camApi = createCamera(stage.cam), vox = createVoxBatch(stage.scene);   // vox：箱を材料ごとに まとめて描く
 Object.assign(ctx, { stage, scene: stage.scene, camApi, rnd: makeRnd(13), mode: null });
-ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi });
+ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi, onToast: toastSound });
 ctx.input = createInput({
   stage: stageEl, stickEl: $('stick'), knob: $('knob'), ghost: $('ghost'),
-  onTap: (x, y) => ctx.mode === 'build' ? buildTap(x, y) : onTapWorld(x, y),
+  onTap: (x, y) => { sfx('tapWorld'); return ctx.mode === 'build' ? buildTap(x, y) : onTapWorld(x, y); },
   onDrag: (dx, dy) => camApi.pan(dx, dy), onPinch: r => camApi.zoomBy(r),
 });
 // 確かめ用のボタン（?dev=1 の調整パネルの下）
@@ -51,9 +53,19 @@ function layout() {
 }
 
 let last = 0;
+// こまの中で エラーが出ても 描くのは止めない。120こま続いたら 開き直す（1分の間に2回目なら セーブを よけて 最初から）
+let errN = 0;
+function crashed() {
+  stopSave(); let n = 0;
+  try { n = +sessionStorage.getItem('pi-crash') || 0; sessionStorage.setItem('pi-crash', n + 1); } catch (e) { /* なにもしない */ }
+  if (n >= 1) shelveSave();
+  location.reload();
+}
+setTimeout(() => { try { sessionStorage.removeItem('pi-crash'); } catch (e) { /* なにもしない */ } }, 60000);
 function frame(now) {
   requestAnimationFrame(frame);
-  tick(Math.min(.05, Math.max(0, (now - last) / 1000))); last = now;
+  try { tick(Math.min(.05, Math.max(0, (now - last) / 1000))); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) crashed(); }
+  last = now;
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
 }
 // 1こま分の うごき
@@ -65,16 +77,19 @@ function tick(dt) {
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
-    ctx.fx.update(dt); updPanel(dt); autoSave(dt);
+    ctx.fx.update(dt); updMood(dt); updPanel(dt); autoSave(dt); updSound();
   }
 }
 
 ctx.input.setMode('tap');
-buildHud(); mountBuildUi(); mountSettings(); buildWorld(); updHud(); clockHud(); hint(); layout();
+buildHud(); mountBuildUi(); mountSettings(); mountSound(); buildWorld(); updHud(); clockHud(); hint(); layout();
 new ResizeObserver(layout).observe(stageEl);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
-if (!loadGame()) applyScene(sceneName);   // セーブがあれば つづきから（場面のときは読まない）
+let loaded = false;   // こわれたセーブは よけて（キー＋-bad）開き直す → 最初から
+try { loaded = loadGame(); } catch (e) { console.error(e); stopSave(); shelveSave(); location.reload(); }
+if (!loaded) applyScene(sceneName);
+try { if (sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめず 新しい島に'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);
 // WebGL が消えたとき（ホームに戻って しばらくあと など）：three.js が描きなおす。見えているのに3秒もどらなければ、セーブして開き直す
 let lostSec = -1;

@@ -20,9 +20,9 @@ export function nightK(h = ctx.G.clock) {
 }
 // 明るさの表：[時, 太陽, 空の光, 空と海の色, 太陽の色]
 const SKY = [
-  [0, .35, .62, 0x123056, 0x9ab8ff], [5, .35, .62, 0x123056, 0x9ab8ff], [6.5, 1.3, 1, 0x5a86b8, 0xffc89a],
-  [8, 2.1, 1.4, 0x2a82c4, 0xfff0d6], [16.5, 2.1, 1.4, 0x2a82c4, 0xfff0d6], [19, 1.3, 1, 0x3a5f96, 0xffa070],
-  [21, .35, .62, 0x123056, 0x9ab8ff], [24, .35, .62, 0x123056, 0x9ab8ff],
+  [0, .35, .62, 0x102a52, 0x9ab8ff], [5, .35, .62, 0x102a52, 0x9ab8ff], [6.5, 1.3, 1, 0x4a78b4, 0xffc89a],
+  [8, 2.3, 1.2, 0x1e6fc4, 0xffe9cc], [16, 2.3, 1.2, 0x1e6fc4, 0xffe9cc], [19, 1.4, .95, 0x2f5a9c, 0xff9a62],
+  [21, .35, .62, 0x102a52, 0x9ab8ff], [24, .35, .62, 0x102a52, 0x9ab8ff],
 ];
 const cA = new T.Color(), cB = new T.Color();
 function sky() {
@@ -35,9 +35,9 @@ function sky() {
 }
 export function setClock(h) { ctx.G.clock = h; sky(); glows(); clockHud(); }
 
-// 夜に光る物（イグルーの入口は、中にだれかいると明るい）
+// 光る物（昼も TUNE.dayGlow だけ うっすら・夜は しっかり。イグルーの入口は、中にだれかいると明るい）。まわりの光の輪は mood.js
 function glows() {
-  const G = ctx.G, n = nightK();
+  const G = ctx.G, n = TUNE.dayGlow + (1 - TUNE.dayGlow) * nightK();
   for (const b of G.blds) {
     if (b.site) continue; const inn = G.helpers.some(h => h.inside === b);
     for (const m of b.m.userData.glows || []) if (!m.userData.keep) m.material.emissiveIntensity = n * (m.userData.door ? (inn ? 2 : .35) : 1.8);
@@ -48,10 +48,10 @@ export function updClock(dt) {
   const G = ctx.G, was = G.clock;
   G.clock += dt * 24 / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
   if (G.clock >= 24) { G.clock -= 24; G.day++; }
-  if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('夜に なったよ。みんな ねる じかん');
-  if (was < 6 && G.clock >= 6) ctx.fx.toast(G.day + '日め の あさ！' + (regrowAll() ? ' 氷が また はったよ' : ''));
+  if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('おやすみの じかん');
+  if (was < 6 && G.clock >= 6) { regrowAll(); ctx.fx.toast(G.day + '日め の あさ！'); }
   // おひる・ばんごはんは、みんなで テーブルへ
-  for (const [hr, txt] of [[12, 'おひるごはんの じかん！'], [18, 'ばんごはんの じかん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
+  for (const [hr, txt] of [[12, 'おひるごはん！'], [18, 'ばんごはん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
     ctx.fx.toast(txt); for (const h of G.helpers) if (h.state !== 'sleep') h.hunger = Math.max(h.hunger, 1);
   }
   sky(); glows(); if (Math.floor(was) !== Math.floor(G.clock)) clockHud();
@@ -179,7 +179,7 @@ export function updLife(h, dt, think) {
   }
   if (s === 'sleep') {
     h.t += dt; h.zz -= dt;
-    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8); }
+    if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8, 'zz'); }
     if (!isNight(G.clock) && G.clock >= h.wakeAt) {
       if (h.inside) outOf(h, doorOf(h.inside));
       h.state = 'wake'; h.t = 0; h.face = 0; h.hunger = Math.max(h.hunger, .9); h.wakeAt = 6 + ctx.rnd() * .9;
@@ -229,8 +229,9 @@ export function updPlay(h, dt, think) {
 }
 
 // 雪だまを投げる（当たった子は くるっ）
+const BALL = {};   // 雪だまの形と材料は 1つを 使いまわす
 function throwBall(h, to, tgt) {
-  const G = ctx.G, m = new T.Mesh(new T.BoxGeometry(.13, .13, .13), new T.MeshStandardMaterial({ color: 0xffffff }));
+  const G = ctx.G, m = new T.Mesh(BALL.g ||= new T.BoxGeometry(.13, .13, .13), BALL.m ||= new T.MeshStandardMaterial({ color: 0xffffff }));
   m.position.set(h.pos.x, .7, h.pos.z); G.world.add(m);
   const dur = .6, g = 9; ctx.fx.part(m, (to.x - h.pos.x) / dur, g * dur / 2 - .3 / dur, (to.z - h.pos.z) / dur, dur, g, 6);
   if (tgt) setTimeout(() => { if (!ctx.G || !tgt.P.root.visible) return; tgt.hit = .6; ctx.fx.chips(tgt.pos, 0xffffff, 6, 1); ctx.fx.float('きゃっ', tgt.pos, 1.2); }, dur * 1000);
