@@ -1,10 +1,10 @@
 /* ぺたぺたアイランドの画面（3D は全面・上に島のようす・下に建てる）
    形は「氷のカット」：角を斜めに切る（clip-path）。色は「光る氷」：すきとおった空色の板・白く光るふち・白い字（12/11）。半丸の形と、うしろのぼかし（backdrop-filter・スマホで重い）は使わない */
 :root{color-scheme:light;--ink:#0f3556;--txt:#fff;--sub:#d2ebff;--sea:#2a82c4;--acc:#ff9a3c;--or:#ffc46b;--gold:#ffd36b;--cy:#c4f1ff;--navy:#14467e;
-  --pG:linear-gradient(180deg,rgba(118,182,240,.8),rgba(52,116,196,.8));--ln:rgba(255,255,255,.95);--lnS:rgba(255,255,255,.32);
+  --pG:linear-gradient(180deg,rgba(84,150,222,.9),rgba(34,92,172,.92));--ln:rgba(255,255,255,.95);--lnS:rgba(255,255,255,.32);
   --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Crect y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='58' y='1.5' width='5' height='5' transform='rotate(45 60.5 4)' fill='%23fff'/%3E%3C/svg%3E");
   --decoR:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Crect x='11' y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='3' y='1.5' width='5' height='5' transform='rotate(45 5.5 4)' fill='%23fff'/%3E%3C/svg%3E");
-  --shine:inset 0 9px 12px -8px rgba(255,255,255,.55),inset 0 -8px 14px -10px rgba(190,236,255,.6);--ts:0 1px 2px rgba(12,52,104,.55);
+  --shine:inset 0 9px 12px -8px rgba(255,255,255,.55),inset 0 -8px 14px -10px rgba(190,236,255,.6);--ts:0 1px 0 rgba(8,40,90,.6),0 1px 3px rgba(8,40,90,.6);
   --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);--cutS:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
   --out:1px 1px 0 var(--navy),-1px 1px 0 var(--navy),1px -1px 0 var(--navy),-1px -1px 0 var(--navy),0 2px 0 var(--navy),0 3px 6px rgba(6,34,59,.45)}
 *{box-sizing:border-box;min-width:0}
@@ -37,7 +37,7 @@ button.glass{font:inherit;cursor:pointer}
 .st{display:flex;align-items:center;gap:3px;padding:0 6px;white-space:nowrap}
 .st+.st{border-left:1px solid var(--lnS)}
 .st svg{width:18px;height:18px;flex:none}
-.st svg,.mitems svg,.tag svg,.bc svg{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(12,52,104,.6))}
+.st svg,.mitems svg,.tag svg,.bc svg{filter:drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 .6px #fff) drop-shadow(0 1px 1px rgba(8,40,90,.65))}
 .st b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
 .st b.full{color:var(--or)}
 #setBtn{pointer-events:auto;flex:none;width:44px;height:44px;padding:11px;clip-path:var(--cutS)}
@@ -159,3 +159,24 @@ button.glass{font:inherit;cursor:pointer}
 #sHold .b,#sHold.on .a{display:none}
 #sHold.on .b{display:inline}
 #sTip{margin:6px 0 0;min-height:1.4em;font-size:12px;color:#ffb3a6;text-align:center}
+/* 大きい画面（iPad など）：上の帯・ヒント・お知らせ・建てる・札を ひとまわり大きく */
+@media (min-width:480px) and (min-height:600px){
+  .hbar{max-width:560px}
+  #pill{height:52px;gap:6px;padding:0 14px 0 8px}
+  .ring{width:42px;height:42px}
+  .ring b{font-size:18px}
+  .ring small{font-size:9px}
+  .st{gap:4px;padding:0 8px}
+  .st svg{width:24px;height:24px}
+  .st b{font-size:19px}
+  #setBtn{width:52px;height:52px;padding:13px}
+  #tuneBtn{top:60px}
+  #hint{font-size:14.5px;padding:8px 16px 8px 14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
+  #toast{font-size:16px;padding:10px 32px}
+  #buildBtn{height:58px;font-size:19px;padding:0 34px 0 26px}
+  #buildBtn svg{width:30px;height:30px}
+  #bDeco{width:340px;height:86px}
+  #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 92px)}
+  .tag{font-size:12.5px;padding:3px 9px}
+  .tag svg{width:17px;height:17px}
+}
