@@ -24,7 +24,7 @@
     </div>
   </header>
   <div id="toast" class="glass" role="status"></div>
-  <div id="hint" class="glass">しまを よみこんでいます</div>
+  <div id="hint" class="glass">よみこみ中…</div>
   <button type="button" id="buildBtn" class="glass" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-38 12 12)"><rect x="10.7" y="8.5" width="2.6" height="13" rx="1.2" fill="#9a6a3e"/><rect x="4.5" y="3.5" width="15" height="5.6" rx="1.6" fill="#3d7fb8"/><rect x="4.5" y="3.5" width="3.2" height="5.6" rx="1.2" fill="#2a5f8f"/></g></svg>建てる<span class="nb">NEW</span></button>
   <div id="dockSpace" aria-hidden="true"></div>
   <section id="panel" class="sheet" hidden aria-label="なかまの札">
@@ -43,17 +43,17 @@
   <div id="setting" hidden>
     <section class="sheet" aria-label="せってい">
       <div class="ph"><b>せってい</b><span></span><button type="button" id="sClose">とじる</button></div>
-      <div id="sMain" class="srow"><div><b>島を 最初から</b><small>セーブを けして、ひとりぐらしから やりなおします</small></div><button type="button" id="sReset">最初から</button></div>
+      <div id="sMain" class="srow"><div><b>島</b></div><button type="button" id="sReset">最初から</button></div>
       <div id="sAsk" hidden>
         <p id="sMsg"></p>
-        <div class="sbtns"><button type="button" id="sHold"><i></i><span class="a">ながおしで 最初から</span><span class="b">そのまま おしてね…</span></button><button type="button" id="sNo" class="main">やめる</button></div>
+        <div class="sbtns"><button type="button" id="sHold"><i></i><span class="a">ながおしで リセット</span><span class="b">そのまま…</span></button><button type="button" id="sNo" class="main">やめる</button></div>
         <p id="sTip"></p>
       </div>
     </section>
   </div>
   <div id="ghost" hidden>ここを<br>さわって<br>あるく</div>
   <div id="stick" hidden><div id="knob"></div></div>
-  <div id="loading">しまを つくっています…</div>
+  <div id="loading">よみこみ中…</div>
 </div>
 <script src="game/boot.js"></script>
 <script type="module" src="game/main.js"></script>

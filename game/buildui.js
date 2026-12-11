@@ -38,7 +38,7 @@ function drawCards() {
     const ok = unlocked(d), lock = G.lv < d.lv ? 'Lv' + d.lv + 'で' : d.need && !G.unlock.has(d.need) ? (ITEMS[d.need]?.name || d.need) + 'が いる' : '';
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
     return `<button type="button" class="bc${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
-      `<b>${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc + (d.w * d.h > 1 ? '（' + d.w + '×' + d.h + 'マス）' : '') : lock}</small></button>`;
+      `<b>${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
   }).join('');
 }
 
@@ -48,8 +48,8 @@ function setTool(t) {
   U.tool = t; if (t !== 'place' && t !== 'moving') { clearGhost(); U.type = null; }
   $('tray').classList.toggle('placing', t === 'place' || t === 'moving');
   for (const b of $('tray').querySelectorAll('[data-b]')) b.classList.toggle('on', b.dataset.b === t);
-  msg(t === 'del' ? 'かたづける物を タップしてね（材料は もどるよ）' : t === 'move' ? '移す物を タップしてね'
-    : t ? '' : '建てる物を えらんでね。ドラッグで 見わたせるよ');
+  msg(t === 'del' ? 'こわす物を タップ' : t === 'move' ? '移す物を タップ'
+    : t ? '' : '建てる物を えらんでね');
   drawCards();
 }
 
@@ -90,7 +90,7 @@ function setAnchor(x, y) {
   U.ghost.position.set(gr.wx(x) + (w - 1) / 2, 0, gr.wz(y) + (h - 1) / 2);
   const why = whyNot(U.type, x, y, U.rot, U.moving); U.ghost.userData.setOk(!why);
   const d = BUILDINGS[U.type], lk = d.instant && !U.moving ? lack(d) : [];
-  msg(why || (lk.length ? lk.join('・') + 'が たりないよ' : U.moving ? 'ここに 移す？' : d.instant ? 'ここに 置く？' : 'ここに 建てる？ 材料は なかまが はこぶよ'));
+  msg(why || (lk.length ? lk.join('・') + 'が たりないよ' : U.moving ? 'ここに 移す？' : d.instant ? 'ここに 置く？' : 'ここに 建てる？'));
 }
 
 function rotate() {
@@ -110,7 +110,7 @@ function confirm() {
     setTool(null); msg(d.name + 'を 置いたよ'); return;
   }
   place(U.type, U.x, U.y, U.rot, false); sfx('place'); setTool(null);
-  msg('工事の 札を 立てたよ。なかまが 材料を はこんで 建てるよ');
+  msg('なかまが 建てるよ！');
 }
 
 // 建てるモードのタップ
@@ -119,8 +119,8 @@ export function buildTap(cx, cy) {
   if (U.tool === 'place' || U.tool === 'moving') { const pk = ctx.camApi.pick(dom, [], cx, cy); if (pk) { at(pk.x, pk.z); ctx.fx.mark(pk.x, pk.z); } return; }
   const pk = ctx.camApi.pick(dom, G.pick.filter(o => o.userData.pick?.kind !== 'helper'), cx, cy); if (!pk) return;
   const [x, y] = pk.kind === 'ground' ? G.gr.tileAt(pk.x, pk.z) : [pk.x, pk.y], b = bAt(x, y);
-  if (!b) { if (U.tool) msg('そこには 建物が ないよ'); return; }
-  if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を かたづけたよ（材料は もどったよ）'); return; }
+  if (!b) { if (U.tool) msg('建物が ないよ'); return; }
+  if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を こわしたよ'); return; }
   if (U.tool === 'move') {
     U.moving = b; b.g.visible = false; U.tool = 'moving'; U.type = b.type; U.rot = b.rot;
     $('tray').classList.add('placing'); makeGhost(); setAnchor(b.x, b.y); return;

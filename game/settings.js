@@ -39,8 +39,7 @@ function ask(on) {
   $('sMain').hidden = $('sSound').hidden = $('sCredit').hidden = on; $('sAsk').hidden = !on;
   if (!on) return;
   const G = ctx.G, n = G.helpers.length, k = G.blds.length;
-  $('sMsg').innerHTML = `<b>${G.day}日め</b>の 島が きえて、ひとりぐらしから やりなおします。` +
-    (n || k ? `なかま ${n}人・建てた物 ${k}こ も きえます。` : '') + '<br>もとには もどせません。';
+  $('sMsg').innerHTML = `<b>${G.day}日め</b>の 島が きえます` + (n || k ? `（なかま ${n}・建物 ${k}）` : '') + '<br>もとに もどせません';
 }
 
 function step() {
@@ -48,7 +47,7 @@ function step() {
   const p = Math.min(1, (performance.now() - hold) / (TUNE.resetHold * 1000));
   $('sHold').style.setProperty('--p', p);
   if (p < 1) { requestAnimationFrame(step); return; }
-  hold = null; $('sTip').textContent = 'あたらしい島を つくっています…'; resetGame();
+  hold = null; $('sTip').textContent = 'つくりなおし中…'; resetGame();
 }
 function stop(tell) {
   if (hold == null) return;
@@ -56,13 +55,13 @@ function stop(tell) {
   const b = $('sHold'); b.classList.remove('on'); b.style.setProperty('--p', 0);
   if (tell && short) tip();
 }
-function tip() { $('sTip').textContent = 'ゲージが いっぱいになるまで ぐっと おしてね'; }
+function tip() { $('sTip').textContent = 'ぐーっと ながおし してね'; }
 
 // 音の行（いまある .srow で 作る・CSS は 足さない）と クレジット
-const CREDIT = '楽器の音：FluidR3_GM（Frank Wen・MIT ライセンス）／効果音：Kenney・Wyzowl（CC0）';
+const CREDIT = '楽器の音：FluidR3_GM（Frank Wen・MIT）／効果音：Kenney・Wyzowl（CC0）';
 function mountSoundRow() {
   const row = document.createElement('div'); row.className = 'srow'; row.id = 'sSound';
-  row.innerHTML = '<div><b>音</b><small>BGM と 効果音</small></div><button type="button" id="sSnd"></button>';
+  row.innerHTML = '<div><b>音</b></div><button type="button" id="sSnd"></button>';
   const cr = document.createElement('div'); cr.className = 'srow'; cr.id = 'sCredit';
   cr.innerHTML = '<div><small></small></div>'; cr.querySelector('small').textContent = CREDIT;
   $('sMain').before(row); $('sAsk').after(cr);

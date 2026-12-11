@@ -55,7 +55,7 @@ export function spawnDrift(opts = {}) {
   });
   const D = TUNE.driftDist; g.position.set(dx * D, 0, dy * D); G.world.add(g);
   const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed, toast: opts.toast };
-  G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにかが ながれてくる…！');
+  G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにか ながれてくる！');
   return d;
 }
 
@@ -67,7 +67,7 @@ function dock(d) {
     else G.cargo.set(gr.key(c.x, c.y), c);
   }
   const ct = d.tiles[0]; ctx.fx.chips({ x: gr.wx(ct[0]), z: gr.wz(ct[1]) }, 0xffffff, 10, 1.4);
-  ctx.fx.toast('流氷が くっついて 島が ひろがった！'); landBounds();
+  ctx.fx.toast('島が ひろがった！'); landBounds();
 }
 
 let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
@@ -88,7 +88,7 @@ export function pickupAt(P) {
   const G = ctx.G, gr = G.gr, [x, y] = tileOf(P), k = gr.key(x, y), c = G.cargo.get(k); if (!c) return;
   const def = CARGO[c.kind], give = def.give || [];
   if (give.length && P.carry.length >= TUNE.pcap) {
-    if (!c.warned) { c.warned = true; hint('いっぱい！ キッチンへ はこんでから ひろおう', true); }
+    if (!c.warned) { c.warned = true; hint('いっぱい！ 先に キッチンへ', true); }
     return;
   }
   G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);

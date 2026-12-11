@@ -98,7 +98,7 @@ export function hitIce(b, e) {
   const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
   for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
-  if (b.give === 'stone' && !G.unlock.has('stone')) { G.unlock.add('stone'); fx.toast('新しい アイテム：いし！ 石の道・石のかまどが 建てられるよ'); updHud(); }
+  if (b.give === 'stone' && !G.unlock.has('stone')) { G.unlock.add('stone'); fx.toast('いし ゲット！'); document.getElementById('buildBtn').classList.add('new'); updHud(); }
   if (b.p) rescue(b);
   return true;
 }
@@ -106,10 +106,9 @@ export function hitIce(b, e) {
 function rescue(b) {
   const G = ctx.G, h = mkHelper(b.x, b.y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0; ctx.saveSoon?.();
   ctx.fx.float('！', h.pos, 1.1, 'big'); jingle('friend');
-  if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！ いっしょに くらそう');
-  else ctx.fx.toast(h.name + 'が なかまに なったよ！');
-  ctx.fx.toast(h.name + 'は じぶんで ' + ROLE[h.role].name + 'を えらんだよ');
-  if (!G.blds.some(q => q.def.home)) ctx.fx.toast('「建てる」から おうち（イグルー）を 建ててあげよう');
+  if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！');
+  else ctx.fx.toast(h.name + 'が なかまに！');
+  if (!G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');
   assignHomes(); updHud(); hint();
 }
 
@@ -129,12 +128,12 @@ export function deliver(e) {
   e.carry = keep; restack(e); updStock(); updHud();
   const got = Object.entries(n);
   if (got.length) ctx.fx.float(got.map(([k, c]) => iname(k) + '+' + c).join(' '), e.pos, 1.6);
-  if (over) ctx.fx.float('いっぱいなので 前に置いたよ', e.pos, 1.9, 'warn');
+  if (over) ctx.fx.float('前に 置いたよ', e.pos, 1.9, 'warn');
   if (e === G.player) {
     // 置き場も いっぱいなら、リーダーは ぽいっ（頭に のこさない）
     if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
-    if (over || keep.length) hint('調理台が いっぱい。倉庫を 建てると たくさん ためられるよ', true); else hint();
-    if (!G.toldCook && got.length) { G.toldCook = true; ctx.fx.toast('キッチンに いるあいだ、りょうりが すすむよ'); }
+    if (over || keep.length) hint('いっぱい！ 倉庫を 建てよう', true); else hint();
+    if (!G.toldCook && got.length) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
   }
   return got.reduce((a, [, c]) => a + c, 0);
 }
@@ -193,7 +192,7 @@ export function think(h) {
   h.noWorkSince ??= ctx.t;
   if (h.auto && ctx.t - h.noWorkSince > TUNE.noWorkSec) {
     h.noWorkSince = null; const r = pickRole(h);
-    if (r !== h.role) { setRole(h, r); ctx.fx.float(ROLE[r].name + 'を してみる', h.pos, 1.5); h.state = 'idle'; h.t = .6; return; }
+    if (r !== h.role) { setRole(h, r); ctx.fx.float(ROLE[r].name + 'に チェンジ', h.pos, 1.5); h.state = 'idle'; h.t = .6; return; }
   }
   if (!(h.playDone && ctx.t - h.playDone < 3) && goPlay(h)) return;
   wander(h);
@@ -240,7 +239,7 @@ function arriveH(h) {
       ctx.fx.chips(h.pos, 0xffffff, 4, .8); h.carry = []; restack(h);
     }
     // おまかせの子は、運んだら 足りない仕事を 考えなおす
-    if (h.auto) { const r = pickRole(h); if (r !== h.role) { setRole(h, r); ctx.fx.float(ROLE[r].name + 'を してみる', h.pos, 1.6); } }
+    if (h.auto) { const r = pickRole(h); if (r !== h.role) { setRole(h, r); ctx.fx.float(ROLE[r].name + 'に チェンジ', h.pos, 1.6); } }
     h.state = 'idle'; h.t = .3; return;
   }
   if (tg.kind === 'chute') {

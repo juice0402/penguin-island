@@ -56,7 +56,7 @@ let warned = false;   // セーブできないことは 1回だけ知らせる
 export function saveGame(force) {
   if (off || !ctx.G || (sceneFixed && !force)) return false;
   try { localStorage.setItem(KEY, JSON.stringify(snapshot())); return true; } catch (e) {
-    console.error(e); if (!warned) { warned = true; ctx.fx.toast('セーブが できないみたい…'); } return false;
+    console.error(e); if (!warned) { warned = true; ctx.fx.toast('セーブ できないみたい'); } return false;
   }
 }
 function readSave() {
@@ -105,7 +105,7 @@ export function loadGame() {
   G.named = s.g.named;
   standAt(P, near(s.p[0], s.p[1])); P.face = s.p[2]; P.carry = s.p[3].slice(0, TUNE.pcap); restack(P);
   assignHomes(); setClock(G.clock); updStock(); landBounds(); updHud(); clockHud(); hint();
-  ctx.fx.toast('おかえり！ ' + G.day + '日め の つづきから');
+  ctx.fx.toast('おかえり！ ' + G.day + '日め');
   return true;
 }
 

@@ -69,7 +69,7 @@ export function updKitchen(dt) {
     }
   } else if (!cooks && nextRecipe() && G.toldCook) {
     K.nag -= dt;
-    if (K.nag <= 0) { K.nag = 8; fx.float('りょうりする人が いないよ', { x: X, z: Z }, 1.7, 'warn'); }
+    if (K.nag <= 0) { K.nag = 8; fx.float('りょうり係が いないよ', { x: X, z: Z }, 1.7, 'warn'); }
   }
   K.glow.material.emissiveIntensity = K.on ? 1.3 + Math.sin(ctx.t * 20) * .3 : .15;
   // 前に置いた物は、あいたら 調理台へ
@@ -173,7 +173,8 @@ function levelUp() {
   if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
   jingle('lvup');
   const nb = Object.values(BUILDINGS).filter(b => b.lv === G.lv && (!b.need || G.unlock.has(b.need))).map(b => b.name);
-  ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' ' + nb.join('・') + 'が 建てられるよ' : ''));
+  ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' 新しい建物' : ''));
+  if (nb.length) document.getElementById('buildBtn').classList.add('new');
   for (const e of allEnts()) e.joy = 1;
 }
 
