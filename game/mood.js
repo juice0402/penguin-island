@@ -1,0 +1,107 @@
+// ペンギン島：雰囲気（あかりの光の輪・雪と海のキラキラ・ふわふわ光るつぶ・画面のあたたかい光）
+// 強さは TUNE の halo・sparkles・motes・warm（調整パネル）。かずは下の N で決める
+import { T, makeRnd } from '../engine/core.js';
+import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
+import { C } from './data/colors.js';
+import { nightK } from './life.js';
+
+const N = { spark: 70, mote: 26 };
+const rnd = makeRnd(7);   // ゲームの乱数とは べつ（あそびの進み方を変えない）
+
+// 絵はコードで：まるい光と、4つの とんがりの星
+function tex(star) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(star ? .12 : .3, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  if (star) {
+    x.fillStyle = '#fff'; x.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 4 : 31; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+    x.fill();
+  }
+  return new T.CanvasTexture(c);
+}
+const DOT = tex(false), STAR = tex(true);
+const glowCol = new T.Color(C.glow);
+
+function points(n, map, size) {
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
+  geo.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 3), 3));
+  const p = new T.Points(geo, new T.PointsMaterial({ size, sizeAttenuation: false, map, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+  p.frustumCulled = false; p.renderOrder = 5; ctx.scene.add(p); return p;
+}
+
+let sp, mo, spD = [], moD = [], forG = null, warmT = 0;
+const moodEl = document.getElementById('mood');
+
+// キラキラの場所：雪の上と、島のまわりの海
+function placeSparks() {
+  const G = ctx.G, gr = G.gr, r = rnd, pos = sp.geometry.attributes.position.array, land = [], sea = [];
+  for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
+    const c = G.grid[y][x];
+    if (c === '.') land.push([x, y]);
+    else if (c === '~' && [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2]].some(([a, b]) => (G.grid[y + b] || [])[x + a] && G.grid[y + b][x + a] !== '~')) sea.push([x, y]);
+  }
+  spD = [];
+  for (let i = 0; i < N.spark; i++) {
+    const onSea = i % 3 === 0 && sea.length, L = onSea ? sea : land, [x, y] = L[Math.floor(r() * L.length)];
+    pos.set([gr.wx(x) + (r() - .5) * .9, onSea ? -.48 : .03, gr.wz(y) + (r() - .5) * .9], i * 3);
+    spD.push({ ph: r() * 40, sp: 1.2 + r() * 2.2, sea: onSea });
+  }
+  sp.geometry.attributes.position.needsUpdate = true;
+}
+
+function mote(i, anywhere) {
+  const r = rnd, c = ctx.G.player.pos, pos = mo.geometry.attributes.position.array;
+  pos.set([c.x + (r() - .5) * 12, anywhere ? .2 + r() * 3 : .1, c.z + (r() - .5) * 16], i * 3);
+  moD[i] = { ph: r() * 9, up: .1 + r() * .12, sw: .3 + r() * .5 };
+}
+
+export function updMood(dt) {
+  const G = ctx.G; if (!G) return;
+  if (!sp) { sp = points(N.spark, STAR, 16); mo = points(N.mote, DOT, 9); }
+  if (forG !== G) { forG = G; placeSparks(); for (let i = 0; i < N.mote; i++) mote(i, true); }
+  const t = ctx.t, n = nightK();
+  // 雪と海のキラキラ：ときどき ピカッ（昼はあたたかい白・夜は青い白）
+  const sc = sp.geometry.attributes.color.array, k = TUNE.sparkles * (1 - n * .45);
+  for (let i = 0; i < N.spark; i++) {
+    const d = spD[i], b = Math.pow(Math.max(0, Math.sin(t * d.sp + d.ph)), 14) * k * (d.sea ? .8 : 1);
+    sc[i * 3] = b * (1 - n * .3); sc[i * 3 + 1] = b * .96; sc[i * 3 + 2] = b * (.82 + n * .18);
+  }
+  sp.geometry.attributes.color.needsUpdate = true;
+  // ふわふわ光るつぶ：ゆっくり のぼって、ゆれる
+  const mp = mo.geometry.attributes.position.array, mc = mo.geometry.attributes.color.array, P = G.player.pos;
+  for (let i = 0; i < N.mote; i++) {
+    const d = moD[i], j = i * 3;
+    mp[j] += Math.sin(t * .7 + d.ph) * d.sw * dt; mp[j + 1] += d.up * dt;
+    if (mp[j + 1] > 3.4 || Math.abs(mp[j] - P.x) > 8 || Math.abs(mp[j + 2] - P.z) > 10) mote(i, mp[j + 1] <= 3.4);
+    const a = Math.min(1, mp[j + 1] / .6, (3.4 - mp[j + 1]) / .8) * (.45 + .55 * Math.sin(t * 1.3 + d.ph) ** 2) * TUNE.motes * (1 - n * .35);
+    mc[j] = a; mc[j + 1] = a * .84; mc[j + 2] = a * .58;
+  }
+  mo.geometry.attributes.position.needsUpdate = true; mo.geometry.attributes.color.needsUpdate = true;
+  halos(n);
+  // 画面のあたたかい光（夕方は少し強く・夜は弱く）。0.5秒ごと
+  if ((warmT -= dt) <= 0 && moodEl) {
+    warmT = .5; const h = G.clock, eve = h > 15.5 && h < 20 ? 1 - Math.abs(h - 17.75) / 2.25 : 0;
+    moodEl.style.opacity = (TUNE.warm * (1 + eve * .4) * (1 - n * .7)).toFixed(2);
+  }
+}
+
+// あかりの まわりの光の輪（昼もうっすら・夜は しっかり）
+function halo(m, size) {
+  const s = new T.Sprite(new T.SpriteMaterial({ map: DOT, color: glowCol, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
+  s.scale.set(size, size, 1); s.position.copy(m.position); s.position.z += .14; s.renderOrder = 4; m.parent.add(s); return s;
+}
+function halos(n) {
+  const G = ctx.G, L = (TUNE.dayGlow + (1 - TUNE.dayGlow) * n) * TUNE.halo;
+  for (const b of G.blds) {
+    if (b.site) continue; const inn = G.helpers.some(h => h.inside === b);
+    for (const m of b.m.userData.glows || []) {
+      const door = m.userData.door, s = m.userData.halo ||= halo(m, door ? 1.5 : m.userData.keep ? 1.2 : 1.1);
+      s.material.opacity = door ? (inn ? L * .8 : L * .12) : m.userData.keep ? (.55 + .45 * n) * TUNE.halo : L * .75;
+    }
+  }
+  const K = G.kitchen; if (K && K.glow) { const s = K.glow.userData.halo ||= halo(K.glow, 1.3); s.material.opacity = (K.on ? .75 : .12) * (.6 + .4 * n) * TUNE.halo; }
+}

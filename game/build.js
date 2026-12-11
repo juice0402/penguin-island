@@ -11,6 +11,7 @@ import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
 import { sfx } from './sound.js';
+import { cutDeco } from './world.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -92,8 +93,12 @@ function setPos(b) {
 }
 
 // 置く。done：工事なしで すぐできあがり（材料は先に払っておく）
+// 建てる所の かざり（雪の木・氷の柱）を かたづける
+function cutUnder(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cutDeco(x + i, y + j); }
+
 export function place(type, x, y, rot, done) {
   const G = ctx.G, def = BUILDINGS[type], [w, h] = dims(def, rot); ctx.saveSoon?.();
+  cutUnder(x, y, w, h);
   const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
   b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true);
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
@@ -138,7 +143,7 @@ export function moveB(b, x, y, rot) {
   if (b.def.chute && !b.site) removeChute(b);
   if (b.def.on === 'F' && !b.site) removeNet(b);
   mark(b, false);
-  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot });
+  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h);
   if (b.frame) { b.g.remove(b.frame); b.frame = siteModel(w, h); b.g.add(b.frame); }
   setPos(b); mark(b, true); b.g.visible = true; b.pop = .4;
   if (b.def.chute && !b.site) addChute(b);

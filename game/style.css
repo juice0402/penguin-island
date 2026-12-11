@@ -14,6 +14,9 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #app{position:fixed;inset:0;overflow:hidden}
 #stage{position:absolute;inset:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
+/* 画面の あたたかい光（右上から ひだまり・下は ほんのり夕日・まわりは 少し こい青）。強さは mood.js が opacity で */
+#mood{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(90% 55% at 82% -6%,rgba(255,208,140,.36),rgba(255,208,140,0) 70%),radial-gradient(120% 50% at 50% 115%,rgba(255,176,110,.18),rgba(255,176,110,0) 70%),radial-gradient(140% 95% at 50% 48%,rgba(10,40,100,0) 58%,rgba(10,40,100,.24))}
 /* 板（.glass・.sheet）：すきとおった空色の板に白く光るふち。角は左上と右下を切る */
 .glass,.sheet{border:1.5px solid transparent;border-radius:0;color:var(--txt);clip-path:var(--cut);text-shadow:var(--ts);box-shadow:var(--shine);
   background:var(--pG) padding-box,linear-gradient(180deg,var(--ln),rgba(200,236,255,.35)) border-box}

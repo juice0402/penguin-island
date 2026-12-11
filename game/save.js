@@ -7,7 +7,7 @@ import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
-import { padRows, landTile, mkIce, removeIce, walk, landBounds } from './world.js';
+import { padRows, landTile, mkIce, removeIce, walk, landBounds, cutDeco } from './world.js';
 import { mkHelper, restack, tileOf } from './penguins.js';
 import { place, total } from './build.js';
 import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
@@ -42,7 +42,7 @@ export function snapshot() {
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [] },
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut] },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, b.give === 'stone' ? 1 : 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
@@ -78,7 +78,8 @@ export function loadGame() {
   const s = readSave(), G = ctx.G; if (!s) return false;
   if (s.W !== G.W || s.H !== G.H) { console.warn('ペンギン島：地図の大きさが変わったので、セーブを使わない'); return false; }
   const gr = G.gr, rnd = ctx.rnd, K = G.kitchen, P = G.player;
-  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ });
+  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ, decoCut: G.decoCut });
+  for (const k of s.g.decoCut || []) cutDeco(k % G.W, Math.floor(k / G.W), true);   // かたづけた かざり
   // くっついた流氷の土地
   if (s.land.length) {
     const S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]), g = new T.Group();
