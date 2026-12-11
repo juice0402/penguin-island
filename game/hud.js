@@ -23,7 +23,7 @@ export function buildHud() {
   $('more').addEventListener('click', () => toggleMore(false));
   $('pClose').addEventListener('click', closePanel);
   $('pRoles').addEventListener('click', e => {
-    const r = e.target.dataset && e.target.dataset.r, h = panelH; if (!r || !h) return;
+    const r = e.target.closest('[data-r]')?.dataset.r, h = panelH; if (!r || !h) return;
     if (r === 'auto') { h.auto = true; ctx.fx.float('おまかせ', h.pos, 1.5); }
     else { h.auto = false; if (r !== h.role) { setRole(h, r); h.job = null; if (h.state === 'work') { h.state = 'idle'; h.t = 0; } } ctx.fx.float(ROLE[r].name + 'に するね', h.pos, 1.5); }
     ctx.saveSoon?.(); drawPanel();
@@ -54,7 +54,7 @@ export function updHud() {
   lastLv = G.lv;
   $('lvNum').textContent = G.lv; $('lv').textContent = 'にぎわい Lv' + G.lv;
   $('lvArc').style.strokeDasharray = (p * 100).toFixed(1) + ' 100'; $('barFill').style.width = p * 100 + '%';
-  $('nigiNext').textContent = b > a ? 'つぎの Lv まで あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'いちばん上の Lv';
+  $('nigiNext').textContent = b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX';
   const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv);
   if (any && $('buildBtn').hidden && ctx.mode !== 'build') { $('buildBtn').hidden = false; $('buildBtn').classList.add('new'); }
 }
@@ -73,9 +73,9 @@ export function hint(txt, warn) {
   const el = $('hint'), G = ctx.G;
   const alone = G && !G.helpers.length;
   const t = txt || (
-    alone && G.table.dishes.length && G.nigi < 3 ? 'テーブルの 料理を タップして 食べよう（にぎわいが ふえるよ）'
-    : alone ? 'ひとりぐらしの はじまり。氷・つり穴・キッチンを タップして 料理を作ろう'
-    : ctx.tipDone ? '' : 'なかまを タップすると 札が出るよ。ドラッグで見わたす・2本指で大きさ');
+    alone && G.table.dishes.length && G.nigi < 3 ? '料理を タップして 食べよう'
+    : alone ? '氷や つり穴を タップしよう'
+    : ctx.tipDone ? '' : 'なかまを タップしてみよう');
   el.textContent = t; el.hidden = !t; el.classList.toggle('warn', !!warn);
   if (!alone && !txt && t && !tipTimer) tipTimer = setTimeout(() => { ctx.tipDone = true; hint(); }, 40000);
 }
@@ -84,15 +84,15 @@ export function hint(txt, warn) {
 let panelH = null;
 export const panelOf = () => panelH;
 const DOING = {
-  fish: 'つりを している', ice: '氷を ほっている', cook: '料理を している', build: 'トントン 建てている', eat: 'もぐもぐ 食べている',
-  sleep: 'すやすや ねている', play: 'あそんでいる', wake: 'おきたところ', enter: 'おうちに 入るところ',
-  take: '材料を とりに行く', site: '材料を はこんでいる', net: 'しかけ網へ 行く', pile: 'すべり台の 物を ひろいに行く',
-  dish: '料理を とりに行く', serve: '料理を はこんでいる', drop: '荷物を はこんでいる', chute: 'すべり台へ はこんでいる',
-  home: 'おうちへ かえる', sleepOut: 'ねる場所を さがしている', walk: 'おさんぽ', idle: 'ひとやすみ',
+  fish: 'つり中', ice: 'ほり中', cook: 'りょうり中', build: 'トントン', eat: 'もぐもぐ',
+  sleep: 'すやすや', play: 'あそび中', wake: 'おはよう', enter: 'おうちへ',
+  take: '材料を とりに', site: '材料を はこび中', net: '網へ', pile: 'ひろいに',
+  dish: '料理を とりに', serve: '料理を はこび中', drop: 'はこび中', chute: 'すべり台へ',
+  home: 'おうちへ', sleepOut: 'ねる場所 さがし', walk: 'おさんぽ', idle: 'ひとやすみ',
 };
 function doing(h) {
   if (h.state === 'walk' || h.state === 'work') return DOING[h.target?.kind] || DOING.walk;
-  if (h.state === 'play') return h.play?.type === 'look' ? '海を ながめている' : h.play?.type === 'ball' ? '雪だまで あそんでいる' : DOING.play;
+  if (h.state === 'play') return h.play?.type === 'look' ? '海を ながめ中' : h.play?.type === 'ball' ? '雪がっせん' : DOING.play;
   return DOING[h.state] || DOING.idle;
 }
 export function openPanel(h) { panelH = h; $('panel').hidden = false; drawPanel(); if (!ctx.tipDone) { ctx.tipDone = true; hint(); } }
@@ -100,7 +100,7 @@ export function closePanel() { panelH = null; $('panel').hidden = true; }
 export function drawPanel() {
   const h = panelH; if (!h) return;
   $('pName').textContent = h.name; $('pDo').textContent = doing(h);
-  $('pHome').textContent = h.home ? 'おうち：' + h.home.def.name : 'おうち：まだない';
+  $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
   $('pHunger').style.width = Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)) + '%';
   $('pHunger').classList.toggle('low', h.hunger >= 1);
   $('pRoles').innerHTML = [['auto', 'おまかせ'], ...ROLES.map(r => [r, ROLE[r].name])].map(([r, n]) =>

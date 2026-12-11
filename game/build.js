@@ -10,6 +10,7 @@ import { updStock } from './kitchen.js';
 import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
+import { sfx } from './sound.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -41,15 +42,15 @@ export function doorOf(b) {
 export function whyNot(type, x, y, rot, skip) {
   const G = ctx.G, gr = G.gr, def = BUILDINGS[type], [w, h] = dims(def, rot);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const X = x + i, Y = y + j; if (!gr.inside(X, Y)) return 'ここには 置けないよ';
+    const X = x + i, Y = y + j; if (!gr.inside(X, Y)) return '置けないよ';
     const k = gr.key(X, Y), c = G.grid[Y][X], b = G.bmap.get(k);
-    if (b && b !== skip) return 'ほかの物が あるよ';
-    if (def.on) { if (c !== def.on) return 'つり穴の 上に 置いてね'; continue; }
-    if (c !== '.' || G.ice.has(k) || G.cargo.has(k)) return c === '~' ? '海の上には 置けないよ' : 'ここには 置けないよ';
+    if (b && b !== skip) return 'ふさがってるよ';
+    if (def.on) { if (c !== def.on) return 'つり穴に 置いてね'; continue; }
+    if (c !== '.' || G.ice.has(k) || G.cargo.has(k)) return c === '~' ? '海には 置けないよ' : '置けないよ';
   }
   if (def.door) {
     const ok = doorTiles(x, y, w, h, rot).some(([a, c]) => gr.walk(a, c) || (skip && bAt(a, c) === skip));
-    if (!ok) return '入口の前を あけてね';
+    if (!ok) return '入口を あけてね';
   }
   return '';
 }
@@ -74,6 +75,7 @@ function mark(b, on) {
   // 上に立っていた子は となりへ ぴょん・通る道がかかった子は 考えなおす
   if (!blocks(b.def)) return;
   for (const e of allEnts()) {
+    if (e.inside) continue;   // イグルーの中で ねている子は そのまま
     const [x, y] = tileOf(e), inside = G.built.has(gr.key(x, y));
     if (inside) { const a = nearFree(x, y); if (a) { e.pos.x = gr.wx(a[0]); e.pos.z = gr.wz(a[1]); e.stand = a; e.pop = .35; } }
     if (inside || e.path.some(([px, py]) => G.built.has(gr.key(px, py)))) { e.path = []; e.state = 'idle'; e.t = .2; }
@@ -111,7 +113,7 @@ export function finish(b, quiet) {
   if (b.def.chute) addChute(b);
   if (b.def.on === 'F') addNet(b);
   if (b.def.home) assignHomes();
-  if (!quiet) { b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
+  if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
   updHud();
 }
 
@@ -178,15 +180,17 @@ export function hammer(b, dt) {
 export function updBuild(dt) {
   const G = ctx.G, s = G.kitchen.stock;
   for (const b of G.blds) {
-    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, 1 - k * .2, 1 + k * .25); }
+    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, (b.site ? Math.max(.02, (b.t || 0) / total(b)) : 1) * (1 - k * .2), 1 + k * .25); }   // 工事中は 工事の高さのまま
     if (!b.tag) continue;
     const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z });
     b.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+    // 工事の札：材料は 絵と数だけ（たりない物は 赤く）
     let txt;
     if (ready(b)) txt = 'トントン ' + Math.floor(b.t / total(b) * 100) + '%';
     else txt = Object.entries(b.def.cost).map(([k, n]) => {
-      const h = b.have[k] || 0; return iname(k) + ' ' + h + '/' + n + (h < n && !(s[k] > 0) && !onTheWay(b, k) ? '（たりない）' : '');
-    }).join('・');
-    if (b.tag.textContent !== txt) b.tag.textContent = txt;
+      const h = b.have[k] || 0, no = h < n && !(s[k] > 0) && !onTheWay(b, k);
+      return `<span${no ? ' class="lack"' : ''}>${ITEMS[k]?.icon || iname(k)}${h}/${n}</span>`;
+    }).join('');
+    if (b.tagS !== txt) { b.tagS = txt; b.tag.innerHTML = txt; }
   }
 }

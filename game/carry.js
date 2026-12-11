@@ -7,6 +7,7 @@ import { dropPoints, stuckPiles, takePile, takeNet } from './logistics.js';
 import { sites, stillNeed, ready, putIn, hammer, center } from './build.js';
 import { takeReady, readyWaiting, tableFree, serve, updStock, iname, stockFull } from './kitchen.js';
 import { updHud } from './hud.js';
+import { sfx } from './sound.js';
 
 const capOf = e => e === ctx.G.player ? TUNE.pcap : TUNE.helperCap;
 const near = (e, x, y) => { const [a, b] = tileOf(e); return Math.abs(a - x) + Math.abs(b - y); };
@@ -98,7 +99,8 @@ export function arriveCarry(e, think) {
   }
   if (k === 'serve') {
     const d = e.dish; faceTo(e, tg.x, tg.y);
-    if (d && tableFree()) { serve(d.kind, d.val); e.dish = null; restack(e); ctx.fx.float('どうぞ', e.pos, 1.2); e.state = 'idle'; e.t = .4; return true; }
+    // テーブルが いっぱいで 4回まっても あかなければ、そのまま出す（のらない皿は いつもと同じく にぎわいに）
+    if (d && (tableFree() || (e.sw = (e.sw || 0) + 1) > 4)) { e.sw = 0; serve(d.kind, d.val); e.dish = null; restack(e); ctx.fx.float('どうぞ', e.pos, 1.2); e.state = 'idle'; e.t = .4; return true; }
     e.state = 'idle'; e.t = 1; return true;
   }
   return false;
@@ -107,7 +109,7 @@ export function arriveCarry(e, think) {
 // トントン中（work の build）。終わったら true
 export function workBuild(e, dt) {
   const b = e.job && e.job.b; if (!b || !b.site) { e.job = null; return true; }
-  e.t += dt; if (e.t > .45) { e.t = 0; ctx.fx.chips(b.g.position, 0xd9b98a, 2, .7); }
+  e.t += dt; if (e.t > .45) { e.t = 0; ctx.fx.chips(b.g.position, 0xd9b98a, 2, .7); sfx('hammer', b.g.position, e === ctx.G.player ? 1 : .6); }
   if (hammer(b, dt)) { e.job = null; return true; }
   return false;
 }

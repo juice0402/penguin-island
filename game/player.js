@@ -25,7 +25,7 @@ export function autoAct(P) {
 }
 
 export function updPlayer(dt) {
-  const P = ctx.G.player; P.moving = false;
+  const P = ctx.G.player; P.moving = false; if (P.pop > 0) P.pop -= dt;   // 建物を置かれて ぴょんした あと
   if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk)) arriveP(P); }
   else if (P.state === 'work') workP(P, dt);
   else if (P.state === 'play') updPlay(P, dt, rest);
@@ -91,7 +91,7 @@ function nextIce(P) {
   rest(P);
 }
 
-function full(P) { rest(P); hint('いっぱい！ キッチンを タップして はこぼう', true); }
+function full(P) { rest(P); hint('いっぱい！ キッチンへ', true); }
 
 // タップ：なかまなら札をひらく。ほかは、そこへ行って仕事をする
 export function onTapWorld(cx, cy) {
@@ -103,23 +103,23 @@ export function onTapWorld(cx, cy) {
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
   fx.mark(gr.wx(x), gr.wz(y)); hint();
-  P.play = null; P.pos.y = 0; P.eatD = null;
+  P.play = null; P.pos.y = 0; if (P.eatD?.claim === P) P.eatD.claim = null; P.eatD = null;
   if (k === 'walk' || (k === 'chute' && !P.carry.length)) {
     const [sx, sy] = tileOf(P), p = gr.bfs(sx, sy, new Set([gr.key(x, y)]));
     if (p) { P.path = p; P.target = { kind: 'walk', x, y }; P.stand = [x, y]; P.state = 'walk'; }
-    else fx.toast('そこへは 行けないみたい');
+    else fx.toast('行けないよ');
     return;
   }
   const b = bAt(x, y);
   if (k === 'site') {
     if (siteFor(P, b)) return;
-    fx.toast(ready(b) ? 'そこへは 行けないみたい' : '材料が たりないよ。キッチンに ためよう'); return;
+    fx.toast(ready(b) ? '行けないよ' : '材料が たりないよ'); return;
   }
   if (k === 'bld') {
     if (b.def.play && !P.carry.length && goPlayAt(P, b)) return;
     if (b.def.drop && P.carry.length && goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'drop')) return;
     if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'walk')) return;
-    fx.toast('そこへは 行けないみたい'); return;
+    fx.toast('行けないよ'); return;
   }
   if (goAdj(P, x, y, k)) return;
   // かこまれた氷をタップしたら、いちばん近い「ほれる氷」へ
@@ -128,5 +128,5 @@ export function onTapWorld(cx, cy) {
     for (const q of G.ice.values()) { if (!gr.adj(q.x, q.y).length) continue; const d = Math.abs(q.x - x) + Math.abs(q.y - y); if (d < bd) { bd = d; best = q; } }
     if (best && goAdj(P, best.x, best.y, 'ice')) return;
   }
-  fx.toast('そこへは 行けないみたい');
+  fx.toast('行けないよ');
 }
