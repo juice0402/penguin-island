@@ -30,4 +30,9 @@ export const SFX = {
   berry: { vol: .22, gap: .1, pitch: .15, tone: { f: 760, f2: 1180, d: .07, type: 'sine' } },              // ベリーを つむ（ぷちっ）
   plant: { vol: .25, gap: .2, pitch: .08, tone: { f: 520, f2: 820, d: .14, type: 'triangle' } },            // 苗木を 植える・木に なった（ぽこっ）
   spout: { vol: .22, gap: 1, far: .7, tone: { f: 170, f2: 80, d: .7, type: 'triangle' } },                  // クジラの しおふき（ぶしゅー）
+  // 島を深くする E
+  yu: { vol: .25, gap: .12, pitch: .12, tone: { f: 340, f2: 620, d: .12, type: 'sine' } },                  // 湯を くむ（ちゃぷ）
+  bath: { vol: .22, gap: .4, pitch: .1, tone: { f: 420, f2: 190, d: .22, type: 'sine' } },                   // 温泉に つかる（ちゃぽん）
+  dust: { vol: .12, gap: .6, far: 1, pitch: .2, tone: { f: 2600, f2: 3900, d: .22, type: 'sine' } },        // ダイヤモンドダスト（きらん）
+  whistle: { vol: .2, gap: 1, far: 1, tone: { f: 1900, f2: 1850, d: .4, type: 'square' } },                // 釣り大会の はじまり（ピーッ）
 };

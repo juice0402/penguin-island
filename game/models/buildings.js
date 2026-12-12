@@ -6,10 +6,11 @@ import { kitchenStatic, table } from './stalls.js';
 import { glowBox } from './glow.js';
 import { HARBOR } from './harbor.js';
 import { TOWN } from './town.js';
+import { ONSEN } from './onsen.js';
 
 export function buildingModel(type) {
   const g = new T.Group();
-  const M = MODELS[type] || HARBOR[type] || TOWN[type]; if (M) M(g);
+  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type]; if (M) M(g);
   return g;
 }
 

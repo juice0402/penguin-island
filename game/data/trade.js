@@ -13,10 +13,12 @@ export const OFFERS = [
   { give: { plank: 3 }, get: { brick: 3 } },
   { give: { smoked: 2 }, get: { himono: 3 } },
   { give: { berry: 4 }, get: { plank: 2 } },
+  { give: { veg: 3 }, get: { brick: 3 } },
+  { give: { yu: 3 }, get: { salt: 4 } },
 ];
 export const TRADE_N = 3;
 
-// めずらしい かざり（buildings.js の secret。手に入ると G.unlock に need の 'r_〇〇'）
+// めずらしい かざり（buildings.js の secret。手に入ると G.unlock に need の 'r_〇〇'）。トロフィーは 釣り大会だけ（contest.js）
 export const RARE = ['float', 'anchor', 'wheel', 'starstone'];
 // 行商で めずらしい かざりと こうかんする物
 export const RARE_PRICE = { fish: 8, salt: 3 };

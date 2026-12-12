@@ -3,6 +3,8 @@
 // start でない料理は G.unlock に id が入ると作れる（やき魚は 流氷のびん data/drift.js の CARGO.bottle）
 // auto：材料が そろったら 作れる（はじめて できたとき「新しい料理」）  oven：石のかまどが できてから
 export const RECIPES = [
+  { id: 'gochiso', name: 'ゆげの ごちそう', need: { bigfish: 1, veg: 1, berry: 1 }, oven: true, auto: true, dish: 'gochiso', value: 5, soup: 0xd9944f },
+  { id: 'vegsoup', name: 'やさいスープ', need: { veg: 1, yu: 1 }, auto: true, dish: 'vegsoup', value: 3, soup: 0xe8d7a0 },
   { id: 'steak', name: '大魚のステーキ', need: { bigfish: 1, wood: 1 }, oven: true, auto: true, dish: 'steak', value: 4, soup: 0xc9773d },
   { id: 'smokeset', name: '燻製の盛り合わせ', need: { smoked: 1 }, auto: true, dish: 'smoked', value: 3, soup: 0x9c5a2c },
   { id: 'kakigori', name: 'ベリーのかき氷', need: { ice: 1, berry: 1 }, auto: true, dish: 'kakigori', value: 3, soup: 0xe2506e },
@@ -24,4 +26,7 @@ export const DISHES = {
   smoked: [[.28, .03, .18, 0, .045, 0, 0xc0844f], [.07, .05, .13, -.08, .085, 0, 0x8a4a22], [.07, .05, .13, .01, .085, 0, 0xb86a32], [.06, .04, .11, .09, .08, 0, 0xa86a35], [.03, .03, .03, .1, .1, .06, 0x57b585]],
   kakigori: [[.14, .07, .14, 0, .065, 0, 0xa3e4f8], [.16, .08, .16, 0, .13, 0, 0xffffff], [.12, .05, .12, 0, .19, 0, 0xf3f7fb], [.1, .02, .1, 0, .215, 0, 0xd23a5c], [.05, .05, .05, 0, .24, 0, 0xa82a6e]],
   salad: [[.2, .05, .18, 0, .05, 0, 0x2c7a55], [.15, .05, .13, 0, .095, 0, 0x57b585], [.03, .03, .03, .04, .125, .03, 0xffffff], [.03, .03, .03, -.05, .125, -.02, 0xffffff], [.03, .03, .03, 0, .125, -.05, 0xffffff]],
+  // E：やさいスープ・ゆげの ごちそう
+  vegsoup: [[.2, .1, .2, 0, .08, 0, 0xffffff], [.16, .02, .16, 0, .13, 0, 0xe8d7a0], [.06, .04, .06, -.03, .145, .02, 0xf4f1fa], [.04, .03, .05, .04, .145, -.02, 0xc98fd0], [.04, .02, .06, .02, .15, .04, 0x57b585]],
+  gochiso: [[.3, .04, .24, 0, .04, 0, 0xc0844f], [.2, .08, .1, -.02, .1, -.04, 0x3f6f9c], [.16, .03, .08, -.02, .15, -.04, 0xcfe3f2], [.07, .07, .07, .08, .1, .07, 0xf4f1fa], [.07, .03, .07, .08, .145, .07, 0xc98fd0], [.05, .05, .05, -.08, .09, .08, 0xd23a5c], [.05, .05, .05, -.03, .09, .09, 0xa82a6e]],
 };

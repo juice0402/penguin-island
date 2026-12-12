@@ -38,7 +38,10 @@ export function workTick(e, b, dt) {
 const tip = new T.Vector3();
 function busy(b, w, dt) {
   const u = b.m.userData; if (u.saw) u.saw.rotation.z -= dt * 14;
-  if (w.smoke && u.chimney && (b.puff = (b.puff || 0) - dt) <= 0) { b.puff = .5; tip.copy(u.chimney); b.m.localToWorld(tip); ctx.fx.steam(tip.x, tip.y, tip.z); }
+  if (w.smoke) puff(b, dt);
+}
+function puff(b, dt) {
+  const u = b.m.userData; if (u.chimney && (b.puff = (b.puff || 0) - dt) <= 0) { b.puff = .5; tip.copy(u.chimney); b.m.localToWorld(tip); ctx.fx.steam(tip.x, tip.y, tip.z); }
 }
 // 1回ぶん できた：材料を へらして できた物を ためた物へ
 function produce(b, w) {
@@ -52,14 +55,17 @@ function produce(b, w) {
   updStock(); updHud();
 }
 
-// だれも 働かなくても できる工房（塩田：ひるだけ）。毎こま
+// だれも 働かなくても できる工房（塩田：ひるだけ・温室：いつも）。毎こま
 const sunny = () => ctx.G.clock >= TUNE.sunFrom && ctx.G.clock < TUNE.sunTo;
 export function updWorks(dt) {
   for (const b of shops()) {
     const w = workOf(b); if (!w.auto) continue;
     const run = (!w.sun || sunny()) && canWork(b);
     if (run) { b.wt = (b.wt || 0) + dt; if (b.wt >= w.time) { b.wt = 0; produce(b, w); sfx(w.sfx, b.g.position, .5); } }
-    const sv = b.m.userData.salt; if (sv) sv.scale.y = .05 + .95 * Math.min(1, (b.wt || 0) / w.time);
+    const u = b.m.userData, k = Math.min(1, (b.wt || 0) / w.time);
+    if (u.salt) u.salt.scale.y = .05 + .95 * k;
+    if (u.crop) u.crop.scale.y = .45 + .55 * k;   // 温室の 芽が のびる
+    if (run && w.smoke) puff(b, dt);
   }
 }
 // リーダーが タップしたときの ひとこと

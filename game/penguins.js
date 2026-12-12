@@ -70,7 +70,7 @@ export function animEnt(e, dt) {
 
   // 木は おのが ないうちは くちばしで つつく
   const tb = wk === 'ice' && e.target ? G.ice.get(G.gr.key(e.target.x, e.target.y)) : null, wood = !!tb && tb.give === 'wood', peck = wood && !hasTool('axe');
-  const scoop = !!tb && (tb.give === 'shell' || tb.give === 'kelp');   // たも網で すくう
+  const scoop = !!tb && ['shell', 'kelp', 'yu'].includes(tb.give), oke = !!tb && tb.give === 'yu';   // たも網で すくう・おけで 湯を くむ
   if (scoop) { const s = Math.sin(tt * 5); ax = -1.2 + s * .55; lx = .22 + Math.max(0, s) * .12; hx = .3; }
   else if (peck) { const s = Math.max(0, Math.sin(tt * 12)); lx = .3 + s * .3; hx = .25 + s * .35; az = .5; al = -.5; }
   else if (wk === 'ice') { ax = -1.5 - Math.sin(tt * 10) * .8; lx = .12 + Math.sin(tt * 10) * .08; }
@@ -95,6 +95,7 @@ export function animEnt(e, dt) {
     else if (p.type === 'slide') { if (e.climb) { az = 1.4 + Math.sin(tt * 12) * .5; al = -(1.4 - Math.sin(tt * 12) * .5); } else if (e.sliding) { az = 2.6; al = -2.6; lx = -.35; } }
     else if (p.type === 'warm') { az = .95; al = -.95; hx = .18; if (Math.sin(tt * 1.7 + e.pos.x) > .6) P.piv.rotation.z = Math.sin(tt * 48) * .05; }   // ふぶき：ぶるぶる
     else if (p.type === 'sky') { hx = -.6; hy = Math.sin(tt * .5) * .35; az = .45; al = -.45; }                                  // オーロラを 見上げる
+    else if (p.type === 'bath') { hx = -.3; hy = Math.sin(tt * .4) * .35; az = .35; al = -.35; }                                 // 温泉で ふぅ〜
     else if (p.type === 'whale') { hx = -.3; py = Math.abs(Math.sin(tt * 4)) * .06; az = 1.7 + Math.sin(tt * 9) * .5; al = -.5; }        // クジラに 手を ふる
     else if (p.type === 'ball') { if (e.throwT > 0) { ax = -2.8 + (.35 - e.throwT) * 9; } else { lx = .25; az = .6; al = -.6; } }
     else { hy = Math.sin(tt * .6) * .6; hx = -.15; py = -.04; }                                   // 海を ながめる
@@ -109,7 +110,7 @@ export function animEnt(e, dt) {
   P.piv.position.y = e.pop > 0 ? Math.sin((1 - e.pop / .7) * Math.PI) * .6 : P.piv.position.y + ((e.slide ? .2 : py) - P.piv.position.y) * Math.min(1, dt * 18);
   // 持つ道具
   const pickT = hasTool('spick') ? 'spick' : hasTool('pick') ? 'ice' : null, role = e.role === 'ice' ? pickT : e.role === 'fish' && !hasTool('rod') ? null : e.role === 'craft' ? 'build' : e.role;
-  const tool = wk === 'build' || wk === 'craft' ? 'build' : wk === 'ice' ? (scoop ? 'tamo' : peck ? null : wood ? 'axe' : pickT) : wk === 'fish' ? 'fish' : wk === 'ofish' ? 'orod' : wk === 'cook' || wk === 'kitchen' ? 'cook'
+  const tool = wk === 'build' || wk === 'craft' ? 'build' : wk === 'ice' ? (oke ? 'oke' : scoop ? 'tamo' : peck ? null : wood ? 'axe' : pickT) : wk === 'fish' ? 'fish' : wk === 'ofish' ? 'orod' : wk === 'cook' || wk === 'kitchen' ? 'cook'
     : !isP && !holding && (st === 'walk' || st === 'idle') ? role : null;
   for (const n in P.tools) P.tools[n].visible = n === tool;
 }

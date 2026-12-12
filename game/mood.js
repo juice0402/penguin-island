@@ -22,7 +22,7 @@ function tex(star) {
   }
   return new T.CanvasTexture(c);
 }
-const DOT = tex(false), STAR = tex(true);
+export const DOT = tex(false), STAR = tex(true);   // dust.js も 使う
 const glowCol = new T.Color(C.glow);
 
 function points(n, map, size) {

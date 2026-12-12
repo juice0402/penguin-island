@@ -19,7 +19,7 @@ import { sproutSize, plantedField } from './plant.js';
 const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
 const q = new URLSearchParams(location.search);
 // 氷の4つめ（ほれる物の種類）：0 氷・1 いし・2 木・3 貝・4 海そう
-const ORE = [false, 'stone', 'wood', 'shell', 'kelp', 'berry'];
+const ORE = [false, 'stone', 'wood', 'shell', 'kelp', 'berry', 'yu'];
 export const sceneFixed = q.has('scene') || /scene=/.test(location.hash);
 let timer = 0, off = false;
 
@@ -53,7 +53,7 @@ export function snapshot() {
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0, b.def.plant ? b.day ?? G.day : 0]),   // 7つめ＝トントンの進み・8つめ＝苗木を 植えた日
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
-    h: G.helpers.map(h => ({ n: h.name, r: h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1 })),
+    h: G.helpers.map(h => ({ n: h.name, r: h.cRole || h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1 })),
   };
 }
 
