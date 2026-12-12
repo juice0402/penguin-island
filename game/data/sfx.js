@@ -26,4 +26,8 @@ export const SFX = {
   wish: { vol: .25, gap: .5, far: 1, tone: { f: 880, f2: 1760, d: .3, type: 'triangle' } },                // おねがい した
   bell: { vol: .2, gap: 1, far: .5, tone: { f: 990, f2: 980, d: .5, type: 'sine' } },                      // 行商の 舟（カラン）
   chest: { vol: .3, gap: .3, tone: { f: 520, f2: 1560, d: .28, type: 'triangle' } },                       // 宝箱を あけた
+  saw: { vol: .18, gap: .25, pitch: .12, tone: { f: 260, f2: 190, d: .14, type: 'sawtooth' } },                // 製材台（ギコ）
+  berry: { vol: .22, gap: .1, pitch: .15, tone: { f: 760, f2: 1180, d: .07, type: 'sine' } },              // ベリーを つむ（ぷちっ）
+  plant: { vol: .25, gap: .2, pitch: .08, tone: { f: 520, f2: 820, d: .14, type: 'triangle' } },            // 苗木を 植える・木に なった（ぽこっ）
+  spout: { vol: .22, gap: 1, far: .7, tone: { f: 170, f2: 80, d: .7, type: 'triangle' } },                  // クジラの しおふき（ぶしゅー）
 };

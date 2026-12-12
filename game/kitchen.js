@@ -19,7 +19,26 @@ const flies = [];   // 放物線で飛んでいる物（材料→なべ・料理
 
 // auto の料理は 材料が そろえば 作れる・oven は 石のかまどが できてから
 const canCook = (K, r) => K.built && (r.auto || ctx.G.unlock.has(r.id)) && (!r.oven || ctx.G.blds.some(b => b.def.boost && !b.site)) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
-export const nextRecipe = () => RECIPES.find(q => canCook(ctx.G.kitchen, q));
+// いろいろ食べる（島を深くする D）：さいきん 食べた皿の形（G.ate・TUNE.varietyN こ・セーブ）
+// しばらく 食べていない料理は にぎわい +TUNE.varietyBonus・同じ物を TUNE.sameMax 回 続けて 食べると -1（1より へらない）
+const ate = () => ctx.G.ate || (ctx.G.ate = []);
+const sameRun = (list, kind) => list.length >= TUNE.sameMax && list.slice(-TUNE.sameMax).every(k => k === kind);
+function taste(list, kind, val) {
+  if (list.length >= 2 && !list.includes(kind)) return [val + TUNE.varietyBonus, 'いろいろ♪'];
+  if (sameRun(list, kind)) return [Math.max(1, val - 1), 'また これ…'];
+  return [val, ''];
+}
+// 次に作る料理：作れる物の中で いちばん うれしい物（値＋いろいろ。まだ 食べていない皿も 数える・同じなら 上から）
+export function nextRecipe() {
+  const G = ctx.G, K = G.kitchen, soon = [...ate(), ...K.readyList.map(q => q.kind), ...G.table.dishes.map(d => d.kind)];
+  let best = null, bs = -1e9;
+  for (const r of RECIPES) {
+    if (!canCook(K, r)) continue;
+    const sc = taste(soon, r.dish, r.value)[0] - soon.filter(k => k === r.dish).length * .01;
+    if (sc > bs) { bs = sc; best = r; }
+  }
+  return best;
+}
 
 // いま料理している子の数（リーダーも）
 export function cookCount() {
@@ -160,11 +179,12 @@ export const freeDish = q => !q.claim || q.claim.eatD !== q;
 export function claimDish(e) {
   const d = ctx.G.table.dishes.find(q => freeDish(q) || q.claim === e); if (d) d.claim = e; return d || null;
 }
-// 食べる：にぎわいが上がる
+// 食べる：にぎわいが上がる（いろいろ 食べると 少し多く・同じ物ばかりだと 少し へる）
 export function eatDish(d, e) {
   const G = ctx.G, T2 = G.table, i = T2.dishes.indexOf(d); if (i < 0) return;
   T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position); sfx('eat', d.m.position, e === G.player ? 1 : .6);
-  ctx.fx.float('おいしい！ +' + d.val, e ? e.pos : d.m.position, 1.3); addNigi(d.val);
+  const list = ate(), [v, note] = taste(list, d.kind, d.val); list.push(d.kind); if (list.length > TUNE.varietyN) list.splice(0, list.length - TUNE.varietyN);
+  ctx.fx.float((note || 'おいしい！') + ' +' + v, e ? e.pos : d.m.position, 1.3); addNigi(v);
   if (e === G.player && !G.unlock.has('ate')) { G.unlock.add('ate'); hint(); }   // はじめて食べたら「料理を タップ」の ヒントは おしまい
 }
 

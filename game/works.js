@@ -1,5 +1,6 @@
 // ペンギン島：工房（data/works.js の表で動く）。しょくにん係の なかま・タップした リーダーが そばで 働くと、
 // ためた物（in）を使って 新しい物（out）を ためた物に入れる。進みは 工房ごと（b.wt・セーブしない）
+import { T } from '../engine/core.js';
 import { ctx } from './state.js';
 import { WORKS } from './data/works.js';
 import { ITEMS } from './data/items.js';
@@ -26,12 +27,18 @@ export const canWork = b => !whyIdle(b);
 export function workTick(e, b, dt) {
   const G = ctx.G; if (!b || b.site || !G.blds.includes(b) || !canWork(b)) return true;
   const w = workOf(b), c = center(b), me = e === G.player;
-  b.wt = (b.wt || 0) + dt;
+  b.wt = (b.wt || 0) + dt; busy(b, w, dt);
   e.tick = (e.tick || 0) - dt;
   if (e.tick <= 0) { e.tick = .45; ctx.fx.chips({ x: c.X, z: c.Z }, w.chip, 3, .7); sfx(w.sfx, b.g.position, me ? .7 : .4); }
   if (b.wt < w.time) return false;
   b.wt = 0; produce(b, w); e.joy = .35;
   return !canWork(b);
+}
+// 働いている間の 動き：製材台の 丸のこ（userData.saw）・燻製小屋の けむり（w.smoke・userData.chimney）
+const tip = new T.Vector3();
+function busy(b, w, dt) {
+  const u = b.m.userData; if (u.saw) u.saw.rotation.z -= dt * 14;
+  if (w.smoke && u.chimney && (b.puff = (b.puff || 0) - dt) <= 0) { b.puff = .5; tip.copy(u.chimney); b.m.localToWorld(tip); ctx.fx.steam(tip.x, tip.y, tip.z); }
 }
 // 1回ぶん できた：材料を へらして できた物を ためた物へ
 function produce(b, w) {

@@ -4,6 +4,7 @@ import { TUNE } from './data/tune.js';
 import { item } from './models/items.js';
 import { updStock, addStock } from './kitchen.js';
 import { updHud } from './hud.js';
+import { evNow } from './events.js';
 
 // すべり台の向き（rot 0〜3）：+z（下）・+x（右）・−z（上）・−x（左）
 export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
@@ -112,7 +113,7 @@ export function updNets(dt) {
   for (const n of G.nets.values()) {
     const fl = n.b.m.userData.floats; if (fl) fl.forEach((f, i) => { f.position.y = -.02 + Math.sin(ctx.t * 2 + i * 2) * .025; });
     if (n.fish >= 3) continue;
-    n.t += dt;
+    n.t += dt * (evNow() === 'bigcatch' ? TUNE.bigCatch : 1);   // 大漁の日は 早い
     if (n.t >= TUNE.netTime) {
       n.t = 0; n.fish++; drawBasket(n);
       ctx.fx.chips({ x: gr.wx(n.x), z: gr.wz(n.y) }, 0x9fd8ff, 5, 1);

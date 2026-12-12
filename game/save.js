@@ -14,11 +14,12 @@ import { landKeys, rebuildLands } from './lands.js';
 import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
 import { updHud, clockHud, hint } from './hud.js';
+import { sproutSize, plantedField } from './plant.js';
 
 const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
 const q = new URLSearchParams(location.search);
 // 氷の4つめ（ほれる物の種類）：0 氷・1 いし・2 木・3 貝・4 海そう
-const ORE = [false, 'stone', 'wood', 'shell', 'kelp'];
+const ORE = [false, 'stone', 'wood', 'shell', 'kelp', 'berry'];
 export const sceneFixed = q.has('scene') || /scene=/.test(location.hash);
 let timer = 0, off = false;
 
@@ -46,10 +47,10 @@ export function snapshot() {
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null, stage: G.stage || 1, lands: G.lands || [], ev: G.ev || null, evPrev: G.evPrev || '', evLast: G.evLast || 0, evGot: G.evGot || 0, trade: G.trade || null },
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null, stage: G.stage || 1, lands: G.lands || [], ev: G.ev || null, evPrev: G.evPrev || '', evLast: G.evLast || 0, evGot: G.evGot || 0, trade: G.trade || null, ate: G.ate || [], planted: G.planted || [] },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, ORE.indexOf(b.give) > 0 ? ORE.indexOf(b.give) : 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
-    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
+    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0, b.def.plant ? b.day ?? G.day : 0]),   // 7つめ＝トントンの進み・8つめ＝苗木を 植えた日
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
     h: G.helpers.map(h => ({ n: h.name, r: h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1 })),
@@ -107,13 +108,13 @@ export function loadGame() {
     for (const [x, y] of s.land) { G.grid[y][x] = '.'; if (own.has(gr.key(x, y))) continue; landTile(add, gr.wx(x), gr.wz(y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]); }
     batch(S, g); G.world.add(g);
   }
-  rebuildLands();
+  rebuildLands(); plantedField();   // 植えて 木に なった所（G.planted）も 夜明けに 生えなおす
   for (const b of [...G.ice.values()]) if (s.g.craftV || b.give !== 'wood') removeIce(b);
   for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, ORE[ore] || false);
   for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
   // 建物（できている物は、上から おりてこないで その場に）
-  const blds = s.blds.map(([type, x, y, rot, site, have, t]) => {
-    const b = place(type, x, y, rot, !site);
+  const blds = s.blds.map(([type, x, y, rot, site, have, t, day]) => {
+    const b = place(type, x, y, rot, !site); if (b.def.plant && day) { b.day = day; sproutSize(b); }
     if (site) { b.have = { ...have }; if (t > 0) b.t = t; siteLook(b); } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
     return b;
   });
