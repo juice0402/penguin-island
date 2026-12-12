@@ -2,7 +2,7 @@
    形は「氷のカット」：角を斜めに切る（clip-path）。色は「光る氷」：すきとおった空色の板・白く光るふち・白い字（12/11）。半丸の形と、うしろのぼかし（backdrop-filter・スマホで重い）は使わない */
 :root{color-scheme:light;--ink:#0f3556;--pa:.55;--sea:#2a82c4;--acc:#ff9a3c;--or:#ffc46b;--gold:#ffd36b;--cy:#c4f1ff;--navy:#14467e;
   --ln:rgba(255,255,255,.95);
-  --band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ecf9ff' stop-opacity='.62'/%3E%3Cstop offset='1' stop-color='%23a6daf8' stop-opacity='.62'/%3E%3C/linearGradient%3E%3Cpath d='M14.5 1H25.5L38.6 20 25.5 39H14.5L1.4 20Z' fill='url(%23g)' stroke='%23fff' stroke-opacity='.95' stroke-width='1.5'/%3E%3C/svg%3E");
+  --band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ecf9ff' stop-opacity='.76'/%3E%3Cstop offset='1' stop-color='%23a6daf8' stop-opacity='.76'/%3E%3C/linearGradient%3E%3Cpath d='M14.5 1H25.5L38.6 20 25.5 39H14.5L1.4 20Z' fill='url(%23g)' stroke='%23fff' stroke-opacity='.95' stroke-width='1.5'/%3E%3C/svg%3E");
   --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0L11.6 8.4 20 10 11.6 11.6 10 20 8.4 11.6 0 10 8.4 8.4z' fill='%23fff' stroke='%2378c8ff' stroke-width='.7'/%3E%3C/svg%3E");
   --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Crect y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='58' y='1.5' width='5' height='5' transform='rotate(45 60.5 4)' fill='%23fff'/%3E%3C/svg%3E");
   --decoR:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Crect x='11' y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='3' y='1.5' width='5' height='5' transform='rotate(45 5.5 4)' fill='%23fff'/%3E%3C/svg%3E");
@@ -23,7 +23,7 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 /* 色（ふつう＝氷：半とうめいの白い氷・黒い字。#app.wtxt＝青い板・白い字）。--pT・--pB は板の上と下の色・--pa は とうめい度（mood.js が TUNE.uiAlpha から・下の札は .9） */
 #app{--txt:#0d2c47;--sub:#3b5b75;--ts:0 0 2px rgba(255,255,255,.95),0 0 6px rgba(255,255,255,.75);--lnS:rgba(16,50,79,.16);--acc2:#2a86d6;--trk:rgba(16,50,79,.13);--chip:rgba(16,50,79,.07);--danger:#c2392b;--full:#d9680f;
   --pT:236,249,255;--pB:166,218,248;--edge:rgba(104,178,232,.9);--facet:rgba(255,255,255,.5);--icoF:drop-shadow(0 0 .7px rgba(16,50,79,.9));
-  --btn:rgba(255,255,255,.55);--onBg:#10324f;--onTx:#fff;--mainBg:linear-gradient(180deg,#56aef0,#2a7fd0);--mainTx:#fff;--tagBg:rgba(246,252,255,.86);--bBg:linear-gradient(180deg,rgba(252,254,255,.7),rgba(184,226,250,.62));--tBg:linear-gradient(180deg,rgba(252,254,255,.9),rgba(196,232,252,.86))}
+  --btn:rgba(255,255,255,.55);--onBg:#10324f;--onTx:#fff;--mainBg:linear-gradient(180deg,#56aef0,#2a7fd0);--mainTx:#fff;--tagBg:rgba(246,252,255,.86);--bBg:linear-gradient(180deg,rgba(252,254,255,.82),rgba(184,226,250,.76));--tBg:linear-gradient(180deg,rgba(252,254,255,.9),rgba(196,232,252,.86))}
 #app.wtxt{--txt:#fff;--sub:#d2ebff;--ts:0 1px 0 rgba(8,40,90,.6),0 1px 3px rgba(8,40,90,.6);--lnS:rgba(255,255,255,.32);--acc2:#fff;--trk:rgba(255,255,255,.22);--chip:rgba(255,255,255,.18);--danger:#ffb3a6;--full:#ffc46b;
   --pT:84,150,222;--pB:34,92,172;--edge:rgba(200,236,255,.4);--facet:rgba(255,255,255,.16);--icoF:drop-shadow(0 0 1.2px #fff) drop-shadow(0 1px 1px rgba(8,40,90,.65));
   --btn:rgba(255,255,255,.12);--onBg:#fff;--onTx:#14467e;--mainBg:linear-gradient(180deg,#fff,#d6efff);--mainTx:#14467e;--tagBg:rgba(44,104,180,.86);--bBg:linear-gradient(180deg,rgba(150,206,250,.9),rgba(66,136,214,.9));--tBg:linear-gradient(180deg,rgba(78,140,210,.88),rgba(40,96,172,.88))}
@@ -93,14 +93,14 @@ button.glass{font:inherit;cursor:pointer}
   clip-path:none;border:0;border-left:3px solid var(--acc2)}
 #app:has(#buildBtn[hidden]) #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
 #hint.off{visibility:hidden}
-#hint.warn{color:#7a3300;font-weight:800;border-left-color:#f28a1e;background:linear-gradient(90deg,rgba(255,176,92,.55),rgba(255,176,92,.12)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
+#hint.warn{color:#4a1d00;font-weight:800;border-left-color:#d9620a;text-shadow:0 0 2px rgba(255,236,210,.9);background:linear-gradient(90deg,rgba(255,150,50,.9),rgba(255,184,104,.72)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
 /* ペンギンの言葉：ふきだしなし。体から ポロっと とび出す（.big は金の大きい字・.warn は だいじな知らせの札・.zz は ねごと） */
 #fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .fl{position:absolute;left:0;top:0;font-weight:800;font-size:14px;color:#fff;white-space:nowrap;will-change:transform;text-shadow:var(--out)}
 .fl span{display:inline-block;transform-origin:50% 100%;animation:flpop .34s cubic-bezier(.2,1.7,.45,1) both}
 @keyframes flpop{from{transform:scale(.15) translateY(40%)}to{transform:scale(1)}}
 .fl.big{font-size:24px;color:var(--gold);text-shadow:var(--out),0 0 12px rgba(255,186,60,.7)}
-.fl.warn{font-size:12px;font-weight:800;padding:3px 9px 3px 7px;background:linear-gradient(90deg,rgba(255,214,170,.95),rgba(246,252,255,.92));color:#7a3300;border-left:3px solid #f28a1e;text-shadow:none}
+.fl.warn{font-size:12px;font-weight:800;padding:3px 9px 3px 7px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border-left:3px solid #d9620a;text-shadow:none}
 .fl.zz{font-size:13px;color:#d6ecff}
 .fl.warn span,.fl.zz span{animation:none}
 #stick,#ghost{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:2;pointer-events:none}
