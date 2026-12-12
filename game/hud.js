@@ -1,6 +1,7 @@
 // ペンギン島：画面の上の表示（Lv・時こく・ためた物）・下のヒント・なかまの札
 import { ctx } from './state.js';
 import { ITEMS, ROLES, ROLE } from './data/items.js';
+import { TUNE } from './data/tune.js';
 import { LV } from './data/levels.js';
 import { MAP } from './data/maps.js';
 import { BUILDINGS } from './data/buildings.js';
@@ -19,10 +20,10 @@ export function buildHud() {
     `<span class="st" id="st_${k}"${it.hidden ? ' hidden' : ''} title="${it.name}">${it.icon}<b id="s_${k}">0</b></span>`).join('') +
     `<span class="st" title="テーブルの料理">${DISH}<b id="s_dish">0</b></span>`;
   $('mItems').innerHTML = Object.entries(ITEMS).map(([k, it]) =>
-    `<span id="m_${k}"${it.hidden ? ' hidden' : ''}>${it.icon}${it.name}<b id="mn_${k}">0</b></span>`).join('') +
+    `<span id="m_${k}" data-k="${k}"${it.hidden ? ' hidden' : ''}>${it.icon}${it.name}<b id="mn_${k}">0</b></span>`).join('') +
     `<span>${DISH}テーブル<b id="mn_dish">0</b></span><span>${PENG}おうち<b id="mn_home">0</b></span>`;
   $('pill').addEventListener('click', () => toggleMore());
-  $('more').addEventListener('click', () => toggleMore(false));
+  $('more').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) pinItem(k); else toggleMore(false); });
   $('pClose').addEventListener('click', closePanel);
   $('pRoles').addEventListener('click', e => {
     const r = e.target.closest('[data-r]')?.dataset.r, h = panelH; if (!r || !h) return;
@@ -39,13 +40,27 @@ function toggleMore(on = $('more').hidden) {
   if (on) { updHud(); clockHud(); }
 }
 
+// 上の帯に出す物（TUNE.barMax こまで）。G.bar：くわしくで えらんだ物（なければ bar の印の物から）
+const seen = k => !ITEMS[k].hidden || ctx.G.unlock.has(k);
+function barItems() {
+  const G = ctx.G, v = Object.keys(ITEMS).filter(seen);
+  return (G.bar ? G.bar.filter(k => v.includes(k)) : [...v.filter(k => ITEMS[k].bar), ...v.filter(k => !ITEMS[k].bar)]).slice(0, TUNE.barMax);
+}
+// くわしくで タップ：上の帯に 出す／しまう（いっぱいなら いちばん前に えらんだ物と 入れかえ・0こには しない）
+function pinItem(k) {
+  const G = ctx.G; let b = barItems();
+  if (b.includes(k)) { if (b.length > 1) b = b.filter(q => q !== k); }
+  else { if (b.length >= TUNE.barMax) b.shift(); b.push(k); }
+  G.bar = b; moreT = 8; updHud(); ctx.saveSoon?.();
+}
+
 export function updHud() {
   const G = ctx.G; if (!G) return;
-  const s = G.kitchen.stock, cap = stockCapOf();
+  const s = G.kitchen.stock, cap = stockCapOf(), bar = barItems();
   for (const k in ITEMS) {
     const n = s[k] || 0, el = $('s_' + k); el.textContent = n; el.classList.toggle('full', n >= cap);
     $('mn_' + k).textContent = n + '/' + cap;
-    if (ITEMS[k].hidden) $('st_' + k).hidden = $('m_' + k).hidden = !G.unlock.has(k);
+    $('st_' + k).hidden = !bar.includes(k); $('m_' + k).hidden = !seen(k); $('m_' + k).classList.toggle('on', bar.includes(k));
   }
   $('s_dish').textContent = $('mn_dish').textContent = G.table.dishes.length;
   $('mn_home').textContent = G.helpers.filter(h => h.home).length + '/' + G.helpers.length;
@@ -95,7 +110,7 @@ export function hint(txt, warn) {
 let panelH = null;
 export const panelOf = () => panelH;
 const DOING = {
-  fish: 'つり中', ice: 'ほり中', cook: 'りょうり中', build: 'トントン', eat: 'もぐもぐ',
+  fish: 'つり中', ice: 'ほり中', cook: 'りょうり中', build: 'トントン', craft: 'しょくにん中', eat: 'もぐもぐ',
   sleep: 'すやすや', play: 'あそび中', wake: 'おはよう', enter: 'おうちへ',
   take: '材料を とりに', site: '材料を はこび中', net: '網へ', pile: 'ひろいに',
   dish: '料理を とりに', serve: '料理を はこび中', drop: 'はこび中', chute: 'すべり台へ',
@@ -114,7 +129,9 @@ export function drawPanel() {
   $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
   $('pHunger').style.width = Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)) + '%';
   $('pHunger').classList.toggle('low', h.hunger >= 1);
-  $('pRoles').innerHTML = [['auto', 'おまかせ'], ...ROLES.map(r => [r, ROLE[r].name])].map(([r, n]) =>
+  const rs = ROLES.filter(r => !ROLE[r].shop || h.role === r || ctx.G.blds.some(b => b.def.work && !b.site));   // しょくにん係は 工房が できてから
+  $('pRoles').style.setProperty('--n', rs.length + 1 > 5 ? 3 : rs.length + 1);
+  $('pRoles').innerHTML = [['auto', 'おまかせ'], ...rs.map(r => [r, ROLE[r].name])].map(([r, n]) =>
     `<button type="button" data-r="${r}" class="${(r === 'auto' ? h.auto : !h.auto && h.role === r) ? 'on' : ''}">${n}${r !== 'auto' && h.auto && h.role === r ? '<small>いま</small>' : ''}</button>`).join('');
 }
 // 上の数・くわしく・札は 0.5秒ごとに書きかえる

@@ -1,6 +1,6 @@
 // ペンギン島：建てるモード（神さま視点・建物のカード・うすい見本・回す／決める・移す・こわす）
 import { ctx } from './state.js';
-import { BUILDINGS } from './data/buildings.js';
+import { BUILDINGS, CATS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { buildingModel, ghostModel } from './models/buildings.js';
 import { DIRS } from './logistics.js';
@@ -9,12 +9,13 @@ import { closePanel, hint } from './hud.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const U = { tool: null, type: null, rot: 0, x: 0, y: 0, ghost: null, moving: null };
+const U = { tool: null, type: null, rot: 0, x: 0, y: 0, ghost: null, moving: null, cat: 'life' };
 const msg = t => { $('tMsg').textContent = t; };
 
 export function mountBuildUi() {
   $('buildBtn').addEventListener('click', openBuild);
   $('tray').addEventListener('click', e => {
+    const tb = e.target.closest('[data-cat]'); if (tb) { U.cat = tb.dataset.cat; drawCards(); $('tCards').scrollLeft = 0; return; }
     const c = e.target.closest('[data-t]'); if (c) { pickType(c.dataset.t); return; }
     const a = e.target.closest('[data-b]')?.dataset.b; if (!a) return;
     if (a === 'close') closeBuild(); else if (a === 'rot') rotate(); else if (a === 'ok') confirm(); else if (a === 'cancel') setTool(null);
@@ -25,16 +26,23 @@ export function mountBuildUi() {
 export function openBuild() {
   ctx.mode = 'build'; closePanel(); ctx.fx.unselect();
   $('tray').hidden = false; $('buildBtn').hidden = true; $('buildBtn').classList.remove('new'); $('hint').classList.add('off');
-  ctx.camApi.free = true; setTool(null); drawCards();
+  const nw = CATS.find(([c]) => fresh(c)); if (nw) U.cat = nw[0];   // 新しい物のある タブから
+  ctx.camApi.free = true; setTool(null); drawCards(); $('tCards').scrollLeft = 0;
 }
 export function closeBuild() {
   setTool(null); ctx.mode = null;
   $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false; hint();
 }
 
+// 建てられるのに まだ 建てていない物（タブの ひし形）
+const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.blds.some(b => b.type === t);
+const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && isNew(t, d));
+
 function drawCards() {
-  const G = ctx.G;
-  $('tCards').innerHTML = Object.entries(BUILDINGS).map(([t, d]) => {
+  const tabs = CATS.filter(([c]) => Object.values(BUILDINGS).some(d => d.cat === c));   // 中身のない タブは 出さない
+  if (!tabs.some(([c]) => c === U.cat)) U.cat = tabs[0][0];
+  $('tTabs').innerHTML = tabs.map(([c, n]) => `<button type="button" data-cat="${c}"${c === U.cat ? ' class="on"' : ''}>${n}${fresh(c) ? '<i></i>' : ''}</button>`).join('');
+  $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat).map(([t, d]) => {
     const lock = lockText(d), ok = !lock;
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
     return `<button type="button" class="bc${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
@@ -55,7 +63,7 @@ function setTool(t) {
 
 export function pickType(t) {
   const d = BUILDINGS[t]; if (!unlocked(d)) return;
-  setTool('place'); U.type = t; U.rot = 0;
+  U.cat = d.cat; setTool('place'); U.type = t; U.rot = 0;
   // 画面のまん中あたりに見本を出す
   const r = ctx.stage.renderer.domElement.getBoundingClientRect(), pk = ctx.camApi.pick(ctx.stage.renderer.domElement, [], r.left + r.width / 2, r.top + r.height * .45);
   makeGhost(); at(pk ? pk.x : 0, pk ? pk.z : 0);

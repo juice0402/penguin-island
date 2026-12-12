@@ -10,7 +10,8 @@ import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname
 import { nearestDrop, putOnChute } from './logistics.js';
 import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
-import { sites } from './build.js';
+import { sites, bAt } from './build.js';
+import { shops, canWork, workTick } from './works.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
 import { power, hasTool } from './craft.js';
@@ -83,9 +84,10 @@ export function pickRole(self) {
     ice: (hasTool('pick') && !stockFull('ice') ? Math.max(0, 4 - (s.ice || 0)) + siteIce : 0) + (stockFull('wood') ? 0 : Math.max(0, 3 - (s.wood || 0))),
     cook: nextRecipe() || G.kitchen.cooking ? 4 : 0,
     carry: sites().length * 3 + [...G.nets.values()].filter(q => q.fish).length + (G.cItems.some(i => i.stuck) ? 2 : 0),
+    craft: shops().filter(canWork).length * 3,
   };
-  let best = ROLES[0], bs = -1e9;
-  for (const r of ROLES) { const sc = (need[r] || 0) - n[r] * (r === 'cook' ? 6 : 3); if (sc > bs) { bs = sc; best = r; } }
+  let best = ROLES[0], bs = -1e9; const anyShop = shops().length;
+  for (const r of ROLES) { if (ROLE[r].shop && !anyShop) continue; const sc = (need[r] || 0) - n[r] * (r === 'cook' ? 6 : 3); if (sc > bs) { bs = sc; best = r; } }
   return best;
 }
 
@@ -171,6 +173,15 @@ function roleWork(h) {
     return readyWaiting() && serveWork(h);
   }
   if (h.role === 'carry') return carryWork(h);
+  if (h.role === 'craft') {
+    // 動かせる工房のうち、働いている子の少ない所へ
+    let best = null, bn = 1e9;
+    for (const b of shops().filter(canWork)) {
+      const n = G.helpers.filter(z => z !== h && z.target?.kind === 'craft' && z.target.x === b.x && z.target.y === b.y).length;
+      if (n < bn) { bn = n; best = b; }
+    }
+    return !!best && goNear(h, rectAdj(best.x, best.y, best.w, best.h), best.x, best.y, 'craft');
+  }
   return false;
 }
 
@@ -223,7 +234,8 @@ export function updHelper(h, dt) {
     } else if (tg.kind === 'ice') {
       const b = G.ice.get(G.gr.key(tg.x, tg.y)); if (!b) { think(h); return; }
       h.t += dt; if (h.t >= TUNE.helperIceHit) { h.t = 0; if (hitIce(b, h)) think(h); }
-    } else if (tg.kind === 'cook') {
+    } else if (tg.kind === 'craft') { if (workTick(h, bAt(tg.x, tg.y), dt)) think(h); }
+    else if (tg.kind === 'cook') {
       if (!K.cooking && !nextRecipe()) { h.t += dt; if (h.t > 1.5) { h.t = 0; if (!serveWork(h)) think(h); } }
       else if (K.readyList.length >= 2 && !G.helpers.some(o => o.target && ['dish', 'serve'].includes(o.target.kind))) serveWork(h);
     }
