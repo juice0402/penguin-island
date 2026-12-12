@@ -8,10 +8,11 @@ import { HARBOR } from './harbor.js';
 import { TOWN } from './town.js';
 import { ONSEN } from './onsen.js';
 import { MEISHO } from './meisho.js';
+import { KAZARI } from './kazari.js';
 
 export function buildingModel(type) {
   const g = new T.Group();
-  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type] || MEISHO[type]; if (M) M(g);
+  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type] || MEISHO[type] || KAZARI[type]; if (M) M(g);
   return g;
 }
 
@@ -75,10 +76,6 @@ const MODELS = {
     for (const s of [-1, 1]) { bx(g, .05, .05, .02, s * .06, .86, .145, C.black); bx(g, .3, .04, .04, s * .3, .58, 0, C.wood2); }
     bx(g, .05, .05, .14, 0, .8, .18, C.orange); bx(g, .3, .06, .3, 0, .96, 0, C.red); bx(g, .22, .14, .22, 0, 1.05, 0, C.red);
     for (let i = 0; i < 2; i++) bx(g, .05, .05, .02, 0, .5 + i * .1, .195, C.black);
-  },
-  lantern(g) {
-    bx(g, .07, 1, .07, 0, .5, 0, C.wood2, null, true); bx(g, .32, .06, .06, .13, .98, 0, C.wood2);
-    glowBox(g, .2, .24, .2, .26, .82, 0, 0xffe7a8, 0xffb020); bx(g, .24, .04, .24, .26, .96, 0, C.grey);
   },
   oven(g) {
     bx(g, .84, .3, .84, 0, .15, 0, 0x8c99a8, null, true); bx(g, .64, .26, .64, 0, .43, 0, 0x7d8794, null, true); bx(g, .38, .16, .38, 0, .64, 0, 0x8c99a8, null, true);

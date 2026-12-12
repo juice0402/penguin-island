@@ -53,6 +53,7 @@ export function updStage(dt) {
   }
   // 灯台の 光の帯（夜に まわる）
   for (const b of G.blds) { const bm = !b.site && b.m.userData.beam; if (bm) { bm.g.rotation.y += dt * .8; bm.m.opacity = .3 * nightK(); bm.g.visible = bm.m.opacity > .01; } }
+  for (const b of G.blds) { const fl = b.m.userData.flag; if (fl) fl.forEach((s, i) => { s.rotation.y = Math.sin(ctx.t * 4 - i * 1.3 + b.x) * (.16 + i * .1); }); }   // はたが はためく
   if (!f) return;
   const t0 = f.t; f.t += dt; const c = center(f.b), at = s => t0 < s && f.t >= s;
   // みんな 集まって おどる（ねている子・中にいる子は そのまま）

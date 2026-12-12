@@ -97,6 +97,7 @@ export function animEnt(e, dt) {
     else if (p.type === 'admire') { hx = -.15; az = .5 + Math.max(0, Math.sin(tt * 7)) * .5; al = -az; }                       // 雪像に はくしゅ
     else if (p.type === 'sky' || p.type === 'stars') { hx = -.6; hy = Math.sin(tt * .5) * .35; az = .45; al = -.45; }                                  // オーロラを 見上げる
     else if (p.type === 'bath') { hx = -.3; hy = Math.sin(tt * .4) * .35; az = .35; al = -.35; }                                 // 温泉で ふぅ〜
+    else if (p.type === 'sit') { sy = .86; lx = -.08; hx = -.12; hy = Math.sin(tt * .5) * .4; az = .18; al = -.18; }             // ベンチで ひとやすみ（ちぢんで 少し うしろに もたれる）
     else if (p.type === 'whale') { hx = -.3; py = Math.abs(Math.sin(tt * 4)) * .06; az = 1.7 + Math.sin(tt * 9) * .5; al = -.5; }        // クジラに 手を ふる
     else if (p.type === 'ball') { if (e.throwT > 0) { ax = -2.8 + (.35 - e.throwT) * 9; } else { lx = .25; az = .6; al = -.6; } }
     else { hy = Math.sin(tt * .6) * .6; hx = -.15; py = -.04; }                                   // 海を ながめる

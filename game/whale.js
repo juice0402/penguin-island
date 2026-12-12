@@ -6,6 +6,7 @@ import { whaleModel } from './models/town.js';
 import { item } from './models/items.js';
 import { allEnts } from './penguins.js';
 import { sfx } from './sound.js';
+import { endPlay } from './yuge.js';
 
 let whale = null, hop = 0;
 // 陸の 北の はしの 2マス先を、西から 東へ
@@ -24,7 +25,7 @@ export function whaleIn(resume) {
   if (resume) return;
   for (const e of allEnts()) {
     if (e.inside || ['sleep', 'enter', 'eat', 'wake'].includes(e.state) || e.carry.length || (e === G.player && e.state !== 'idle')) continue;
-    e.play = { type: 'whale' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
+    endPlay(e); e.play = { type: 'whale' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
   }
 }
 // 行く（now：すぐ けす）

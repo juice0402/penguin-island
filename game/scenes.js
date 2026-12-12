@@ -23,6 +23,7 @@ import { cargoModel } from './models/cargo.js';
 import { whaleAt, whaleShow } from './whale.js';
 import { SCENES_E } from './scenes-e.js';
 import { SCENES_F } from './scenes-f.js';
+import { SCENES_K } from './scenes-k.js';
 
 // (cx,cy) のまわりで、置ける所をさがして置く
 export function put(type, cx, cy, rot = 0, done = true) {
@@ -269,6 +270,7 @@ function nearDrift(opts) {
 // はじめ（start）と作業台（craft）のほかは、道具が ぜんぶ ある島で
 Object.assign(SCENES, SCENES_E);   // E の場面（scenes-e.js）
 Object.assign(SCENES, SCENES_F);   // F の場面（scenes-f.js）
+Object.assign(SCENES, SCENES_K);   // かざりの場面（scenes-k.js）
 export function applyScene(name) {
   if (SCENES[name] && !['start', 'craft'].includes(name)) { for (const t of TOOLS) giveTool(t.id); base(); }
   (SCENES[name] || SCENES.start)();

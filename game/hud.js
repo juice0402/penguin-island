@@ -120,7 +120,7 @@ const DOING = {
 };
 function doing(h) {
   if (h.state === 'walk' || h.state === 'work') return DOING[h.target?.kind] || DOING.walk;
-  if (h.state === 'play') return h.play?.type === 'look' ? '海を ながめ中' : h.play?.type === 'ball' ? '雪がっせん' : DOING.play;
+  if (h.state === 'play') return h.play?.type === 'look' ? '海を ながめ中' : h.play?.type === 'ball' ? '雪がっせん' : h.play?.type === 'sit' ? 'ベンチで ひとやすみ' : DOING.play;
   return DOING[h.state] || DOING.idle;
 }
 export function openPanel(h) { panelH = h; $('panel').hidden = false; drawPanel(); }
