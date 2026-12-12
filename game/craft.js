@@ -6,33 +6,38 @@ import { ITEMS } from './data/items.js';
 import { updStock, addNigi } from './kitchen.js';
 import { updHud, hint, closePanel } from './hud.js';
 import { sfx } from './sound.js';
+import { tradeCards, doTrade } from './visits.js';
 
 const $ = id => document.getElementById(id);
 export const hasTool = id => !!ctx.G && ctx.G.unlock.has('t_' + id);
 export const giveTool = id => ctx.G.unlock.add('t_' + id);
 // 1回たたくと へる かたさ（0 は ほれない）
 export const power = give => (POWER[give] || (() => 1))(hasTool);
-const need = t => (!t.need || hasTool(t.need)) && (!t.after || ctx.G.blds.some(b => b.type === t.after && !b.site));
+const need = t => (!t.need || hasTool(t.need)) && (!t.after || ctx.G.blds.some(b => b.type === t.after && !b.site)) && (!t.stage || (ctx.G.stage || 1) >= t.stage);
 const canPay = t => Object.entries(t.cost).every(([k, n]) => (ctx.G.kitchen.stock[k] || 0) >= n);
 // いま作れる道具があるか（ヒント用）
 export const nextTool = () => TOOLS.find(t => !hasTool(t.id) && need(t));
 export const canCraft = () => { const t = nextTool(); return !!t && canPay(t); };
 
-let wasBuildHidden = true, pickId = null;
+let wasBuildHidden = true, pickId = null, mode = 'tool';   // mode：tool 作業台・trade 行商の こうかん（visits.js）
 export const craftOpen = () => !$('craft').hidden;
+export const craftMode = () => craftOpen() ? mode : null;
 
 // 札は 建てるモードと同じ形：上に ひとこと・カード・下に ボタン（えらぶ前は とじる／えらんだら やめる・作る）
 export function mountCraft() {
   $('cCards').addEventListener('click', e => { const b = e.target.closest('.bc'); if (b && !b.disabled) { pickId = pickId === b.dataset.id ? null : b.dataset.id; draw(); } });
   $('craft').querySelector('.tbar').addEventListener('click', e => {
     const a = e.target.closest('[data-c]')?.dataset.c;
-    if (a === 'close') closeCraft(); else if (a === 'cancel') { pickId = null; draw(); } else if (a === 'ok' && pickId) craft(pickId);
+    if (a === 'close') closeCraft(); else if (a === 'cancel') { pickId = null; draw(); }
+    else if (a === 'ok' && pickId) { if (mode === 'trade') { const id = pickId; pickId = null; const ok = doTrade(id); draw(); if (ok) $('cMsg').textContent = 'まいど！'; } else craft(pickId); }
   });
 }
 
-export function openCraft() {
+export function openCraft(m = 'tool') {
   if (ctx.mode === 'build') return;
-  closePanel(); pickId = null; draw();
+  closePanel(); pickId = null; mode = m; draw();
+  const ok = $('craft').querySelector('[data-c="ok"]'); ok.textContent = m === 'trade' ? 'こうかん' : '作る';
+  $('craft').setAttribute('aria-label', m === 'trade' ? '行商' : '作業台');
   if (!craftOpen()) { wasBuildHidden = $('buildBtn').hidden; $('buildBtn').hidden = true; $('hint').classList.add('off'); }
   $('craft').hidden = false;
 }
@@ -42,6 +47,7 @@ export function closeCraft() {
 }
 
 function draw() {
+  if (mode === 'trade') return drawTrade();
   const s = ctx.G.kitchen.stock;
   $('cCards').innerHTML = TOOLS.map(t => {
     const made = hasTool(t.id), locked = !need(t), ok = !made && !locked && canPay(t);
@@ -53,6 +59,19 @@ function draw() {
   const p = TOOLS.find(t => t.id === pickId);
   $('craft').classList.toggle('picking', !!p);
   $('cMsg').textContent = p ? p.name + 'を 作る？' : TOOLS.every(t => hasTool(t.id)) ? 'ぜんぶ できた！' : !nextTool() ? '建てると ふえるよ' : canCraft() ? 'なにを 作る？' : '材料を あつめよう';
+}
+
+// 行商の こうかん：カードは 上に もらう物・まんなかに わたす物
+function drawTrade() {
+  const s = ctx.G.kitchen.stock, list = tradeCards();
+  $('cCards').innerHTML = list.map(c => {
+    const cost = Object.entries(c.give).map(([k, n]) => `<span${!c.done && (s[k] || 0) < n ? ' class="lack"' : ''}>${ITEMS[k].icon}${n}</span>`).join('');
+    return `<button type="button" class="bc${c.done ? ' done' : ''}${pickId === c.id ? ' on' : ''}" data-id="${c.id}"${c.ok ? '' : ' disabled'}>` +
+      `<b>${c.name}</b><span class="cost">${cost}</span><small>${c.desc}</small></button>`;
+  }).join('');
+  const p = list.find(c => c.id === pickId);
+  $('craft').classList.toggle('picking', !!p);
+  $('cMsg').textContent = p ? p.name + 'と こうかん？' : list.every(c => c.done) ? 'また きてね！' : 'いらっしゃい！ なにと こうかん？';
 }
 
 function craft(id) {

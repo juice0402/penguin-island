@@ -14,6 +14,7 @@ import { assignHomes, kickOut } from './life.js';
 import { sfx } from './sound.js';
 import { cutDeco, removeIce } from './world.js';
 import { stageUp } from './stage.js';
+import { STAGES } from './data/stages.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -30,6 +31,7 @@ export function lockText(def) {
   const G = ctx.G, type = Object.keys(BUILDINGS).find(k => BUILDINGS[k] === def);
   if (G.lv < def.lv) return 'Lv' + def.lv + 'で';
   if (def.big && (G.stage || 1) < def.big) return 'まだ 先';
+  if (def.stage && (G.stage || 1) < def.stage) return (STAGES[def.stage]?.name || '') + 'で';
   if (def.need && !G.unlock.has(def.need)) return (TOOLS.find(t => 't_' + t.id === def.need)?.name || ITEMS[def.need]?.name || def.need) + 'が いる';
   if (def.after && !G.blds.some(b => b.type === def.after && !b.site)) return BUILDINGS[def.after].name + 'の あとで';
   if (def.max && G.blds.filter(b => b.type === type).length >= def.max) return 'もう あるよ';
@@ -58,6 +60,7 @@ export function whyNot(type, x, y, rot, skip) {
     const X = x + i, Y = y + j; if (!gr.inside(X, Y)) return '置けないよ';
     const k = gr.key(X, Y), c = G.grid[Y][X], b = G.bmap.get(k);
     if (b && b !== skip) return 'ふさがってるよ';
+    if (def.on === 'sea') { if (c !== '~' || G.reserved.has(k)) return '岸の 前の 海に 置いてね'; continue; }
     if (def.on) { if (c !== def.on) return 'つり穴に 置いてね'; continue; }
     const q = G.ice.get(k);   // 大工事は 木・氷・岩の上にも 置ける（かたづく・中に なかまが いる氷は だめ）
     if (c !== '.' || (q && !(def.big && !q.p)) || G.cargo.has(k)) return c === '~' ? '海には 置けないよ' : '置けないよ';
@@ -66,7 +69,25 @@ export function whyNot(type, x, y, rot, skip) {
     const ok = doorTiles(x, y, w, h, rot).some(([a, c]) => gr.walk(a, c) || (skip && bAt(a, c) === skip));
     if (!ok) return '入口を あけてね';
   }
+  if (def.pier && pierRot(x, y) < 0) return '岸に つけてね';
+  if (def.shore && !rectAround(x, y, w, h).some(([a, c]) => gr.inside(a, c) && G.grid[c][a] === '~')) return '海の そばに 置いてね';
   return '';
+}
+const rectAround = (x, y, w, h) => { const o = []; for (let i = 0; i < w; i++) o.push([x + i, y - 1], [x + i, y + h]); for (let j = 0; j < h; j++) o.push([x - 1, y + j], [x + w, y + j]); return o; };
+
+// 桟橋の向き（DIRS の番号）：うしろが 歩ける岸（か 桟橋）・前が 海。むりなら -1
+export function pierRot(x, y) {
+  const G = ctx.G, gr = G.gr, sea = (a, c) => gr.inside(a, c) && G.grid[c][a] === '~' && !G.reserved.has(gr.key(a, c));
+  for (let r = 0; r < 4; r++) { const [dx, dy] = DIRS[r]; if (gr.walk(x - dx, y - dy) && sea(x + dx, y + dy)) return r; }
+  return -1;
+}
+// 桟橋の 前の海（沖づりの的）
+export const pierFront = b => { const [dx, dy] = DIRS[b.rot]; return [b.x + dx, b.y + dy]; };
+// 桟橋を 海に のせる（on）・はずす。のっている間は マスと 前の海を あけておく（流氷が くっつかない）。できたら 歩ける P
+function pierOn(b, on) {
+  const G = ctx.G, gr = G.gr, [fx, fy] = pierFront(b);
+  for (const [a, c] of [[b.x, b.y], [fx, fy]]) { if (on) G.reserved.add(gr.key(a, c)); else G.reserved.delete(gr.key(a, c)); }
+  if (!b.site) G.grid[b.y][b.x] = on ? 'P' : '~';
 }
 
 // 材料がたりるか（たりないときは、たりない物の名前）
@@ -95,6 +116,15 @@ function mark(b, on) {
     if (inside || e.path.some(([px, py]) => G.built.has(gr.key(px, py)))) { e.path = []; e.state = 'idle'; e.t = .2; }
   }
 }
+// 桟橋が なくなる：上に いた子は 岸へ ぴょん
+function pierOff(b) {
+  const G = ctx.G, gr = G.gr;
+  for (const e of allEnts()) {
+    const [x, y] = tileOf(e); if (x !== b.x || y !== b.y) continue;
+    const a = nearFree(x, y); if (a) { e.pos.x = gr.wx(a[0]); e.pos.z = gr.wz(a[1]); e.stand = a; e.pop = .35; }
+    e.path = []; e.state = 'idle'; e.t = .2; e.target = null;
+  }
+}
 function nearFree(x, y) {
   const gr = ctx.G.gr; for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (gr.walk(x + dx, y + dy)) return [x + dx, y + dy];
   return null;
@@ -116,10 +146,10 @@ function cutUnder(x, y, w, h, big) {
 }
 
 export function place(type, x, y, rot, done) {
-  const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; const [w, h] = dims(def, rot); ctx.saveSoon?.();
+  const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; if (def.pier) rot = Math.max(0, pierRot(x, y)); const [w, h] = dims(def, rot); ctx.saveSoon?.();
   cutUnder(x, y, w, h, def.big);
   const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
-  b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true);
+  b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true); if (def.pier) pierOn(b, true);
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
   else {
     b.frame = siteModel(w, h); b.g.add(b.frame); siteLook(b);
@@ -136,6 +166,7 @@ export function finish(b, quiet) {
   if (b.tag) { b.tag.remove(); b.tag = null; }
   if (b.def.chute) addChute(b);
   if (b.def.on === 'F') addNet(b);
+  if (b.def.pier) pierOn(b, true);
   if (b.def.home) assignHomes();
   if (b.def.kitchen) setupKitchen(b);
   if (b.def.table) setupTable(b);
@@ -152,6 +183,7 @@ export function removeB(b) {
   for (const [k, n] of Object.entries(back)) s[k] = (s[k] || 0) + n;
   if (b.def.chute) removeChute(b);
   if (b.def.on === 'F') removeNet(b);
+  if (b.def.pier) { pierOn(b, false); pierOff(b); }
   kickOut(b); mark(b, false);
   G.world.remove(b.g); G.blds.splice(G.blds.indexOf(b), 1);
   const i = G.pick.indexOf(b.g); if (i >= 0) G.pick.splice(i, 1);
@@ -166,8 +198,9 @@ export function moveB(b, x, y, rot) {
   kickOut(b); ctx.saveSoon?.();
   if (b.def.chute && !b.site) removeChute(b);
   if (b.def.on === 'F' && !b.site) removeNet(b);
+  if (b.def.pier) { pierOn(b, false); pierOff(b); rot = Math.max(0, pierRot(x, y)); }
   mark(b, false);
-  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h, b.def.big);
+  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h, b.def.big); if (b.def.pier) pierOn(b, true);
   if (b.frame) { b.g.remove(b.frame); b.frame = siteModel(w, h); b.g.add(b.frame); }
   setPos(b); mark(b, true); b.g.visible = true; b.pop = .4;
   if (b.def.chute && !b.site) addChute(b);

@@ -3,17 +3,12 @@ import { T, bx, BOX } from '../../engine/core.js';
 import { C } from '../data/colors.js';
 import { item } from './items.js';
 import { kitchenStatic, table } from './stalls.js';
-
-// 夜に光る材料（1つずつ別にして、明るさを変えられるように）
-const glowMat = (color, emissive) => new T.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0, roughness: .8 });
-function glowBox(g, w, h, d, x, y, z, color, emissive) {
-  const m = new T.Mesh(BOX, glowMat(color, emissive)); m.scale.set(w, h, d); m.position.set(x, y, z); g.add(m);
-  (g.userData.glows ||= []).push(m); return m;
-}
+import { glowBox } from './glow.js';
+import { HARBOR } from './harbor.js';
 
 export function buildingModel(type) {
   const g = new T.Group();
-  const M = MODELS[type]; if (M) M(g);
+  const M = MODELS[type] || HARBOR[type]; if (M) M(g);
   return g;
 }
 

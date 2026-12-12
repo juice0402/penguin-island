@@ -13,6 +13,7 @@ import { addStock, updStock, addNigi } from './kitchen.js';
 import { hub } from './logistics.js';
 import { sfx } from './sound.js';
 import { updHud } from './hud.js';
+import { shoreSpot, boatIn, boatOut, updVisits, visitsReset, treasurePlan } from './visits.js';
 
 const wxEl = document.getElementById('wx');
 
@@ -29,6 +30,7 @@ export const storming = () => evNow() === 'storm';
 export function newDay() {
   const G = ctx.G, r = ctx.rnd;
   if (G.ev?.id === 'storm' && G.day === G.ev.day + 1) piles();
+  if (G.ev?.id === 'star' && G.day === G.ev.day + 1 && G.evGot) G.driftQ.push(treasurePlan());   // 流れ星に おねがい した → 宝の流氷
   G.evGot = 0;
   if (G.day < EVT.first || G.day - (G.evLast || -99) <= EVT.gap + 1 || r() >= EVT.chance) return;
   const list = Object.entries(EVENTS).filter(([id, d]) => (G.stage || 1) >= d.stage && G.day >= d.day && id !== G.evPrev);
@@ -75,23 +77,8 @@ function updSnow(dt) {
 
 // ---------- アザラシ ----------
 let seals = null;
-// 岸に そった 3マスの海（3×1 か 1×3・カメラの はしに かくれないように 岸の すぐそば）。調理台に いちばん近い所
-function sealSpot() {
-  const G = ctx.G, gr = G.gr, c = hub(), land = (x, y) => gr.inside(x, y) && G.grid[y][x] !== '~';
-  let best = null, bd = 1e9;
-  for (const [w, h] of [[3, 1], [1, 3]]) for (let y = 2; y < G.H - 4; y++) for (let x = 2; x < G.W - 4; x++) {
-    let ok = true, touch = 0;
-    for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) {
-      const X = x + i, Y = y + j; if (G.grid[Y][X] !== '~' || G.reserved.has(gr.key(X, Y))) { ok = false; break; }
-      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (land(X + a, Y + b)) touch++;
-    }
-    if (!ok || touch < 2) continue;
-    const d = Math.abs(x + (w >> 1) - c.x) + Math.abs(y + (h >> 1) - c.y); if (d < bd) { bd = d; best = [x, y, w, h]; }
-  }
-  return best;
-}
 function sealsIn() {
-  const G = ctx.G, gr = G.gr, r = ctx.rnd, at = sealSpot(); if (!at) return;
+  const G = ctx.G, gr = G.gr, r = ctx.rnd, at = shoreSpot(); if (!at) return;   // 岸に そった 3マスの海
   const [x0, y0, w, h] = at, g = new T.Group(), floe = sealFloe(w, h, r); g.add(floe);
   const list = [-1, 0, 1].map((o, i) => { const m = sealModel(r); m.position.set(w > 1 ? o * .95 : (r() - .5) * .2, -.2, h > 1 ? o * .95 : (r() - .5) * .2); m.rotation.y = [.4, -2.7, 1.5][i] + (r() - .5) * .5; floe.add(m); return { m, ph: r() * 9, roll: 0 }; });
   const X = gr.wx(x0) + (w - 1) / 2, Z = gr.wz(y0) + (h - 1) / 2, L = Math.hypot(X, Z) || 1, dx = X / L * 9, dz = Z / L * 9;   // 島の まん中から 外へ向かう向きの 遠くから
@@ -131,13 +118,16 @@ let cur = null, forG = null, wxK = 0, wxKind = '', wxT = 0;
 const cBg = new T.Color(), STORM = new T.Color(0xa8bbcf), AUR = new T.Color(0x1e6b72);
 export function updEvents(dt) {
   const G = ctx.G; if (!G) return;
-  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
+  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
   const id = evNow();
   if (id !== cur) {
     const was = cur; cur = id;
     if (was === 'seals') sealsOut(resume);
+    if (was === 'peddler') boatOut(resume);
     if (was && !resume && EVENTS[was].end) ctx.fx.toast(EVENTS[was].end);
     if (id === 'seals') sealsIn();
+    if (id === 'peddler') boatIn(resume);
+    if (id === 'treasure' && !resume) G.driftQ.push(treasurePlan());
     if (id && !resume && EVENTS[id].start) ctx.fx.toast(EVENTS[id].start);
     if (id === 'storm' && !resume) for (const h of G.helpers) if (!h.inside && !['sleep', 'enter', 'eat', 'wake'].includes(h.state)) { h.play = null; h.pos.y = 0; h.state = 'idle'; h.t = ctx.rnd() * .5; }
     if (id === 'aurora' && !resume) for (const e of allEnts()) {
@@ -161,5 +151,5 @@ export function updEvents(dt) {
     if (wxEl.className !== cls) wxEl.className = cls;
     wxEl.style.opacity = wxK.toFixed(2);
   }
-  updSeals(dt); updSnow(dt);
+  updSeals(dt); updSnow(dt); updVisits(dt, id);
 }
