@@ -7,14 +7,14 @@ import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
-import { padRows, landTile, mkIce, removeIce, walk, landBounds, cutDeco } from './world.js';
+import { baseRows, mapOrigin, landTile, mkIce, removeIce, walk, landBounds, cutDeco } from './world.js';
 import { mkHelper, restack, tileOf } from './penguins.js';
 import { place, total } from './build.js';
 import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
 import { updHud, clockHud, hint } from './hud.js';
 
-const KEY = 'penguin-island-save', VER = 1;
+const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
 const q = new URLSearchParams(location.search);
 export const sceneFixed = q.has('scene') || /scene=/.test(location.hash);
 let timer = 0, off = false;
@@ -22,7 +22,7 @@ let timer = 0, off = false;
 // いまの島を ひとまとめに（JSON にできる形）
 export function snapshot() {
   const G = ctx.G, gr = G.gr, K = G.kitchen, P = G.player, cap = stockCapOf();
-  const base = padRows(MAP.rows, MAP.pad), land = [];
+  const base = baseRows(), land = [];
   for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] !== '~' && base[y][x] === '~') land.push([x, y]);
   const stock = { ...K.stock }, over = [...(K.over || [])], dishes = [];
   const put = k => { if (!(k in stock)) return; if (stock[k] < cap) stock[k]++; else if (over.length < TUNE.overCap) over.push(k); };
@@ -42,7 +42,7 @@ export function snapshot() {
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2 },
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, { stone: 1, wood: 2 }[b.give] || 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
@@ -60,7 +60,19 @@ export function saveGame(force) {
   }
 }
 function readSave() {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.v === VER ? s : null; } catch (e) { return null; }
+  let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+  if (s && s.v === 1) s = fromV1(s);
+  return s && s.v === VER ? s : null;
+}
+// 版1（まわりの海 MAP.oldPad マス）→ 版2（広い海のまん中）：マスを ずらす。大きさが合わない版1は 使わない
+function fromV1(s) {
+  const p0 = MAP.oldPad, W0 = MAP.rows[0].length + p0 * 2, H0 = MAP.rows.length + p0 * 2;
+  if (s.W !== W0 || s.H !== H0) return null;
+  const { W, H, ox, oy } = mapOrigin(), dx = ox - p0, dy = oy - p0, mv = ([x, y, ...r]) => [x + dx, y + dy, ...r];
+  s.land = s.land.map(mv); s.ice = s.ice.map(mv); s.cargo = s.cargo.map(([k, ...r]) => [k, ...mv(r)]);
+  s.blds = s.blds.map(([t, ...r]) => [t, ...mv(r)]); s.p = mv(s.p); for (const h of s.h) h.t = mv(h.t);
+  s.g.regrowQ = (s.g.regrowQ || []).map(mv); s.g.decoCut = (s.g.decoCut || []).map(k => (Math.floor(k / W0) + dy) * W + k % W0 + dx);
+  return Object.assign(s, { v: VER, W, H });
 }
 
 // (x,y) の近くの歩けるマス
@@ -101,7 +113,7 @@ export function loadGame() {
   // 調理台とテーブルが 地図にあったころの セーブ（craftV 2 より前）：もとの場所に できている物として置く
   if ((s.g.craftV || 0) < 2) for (const [t, x] of [['kitchen', 6], ['table', 8]]) {
     if (G.blds.some(b => b.type === t)) continue;
-    const b = place(t, x + MAP.pad, 8 + MAP.pad, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
+    const O = mapOrigin(), b = place(t, x + O.ox, 8 + O.oy, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
   }
   Object.assign(K.stock, s.stock); K.over = []; for (const k of s.over) addOver(k);
   for (const d of G.table.dishes) G.world.remove(d.m);
