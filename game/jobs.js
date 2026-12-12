@@ -32,7 +32,7 @@ export function goNear(e, tiles, x, y, kind) {
   const taken = new Set(); for (const o of allEnts()) if (o !== e && o.stand) taken.add(gr.key(o.stand[0], o.stand[1]));
   let goals = new Set(tiles.filter(c => !taken.has(gr.key(c[0], c[1]))).map(c => gr.key(c[0], c[1])));
   if (!goals.size) goals = new Set(tiles.map(c => gr.key(c[0], c[1])));
-  if (kind !== 'cook' && G.kitchen && goals.size > 1) goals.delete(gr.key(G.kitchen.x, G.kitchen.y - 1));
+  if (kind !== 'cook' && G.kitchen.built && goals.size > 1) goals.delete(gr.key(G.kitchen.x, G.kitchen.y - 1));
   const [sx, sy] = tileOf(e), p = gr.bfs(sx, sy, goals); if (!p) return false;
   e.path = p; e.target = { x, y, kind }; e.stand = p.length ? p[p.length - 1] : [sx, sy]; e.state = 'walk';
   return true;
@@ -138,7 +138,7 @@ export function deliver(e) {
     // 置き場も いっぱいなら、リーダーは ぽいっ（頭に のこさない）
     if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
     if (over || keep.length) hint('いっぱい！ 倉庫を 建てよう', true); else hint();
-    if (!G.toldCook && got.length) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
+    if (!G.toldCook && got.length && G.kitchen.built) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
   }
   return got.reduce((a, [, c]) => a + c, 0);
 }
@@ -166,6 +166,7 @@ function roleWork(h) {
   }
   if (h.role === 'ice') { const b = nearestIce(h, q => !stockFull(q.give)); return !!b && goAdj(h, b.x, b.y, 'ice'); }
   if (h.role === 'cook') {
+    if (!K.built) return false;
     if (K.cooking || nextRecipe()) return goTo(h, K.x, K.y - 1, K.x, K.y, 'cook') || goAdj(h, K.x, K.y, 'cook');
     return readyWaiting() && serveWork(h);
   }

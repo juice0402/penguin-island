@@ -8,7 +8,7 @@ import { BY_LV } from './data/drift.js';
 import { BUILDINGS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { item } from './models/items.js';
-import { mixChunks } from './models/stalls.js';
+import { mixChunks, kitchenParts } from './models/stalls.js';
 import { allEnts } from './penguins.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
@@ -18,7 +18,7 @@ const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理
 const SOUP = { sashimi: 0x6fc0e4, yaki: 0xd9944f };
 const flies = [];   // 放物線で飛んでいる物（材料→なべ・料理→テーブル）
 
-const canCook = (K, r) => ctx.G.unlock.has(r.id) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
+const canCook = (K, r) => K.built && ctx.G.unlock.has(r.id) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
 export const nextRecipe = () => RECIPES.find(q => canCook(ctx.G.kitchen, q));
 
 // いま料理している子の数（リーダーも）
@@ -33,6 +33,7 @@ const boost = () => ctx.G.blds.some(b => !b.site && b.def.boost) ? Math.max(...c
 function fly(m, a, b, dur, h, done) { ctx.G.world.add(m); m.position.copy(a); flies.push({ m, a, b, t: 0, dur, h, done }); }
 
 export function updKitchen(dt) {
+  if (!ctx.G.kitchen.built) return;
   const G = ctx.G, K = G.kitchen, gr = G.gr, fx = ctx.fx, X = gr.wx(K.x), Z = gr.wz(K.y);
   const cooks = cookCount(), P = K.pot;
   if (!K.soup.userData.own) { K.soup.material = K.soup.material.clone(); K.soup.userData.own = true; }
@@ -100,7 +101,7 @@ function hop(d) {
 
 // 調理台の上に、ためた物を少し見せる
 export function updStock() {
-  const K = ctx.G.kitchen, s = K.stock; K.sv.clear();
+  const K = ctx.G.kitchen, s = K.stock; if (!K.built) return; K.sv.clear();
   for (let i = 0; i < Math.min(3, s.fish || 0); i++) { const f = item('fish'); f.position.set(.18, .53 + i * .11, -.16 + (i % 2) * .04); f.rotation.y = (i % 2) * .4; K.sv.add(f); }
   for (let i = 0; i < Math.min(3, s.ice || 0); i++) { const c = item('ice'); c.position.set(.38, .53 + i * .19, -.2); K.sv.add(c); }
   for (let i = 0; i < Math.min(2, s.wood || 0); i++) { const w = item('wood'); w.position.set(-.2, .53 + i * .12, .2); K.sv.add(w); }
@@ -116,10 +117,17 @@ export function addStock(k, n) {
 }
 export const stockFull = k => (ctx.G.kitchen.stock[k] || 0) >= stockCapOf();
 
+// 調理台・テーブルは 建てる物（data/buildings.js の kitchen・table）。できたとき build.js の finish から
+export function setupKitchen(b) {
+  const K = ctx.G.kitchen, kp = kitchenParts(0, 0); b.m.add(kp.g);
+  Object.assign(K, kp, { built: true, x: b.x, y: b.y }); updStock(); updHud();
+}
+export function setupTable(b) { Object.assign(ctx.G.table, { built: true, x: b.x, y: b.y }); updHud(); }
+
 // 置き場：いっぱいのときは、調理台の前に置いておく（TUNE.overCap まで）。置けたら true
 export function addOver(k) {
   const K = ctx.G.kitchen; K.over ||= [];
-  if (K.over.length >= TUNE.overCap) return false;
+  if (!K.built || K.over.length >= TUNE.overCap) return false;
   K.over.push(k); drawOver(); return true;
 }
 function drawOver() {
@@ -138,7 +146,7 @@ export function takeReady(e, d) {
 export const readyWaiting = () => ctx.G.kitchen.readyList.some(q => !q.taken);
 
 // テーブルに料理を置く
-export const tableFree = () => ctx.G.table.dishes.length < SPOTS.length;
+export const tableFree = () => ctx.G.table.built && ctx.G.table.dishes.length < SPOTS.length;
 export function serve(kind, val) {
   const G = ctx.G, T2 = G.table; if (!tableFree()) { addNigi(val); return; }
   const used = new Set(T2.dishes.map(d => d.i)); let i = 0; while (used.has(i)) i++;
@@ -156,6 +164,7 @@ export function eatDish(d, e) {
   const G = ctx.G, T2 = G.table, i = T2.dishes.indexOf(d); if (i < 0) return;
   T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position); sfx('eat', d.m.position, e === G.player ? 1 : .6);
   ctx.fx.float('おいしい！ +' + d.val, e ? e.pos : d.m.position, 1.3); addNigi(d.val);
+  if (e === G.player && !G.unlock.has('ate')) { G.unlock.add('ate'); hint(); }   // はじめて食べたら「料理を タップ」の ヒントは おしまい
 }
 
 export function updTable(dt) {

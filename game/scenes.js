@@ -52,7 +52,7 @@ function village(hour) {
 
 const SCENES = {
   // はじめ
-  start() { ctx.fx.toast('料理を 食べて にぎわいアップ'); },
+  start() { ctx.fx.toast('ひとりぐらしの はじまり'); },
   // 流氷が2秒でリーダーの近くにくっつく
   drift() { nearDrift({ near: true, dur: 2 }); },
   // Lv2 のごほうび：はじめての仲間が流氷でくる
@@ -104,6 +104,14 @@ function nearDrift(opts) {
 
 // はじめ（start）と作業台（craft）のほかは、道具が ぜんぶ ある島で
 export function applyScene(name) {
-  if (SCENES[name] && !['start', 'craft'].includes(name)) for (const t of TOOLS) giveTool(t.id);
+  if (SCENES[name] && !['start', 'craft'].includes(name)) { for (const t of TOOLS) giveTool(t.id); base(); }
   (SCENES[name] || SCENES.start)();
+}
+// 調理台（作業台の左）とテーブル（右）が できている島に
+function base() {
+  const G = ctx.G, B = G.bench;
+  for (const [t, dx] of [['kitchen', -2], ['table', 2]]) {
+    const b = place(t, B.x + dx, B.y, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
+  }
+  G.unlock.add('ate'); G.kitchen.stock.fish = 2; updStock();   // ate：はじめの ヒントは おわった島
 }

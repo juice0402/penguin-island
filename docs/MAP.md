@@ -27,24 +27,24 @@
 - carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
 - life.js：時こくと明るさ updClock/setClock（SKY の表・光る物 glows は昼も TUNE.dayGlow だけ うっすら・夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
 - mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（Sprite）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。画面の板 panels：とうめい度 --pa（uiAlpha）・字の色（uiDark）・夜（.nite）・ときどき1まいに .glint（glint）。乱数はゲームとべつ
-- kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
-- logistics.js：運びこむ所 dropPoints/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
-- build.js：建物（置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
+- kitchen.js：調理台とテーブルは 建てる物（はじめは G.kitchen.built・G.table.built が false。G.kitchen.stock は いつも ためた物）。できたとき setupKitchen（なべなどを建物の模型に のせる）・setupTable。なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
+- logistics.js：みんなの まん中 hub（調理台が できるまでは作業台）・運びこむ所 dropPoints（作業台はいつも・調理台はできてから）/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
+- build.js：建物（建てられないわけ lockText〔Lv・need のアイテムか道具・after・max〕・置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
 - craft.js：作業台（リーダーが着くと荷物を置いて札 #craft がひらく）openCraft/closeCraft・道具があるか hasTool・1回でへる かたさ power（data/tools.js の POWER）・作る craft（ためた物から へる・G.unlock に 't_' + id）・ヒント用 nextTool/canCraft
 - buildui.js：建てるモード（カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap
 - player.js：リーダー updPlayer・タップの行き先 onTapWorld（なかま→札・テーブル→食べる・工事→材料を運んでトントン・あそび場→あそぶ）
 - drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
-- hud.js：上の表示（上の帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
+- hud.js：はじめの ヒント startTip（木 → ピッケル → 氷 → 調理台 → つりざお → テーブル → 料理。はじめて食べたら G.unlock の ate）・上の表示（上の帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
 - sound.js：音のつなぎ。できごとの音 sfx(名前, 場所, 大きさ)（画面の外は小さく）・jingle・時こくで BGM updSound（毎こま）・ボタンのピッ・オンオフ（localStorage の penguin-island-sound・セーブとはべつ）
 - settings.js：せっていの札（上のカードの ⚙）。音のオンオフ（BGM と効果音いっしょ）・下に音のクレジット（行は JS で .srow を足す）。「最初から」：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
-- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build・craft（?scene=・start と craft のほかは 道具ぜんぶ あり）
-- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。かたづけた かざりは g.decoCut。氷の4つめは 1 いし・2 木。g.craftV がない前のセーブは つりざおと木のピッケル（いしがあれば石のピッケルも）あり・木はそのまま。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
+- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build・craft（?scene=・start と craft のほかは 道具ぜんぶ・調理台〔作業台の左〕とテーブル〔右〕あり・はじめのヒントは おわり）
+- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。かたづけた かざりは g.decoCut。氷の4つめは 1 いし・2 木。g.craftV がない前のセーブは つりざおと木のピッケル（いしがあれば石のピッケルも）あり・木はそのまま。craftV 2 より前は 調理台とテーブルを もとの場所（作業台の左右）に できている物として置く。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
 - style.css：画面の見た目「氷」（12/12）：形は氷のカット（clip-path で角を斜めに）・色は 半とうめいの白い氷・黒い字・左上に切り口の光（.glass・.sheet）。色は #app の変数（--txt・--pT/--pB・--pa など）。#app.wtxt は青い板・白い字（くらべる用）・#app.nite は夜の板。キラッは .glint（::after の細い光のすじ＋::before の星・transform だけ・--gx は板のはば）。お知らせ #toast は とがった帯の SVG（--band・border-image の9分割）。上の帯の絵は白い小さな札の上。だいじな知らせ（.warn）は氷にだいだいの線。backdrop-filter は使わない。建てるは下のまんなか（うしろの光と、両がわの線とひし形 #bDeco）。#mood は画面のあたたかい光。カメラの下の余白は #dockSpace の高さ（main.js の layout）
 
 ## game/data/（中身を足すのはここだけ）
 - tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI
 - tools.js：作業台の道具 TOOLS（つりざお→木のピッケル→石のピッケル→おの・need で順番）と かたさ POWER（木 4・氷 3・いし 5 を 1回でどれだけ へらすか。0 は ほれない）
-- maps.js：島の地図（文字の意味は上に書いてある）・startHelpers（0＝ひとりぐらしではじまる）・島のかざり deco（tree 雪の木・pillar 氷の柱）
+- maps.js：島の地図（文字の意味は上に書いてある・まん中に作業台 W だけ。K・T を書けば はじめから ある）・startHelpers（0＝ひとりぐらしではじまる）・島のかざり deco（tree 雪の木・pillar 氷の柱）
 - items.js：アイテム（さかな・こおり・いし・りゅうぼく）・係（つり・りょうり・ほり・はこび）・名前
 - recipes.js：料理（さしみ・やき魚）
 - buildings.js：建てる物（大きさ・材料・Lv・おうち・倉庫・あそび場・すべり台・道…）

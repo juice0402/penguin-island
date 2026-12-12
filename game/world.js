@@ -43,7 +43,7 @@ export function actKind(x, y) {
   if (G.ice.has(G.gr.key(x, y))) return 'ice';
   const c = G.grid[y][x];
   const b = G.bmap.get(G.gr.key(x, y));
-  if (b && !b.def.road) return b.site ? 'site' : b.def.on === 'F' ? 'net' : b.def.chute ? 'chute' : 'bld';
+  if (b && !b.def.road) return b.site ? 'site' : b.def.kitchen ? 'kitchen' : b.def.table ? 'table' : b.def.on === 'F' ? 'net' : b.def.chute ? 'chute' : 'bld';
   if (c === 'F') return 'fish'; if (c === 'K') return 'kitchen'; if (c === 'T') return 'table'; if (c === 'W') return 'bench';
   return walk(x, y) ? 'walk' : null;
 }
@@ -57,9 +57,12 @@ export function buildWorld() {
     anims: [], floes: [], flags: [], cargo: new Map(), drifts: [], reserved: new Set(),
     blds: [], bmap: new Map(), chutes: new Map(), cItems: [], nets: new Map(), roads: new Set(), named: 0, bid: 0,
     clock: TUNE.startHour, day: 1,
-    unlock: new Set(RECIPES.filter(r => r.start).map(r => r.id)),
+    unlock: new Set([...RECIPES.filter(r => r.start).map(r => r.id), 'wood']),
     nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
   };
+  // 調理台とテーブルは 建てる物（はじめは まだない・地図に K・T があれば そこにある）。G.kitchen.stock が ためた物
+  G.kitchen = { built: false, x: -99, y: -99, stock: { fish: 0, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };
+  G.table = { built: false, x: -99, y: -99, dishes: [] };
   const gr = G.gr = createGrid(G.W, G.H, walk), world = G.world;
   scene.add(world); rnd.reset(13);
   const S = [], add = (w, h, d, x, y, z, c) => S.push([w, h, d, x, y, z, c]);
@@ -83,11 +86,11 @@ export function buildWorld() {
       if (ch === 'F') { hole(add, X, Z); G.holes.push({ x, y }); G.pick.push(pickBox(world, 1, .4, 1, X, .2, Z, { kind: 'tile', x, y })); }
       if (ch === 'K') {
         kitchenStatic(add, X, Z); const kp = kitchenParts(X, Z); world.add(kp.g);
-        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp };
+        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp, built: true };
         G.pick.push(pickBox(world, 1, 1.3, 1, X, .65, Z, { kind: 'tile', x, y }));
       }
       if (ch === 'W') { bench(add, X, Z); G.bench = { x, y }; G.pick.push(pickBox(world, 1, .9, 1, X, .45, Z, { kind: 'tile', x, y })); }
-      if (ch === 'T') { table(add, X, Z); G.table = { x, y, dishes: [] }; G.pick.push(pickBox(world, 1, .7, 1, X, .35, Z, { kind: 'tile', x, y })); }
+      if (ch === 'T') { table(add, X, Z); G.table = { x, y, dishes: [], built: true }; G.pick.push(pickBox(world, 1, .7, 1, X, .35, Z, { kind: 'tile', x, y })); }
     }
   }
   batch(S, world);
@@ -101,7 +104,7 @@ export function buildWorld() {
   for (const [x, y, p, kind] of G.field) mkIce(x, y, p, false, kind);
   G.player = mkEnt('player', start[0], start[1]); G.player.P.root.scale.setScalar(1.22);
   for (let i = 0; i < (MAP.startHelpers || 0); i++) mkHelper(start[0] + 1, start[1], 'fish');
-  updStock(); serve('dish', 1);
+  updStock(); if (G.table.built) serve('dish', 1);   // テーブルが 地図にあるときだけ、はじめの1皿
 }
 
 // 雪のマス（下の氷・上の雪・南の岸のつらら・雪のでこぼこ）。col：[下の色, 上の色] を決めるとき

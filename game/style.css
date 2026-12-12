@@ -172,7 +172,10 @@ button.glass{font:inherit;cursor:pointer}
 .bc.done small::after{content:' ✓';color:var(--acc2);font-weight:800}
 .tbar{display:flex;gap:6px;margin-top:8px}
 .tbar button{flex:1}
-#tray .pl{display:none}
+#tray .pl,#craft .pl{display:none}
+#craft.picking .pl{display:block}
+#craft.picking .nm{display:none}
+#cMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
 #tray.placing .pl{display:block}
 #tray.placing .nm{display:none}
 /* せってい（⚙）：まわりを くらくして、島は さわれない。「最初から」は たしかめ＋ながおし */

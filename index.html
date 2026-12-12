@@ -34,8 +34,12 @@
     <div class="pr" id="pRoles"></div>
   </section>
   <section id="craft" class="sheet" hidden aria-label="作業台">
-    <div class="ph"><b>作業台</b><span id="cMsg"></span><button type="button" id="cClose">とじる</button></div>
+    <div id="cMsg"></div>
     <div id="cCards" class="cards"></div>
+    <div class="tbar">
+      <button type="button" data-c="cancel" class="pl">やめる</button><button type="button" data-c="ok" class="pl main">作る</button>
+      <button type="button" data-c="close" class="nm main">とじる</button>
+    </div>
   </section>
   <section id="tray" class="sheet" hidden aria-label="建てる">
     <div id="tMsg"></div>

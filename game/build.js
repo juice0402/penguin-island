@@ -6,7 +6,8 @@ import { BUILDINGS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { buildingModel, siteModel } from './models/buildings.js';
 import { DIRS, addChute, removeChute, addNet, removeNet } from './logistics.js';
-import { updStock } from './kitchen.js';
+import { updStock, setupKitchen, setupTable, addNigi } from './kitchen.js';
+import { TOOLS } from './data/tools.js';
 import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
@@ -22,7 +23,16 @@ export const total = b => TUNE.buildTime * b.w * b.h;
 const iname = k => ITEMS[k] ? ITEMS[k].name : k;
 
 // 建てられるか（Lv と、使えるようになった物）
-export const unlocked = def => ctx.G.lv >= def.lv && (!def.need || ctx.G.unlock.has(def.need));
+export const unlocked = def => !lockText(def);
+// 建てられない わけ（建てられるときは ''）
+export function lockText(def) {
+  const G = ctx.G, type = Object.keys(BUILDINGS).find(k => BUILDINGS[k] === def);
+  if (G.lv < def.lv) return 'Lv' + def.lv + 'で';
+  if (def.need && !G.unlock.has(def.need)) return (TOOLS.find(t => 't_' + t.id === def.need)?.name || ITEMS[def.need]?.name || def.need) + 'が いる';
+  if (def.after && !G.blds.some(b => b.type === def.after && !b.site)) return BUILDINGS[def.after].name + 'の あとで';
+  if (def.max && G.blds.filter(b => b.type === type).length >= def.max) return 'もう あるよ';
+  return '';
+}
 
 // 前の面に接するマス（入口の前）
 export function doorTiles(x, y, w, h, rot) {
@@ -97,7 +107,7 @@ function setPos(b) {
 function cutUnder(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cutDeco(x + i, y + j); }
 
 export function place(type, x, y, rot, done) {
-  const G = ctx.G, def = BUILDINGS[type], [w, h] = dims(def, rot); ctx.saveSoon?.();
+  const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; const [w, h] = dims(def, rot); ctx.saveSoon?.();
   cutUnder(x, y, w, h);
   const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
   b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true);
@@ -118,6 +128,10 @@ export function finish(b, quiet) {
   if (b.def.chute) addChute(b);
   if (b.def.on === 'F') addNet(b);
   if (b.def.home) assignHomes();
+  if (b.def.kitchen) setupKitchen(b);
+  if (b.def.table) setupTable(b);
+  // はじめて建てた物は にぎわい+1
+  if (!quiet && !ctx.G.unlock.has('b_' + b.type)) { ctx.G.unlock.add('b_' + b.type); addNigi(1); }
   if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
   updHud();
 }

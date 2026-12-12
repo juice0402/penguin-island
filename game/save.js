@@ -42,7 +42,7 @@ export function snapshot() {
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 1 },
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2 },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, { stone: 1, wood: 2 }[b.give] || 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
@@ -68,7 +68,7 @@ function near(x, y) {
   for (let r = 0; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walk(x + dx, y + dy)) return [x + dx, y + dy];
   }
-  return [ctx.G.kitchen.x, ctx.G.kitchen.y + 1];
+  const B = ctx.G.bench; return [B.x, B.y + 1];
 }
 function standAt(e, [x, y]) { const gr = ctx.G.gr; e.pos.set(gr.wx(x), 0, gr.wz(y)); e.stand = [x, y]; e.path = []; }
 
@@ -79,6 +79,7 @@ export function loadGame() {
   if (s.W !== G.W || s.H !== G.H) { console.warn('ペンギン島：地図の大きさが変わったので、セーブを使わない'); return false; }
   const gr = G.gr, rnd = ctx.rnd, K = G.kitchen, P = G.player;
   Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ, decoCut: G.decoCut });
+  // craftV：1 作業台と道具（12/12）・2 調理台とテーブルが 建てる物に（12/12）
   // 作業台より前のセーブ（craftV なし）：つりざおと木のピッケルは もう あることに（いしが ほれていたら 石のピッケルも）。木は そのまま
   if (!s.g.craftV) { G.unlock.add('t_rod'); G.unlock.add('t_pick'); if (G.unlock.has('stone')) G.unlock.add('t_spick'); }
   for (const k of s.g.decoCut || []) { cutDeco(k % G.W, Math.floor(k / G.W), true); const t = G.ice.get(k); if (t && t.give === 'wood') removeIce(t); }   // かたづけた かざり（前は木も）
@@ -97,6 +98,11 @@ export function loadGame() {
     if (site) { b.have = { ...have }; if (t > 0) { b.t = t; b.m.scale.y = Math.max(.02, t / total(b)); } } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
     return b;
   });
+  // 調理台とテーブルが 地図にあったころの セーブ（craftV 2 より前）：もとの場所に できている物として置く
+  if ((s.g.craftV || 0) < 2) for (const [t, x] of [['kitchen', 6], ['table', 8]]) {
+    if (G.blds.some(b => b.type === t)) continue;
+    const b = place(t, x + MAP.pad, 8 + MAP.pad, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
+  }
   Object.assign(K.stock, s.stock); K.over = []; for (const k of s.over) addOver(k);
   for (const d of G.table.dishes) G.world.remove(d.m);
   G.table.dishes.length = 0; for (const [kind, val] of s.dishes) serve(kind, val);   // テーブルに のらない皿は、いつもと同じく にぎわいに

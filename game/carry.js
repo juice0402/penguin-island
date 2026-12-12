@@ -3,7 +3,7 @@ import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { goAdj, goNear, rectAdj, deliverTo } from './jobs.js';
 import { restack, faceTo, tileOf } from './penguins.js';
-import { dropPoints, stuckPiles, takePile, takeNet } from './logistics.js';
+import { dropPoints, stuckPiles, takePile, takeNet, hub } from './logistics.js';
 import { sites, stillNeed, ready, putIn, hammer, center } from './build.js';
 import { takeReady, readyWaiting, tableFree, serve, updStock, iname, stockFull } from './kitchen.js';
 import { updHud } from './hud.js';
@@ -28,7 +28,7 @@ export function siteFor(e, b) {
   if (e.carry.some(k => (b.have[k] || 0) < (b.def.cost[k] || 0))) { if (goNear(e, around, b.x, b.y, 'site')) { e.job = { b }; return true; } }
   const need = stillNeed(b);
   if (Object.keys(need).some(k => (s[k] || 0) > 0) && e.carry.length < capOf(e)) {
-    const K = G.kitchen; if (goNear(e, dropTiles(), K.x, K.y, 'take')) { e.job = { b }; return true; }
+    const K = hub(); if (goNear(e, dropTiles(), K.x, K.y, 'take')) { e.job = { b }; return true; }
   }
   return false;
 }
