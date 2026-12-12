@@ -7,9 +7,9 @@ import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
-import { padRows, landTile, mkIce, removeIce, walk, landBounds } from './world.js';
+import { padRows, landTile, mkIce, removeIce, walk, landBounds, cutDeco } from './world.js';
 import { mkHelper, restack, tileOf } from './penguins.js';
-import { place } from './build.js';
+import { place, total } from './build.js';
 import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
 import { updHud, clockHud, hint } from './hud.js';
@@ -42,19 +42,22 @@ export function snapshot() {
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [] },
-    land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, b.give === 'stone' ? 1 : 0]),
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2 },
+    land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, { stone: 1, wood: 2 }[b.give] || 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
-    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0]),
+    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
     h: G.helpers.map(h => ({ n: h.name, r: h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1 })),
   };
 }
 
+let warned = false;   // セーブできないことは 1回だけ知らせる
 export function saveGame(force) {
   if (off || !ctx.G || (sceneFixed && !force)) return false;
-  try { localStorage.setItem(KEY, JSON.stringify(snapshot())); return true; } catch (e) { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify(snapshot())); return true; } catch (e) {
+    console.error(e); if (!warned) { warned = true; ctx.fx.toast('セーブ できないみたい'); } return false;
+  }
 }
 function readSave() {
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.v === VER ? s : null; } catch (e) { return null; }
@@ -65,7 +68,7 @@ function near(x, y) {
   for (let r = 0; r < 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walk(x + dx, y + dy)) return [x + dx, y + dy];
   }
-  return [ctx.G.kitchen.x, ctx.G.kitchen.y + 1];
+  const B = ctx.G.bench; return [B.x, B.y + 1];
 }
 function standAt(e, [x, y]) { const gr = ctx.G.gr; e.pos.set(gr.wx(x), 0, gr.wz(y)); e.stand = [x, y]; e.path = []; }
 
@@ -75,22 +78,31 @@ export function loadGame() {
   const s = readSave(), G = ctx.G; if (!s) return false;
   if (s.W !== G.W || s.H !== G.H) { console.warn('ペンギン島：地図の大きさが変わったので、セーブを使わない'); return false; }
   const gr = G.gr, rnd = ctx.rnd, K = G.kitchen, P = G.player;
-  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ });
+  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ, decoCut: G.decoCut });
+  // craftV：1 作業台と道具（12/12）・2 調理台とテーブルが 建てる物に（12/12）
+  // 作業台より前のセーブ（craftV なし）：つりざおと木のピッケルは もう あることに（いしが ほれていたら 石のピッケルも）。木は そのまま
+  if (!s.g.craftV) { G.unlock.add('t_rod'); G.unlock.add('t_pick'); if (G.unlock.has('stone')) G.unlock.add('t_spick'); }
+  for (const k of s.g.decoCut || []) { cutDeco(k % G.W, Math.floor(k / G.W), true); const t = G.ice.get(k); if (t && t.give === 'wood') removeIce(t); }   // かたづけた かざり（前は木も）
   // くっついた流氷の土地
   if (s.land.length) {
     const S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]), g = new T.Group();
     for (const [x, y] of s.land) { G.grid[y][x] = '.'; landTile(add, gr.wx(x), gr.wz(y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]); }
     batch(S, g); G.world.add(g);
   }
-  for (const b of [...G.ice.values()]) removeIce(b);
-  for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, !!ore);
+  for (const b of [...G.ice.values()]) if (s.g.craftV || b.give !== 'wood') removeIce(b);
+  for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, ore === 2 ? 'wood' : !!ore);
   for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
   // 建物（できている物は、上から おりてこないで その場に）
-  const blds = s.blds.map(([type, x, y, rot, site, have]) => {
+  const blds = s.blds.map(([type, x, y, rot, site, have, t]) => {
     const b = place(type, x, y, rot, !site);
-    if (site) b.have = { ...have }; else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
+    if (site) { b.have = { ...have }; if (t > 0) { b.t = t; b.m.scale.y = Math.max(.02, t / total(b)); } } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
     return b;
   });
+  // 調理台とテーブルが 地図にあったころの セーブ（craftV 2 より前）：もとの場所に できている物として置く
+  if ((s.g.craftV || 0) < 2) for (const [t, x] of [['kitchen', 6], ['table', 8]]) {
+    if (G.blds.some(b => b.type === t)) continue;
+    const b = place(t, x + MAP.pad, 8 + MAP.pad, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
+  }
   Object.assign(K.stock, s.stock); K.over = []; for (const k of s.over) addOver(k);
   for (const d of G.table.dishes) G.world.remove(d.m);
   G.table.dishes.length = 0; for (const [kind, val] of s.dishes) serve(kind, val);   // テーブルに のらない皿は、いつもと同じく にぎわいに
@@ -102,7 +114,7 @@ export function loadGame() {
   G.named = s.g.named;
   standAt(P, near(s.p[0], s.p[1])); P.face = s.p[2]; P.carry = s.p[3].slice(0, TUNE.pcap); restack(P);
   assignHomes(); setClock(G.clock); updStock(); landBounds(); updHud(); clockHud(); hint();
-  ctx.fx.toast('おかえり！ ' + G.day + '日め の つづきから');
+  ctx.fx.toast('おかえり！ ' + G.day + '日め');
   return true;
 }
 
@@ -114,6 +126,11 @@ export function initSave() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   addEventListener('pagehide', () => saveGame());
 }
+// こわれたセーブを よける（消さずに キー＋-bad へ）。開き直すと 最初から
+export function shelveSave() {
+  try { const s = localStorage.getItem(KEY); if (s) localStorage.setItem(KEY + '-bad', s); localStorage.removeItem(KEY); sessionStorage.setItem('pi-shelved', '1'); } catch (e) { /* なにもしない */ }
+}
+export function stopSave() { off = true; }
 // 最初から（セーブを消して 開き直す）
 export function resetGame() {
   off = true; try { localStorage.removeItem(KEY); } catch (e) { /* 入れられない所では なにもしない */ }

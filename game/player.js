@@ -12,6 +12,7 @@ import { goPlayAt, updPlay, arriveLife } from './life.js';
 import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
 import { hint, openPanel, closePanel, panelOf } from './hud.js';
+import { hasTool, power, openCraft, closeCraft } from './craft.js';
 
 const rest = P => { P.state = 'idle'; P.target = null; P.play = null; P.pos.y = 0; };
 
@@ -25,7 +26,7 @@ export function autoAct(P) {
 }
 
 export function updPlayer(dt) {
-  const P = ctx.G.player; P.moving = false;
+  const P = ctx.G.player; P.moving = false; if (P.pop > 0) P.pop -= dt;   // 建物を置かれて ぴょんした あと
   if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk)) arriveP(P); }
   else if (P.state === 'work') workP(P, dt);
   else if (P.state === 'play') updPlay(P, dt, rest);
@@ -33,7 +34,7 @@ export function updPlayer(dt) {
 }
 
 // 向かっている物・しごと中の物（なかまの札をひらいているときは、その子）を うすく光らせる
-const SHELL = { ice: .9, kitchen: .6, table: .5, site: .3, build: .3, net: .4 };
+const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4 };
 function updSelect(P) {
   const tg = P.target, gr = ctx.G.gr, h = panelOf();
   if (h && h.P.root.visible) { ctx.fx.select(h.pos.x, h.pos.z, 1); return; }
@@ -52,6 +53,7 @@ function arriveP(P) {
   const jb = P.job && P.job.b, again = e => { if (jb && jb.site && siteFor(e, jb)) return; rest(e); };
   if (arriveCarry(P, again)) { hint(); return; }
   if (tg.kind === 'drop') { deliver(P); rest(P); return; }
+  if (tg.kind === 'bench') { const told = G.toldCook; G.toldCook = true; faceTo(P, tg.x, tg.y); deliver(P); G.toldCook = told; rest(P); openCraft(); return; }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(P, tg.x, tg.y);
     if (c && P.carry.length) { putOnChute(c, P.carry); P.carry = []; ctx.fx.float('すーっ', P.pos, 1.2); restack(P); }
@@ -78,9 +80,10 @@ function workP(P, dt) {
   } else if (tg.kind === 'build') { if (workBuild(P, dt)) { rest(P); hint(); } }
 }
 
-// となりにまだ氷があれば続けてほる。なければ近くの氷へ
+// ほり終わったら：TUNE.autoIceReach が 0 なら そこで休む（タップした氷だけ・12/12）。1 より上なら となり→近くの氷へ 続けてほる
 function nextIce(P) {
   if (P.carry.length >= TUNE.pcap) { full(P); return; }
+  if (TUNE.autoIceReach <= 0) { rest(P); return; }
   const G = ctx.G, [x, y] = tileOf(P);
   for (const [dx, dy] of D4) {
     const b = G.ice.get(G.gr.key(x + dx, y + dy));
@@ -91,35 +94,41 @@ function nextIce(P) {
   rest(P);
 }
 
-function full(P) { rest(P); hint('いっぱい！ キッチンを タップして はこぼう', true); }
+function full(P) { rest(P); hint('いっぱい！ キッチンへ', true); }
 
 // タップ：なかまなら札をひらく。ほかは、そこへ行って仕事をする
 export function onTapWorld(cx, cy) {
   const G = ctx.G, gr = G.gr, P = G.player, fx = ctx.fx;
   const pk = ctx.camApi.pick(ctx.stage.renderer.domElement, G.pick, cx, cy);
   if (!pk) return;
-  if (pk.kind === 'helper') { openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
-  closePanel();
+  if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
+  closePanel(); closeCraft();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
   fx.mark(gr.wx(x), gr.wz(y)); hint();
-  P.play = null; P.pos.y = 0; P.eatD = null;
+  P.play = null; P.pos.y = 0; if (P.eatD?.claim === P) P.eatD.claim = null; P.eatD = null;
   if (k === 'walk' || (k === 'chute' && !P.carry.length)) {
     const [sx, sy] = tileOf(P), p = gr.bfs(sx, sy, new Set([gr.key(x, y)]));
     if (p) { P.path = p; P.target = { kind: 'walk', x, y }; P.stand = [x, y]; P.state = 'walk'; }
-    else fx.toast('そこへは 行けないみたい');
+    else fx.toast('行けないよ');
     return;
+  }
+  // 道具が まだないとき（つり穴はつりざお・氷はピッケル）
+  const iceB = k === 'ice' && G.ice.get(gr.key(x, y));
+  if ((k === 'fish' && !hasTool('rod')) || (iceB && !power(iceB.give))) {
+    const t = k === 'fish' ? 'つりざお' : 'ピッケル';
+    fx.float(t + 'が いるよ', P.pos, 1.5, 'warn'); hint('作業台で ' + t + 'を 作ろう'); return;
   }
   const b = bAt(x, y);
   if (k === 'site') {
     if (siteFor(P, b)) return;
-    fx.toast(ready(b) ? 'そこへは 行けないみたい' : '材料が たりないよ。キッチンに ためよう'); return;
+    fx.toast(ready(b) ? '行けないよ' : '材料が たりないよ'); return;
   }
   if (k === 'bld') {
     if (b.def.play && !P.carry.length && goPlayAt(P, b)) return;
     if (b.def.drop && P.carry.length && goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'drop')) return;
     if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'walk')) return;
-    fx.toast('そこへは 行けないみたい'); return;
+    fx.toast('行けないよ'); return;
   }
   if (goAdj(P, x, y, k)) return;
   // かこまれた氷をタップしたら、いちばん近い「ほれる氷」へ
@@ -128,5 +137,5 @@ export function onTapWorld(cx, cy) {
     for (const q of G.ice.values()) { if (!gr.adj(q.x, q.y).length) continue; const d = Math.abs(q.x - x) + Math.abs(q.y - y); if (d < bd) { bd = d; best = q; } }
     if (best && goAdj(P, best.x, best.y, 'ice')) return;
   }
-  fx.toast('そこへは 行けないみたい');
+  fx.toast('行けないよ');
 }

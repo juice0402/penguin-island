@@ -2,6 +2,7 @@
 import { T, bx, BOX } from '../../engine/core.js';
 import { C } from '../data/colors.js';
 import { item } from './items.js';
+import { kitchenStatic, table } from './stalls.js';
 
 // 夜に光る材料（1つずつ別にして、明るさを変えられるように）
 const glowMat = (color, emissive) => new T.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0, roughness: .8 });
@@ -17,6 +18,9 @@ export function buildingModel(type) {
 }
 
 const MODELS = {
+  // 調理台・テーブル（なべ などの動く部品は、できたとき kitchen.js の setupKitchen が のせる）
+  kitchen(g) { kitchenStatic((w, h, d, x, y, z, c) => bx(g, w, h, d, x, y, z, c, null, true), 0, 0); },
+  table(g) { table((w, h, d, x, y, z, c) => bx(g, w, h, d, x, y, z, c, null, true), 0, 0); },
   // イグルー（2×2）。入口はペンギンがかがんで入れる大きさ
   igloo(g) {
     [[1.9, .3, 1.8, .15], [1.78, .28, 1.68, .44], [1.54, .26, 1.44, .71], [1.18, .22, 1.1, .95], [.7, .16, .66, 1.14]].forEach((l, i) => {

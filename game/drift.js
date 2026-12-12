@@ -11,6 +11,7 @@ import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
+import { sfx } from './sound.js';
 
 // opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
@@ -54,7 +55,7 @@ export function spawnDrift(opts = {}) {
   });
   const D = TUNE.driftDist; g.position.set(dx * D, 0, dy * D); G.world.add(g);
   const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed, toast: opts.toast };
-  G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにかが ながれてくる…！');
+  G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにか ながれてくる！');
   return d;
 }
 
@@ -66,13 +67,14 @@ function dock(d) {
     else G.cargo.set(gr.key(c.x, c.y), c);
   }
   const ct = d.tiles[0]; ctx.fx.chips({ x: gr.wx(ct[0]), z: gr.wz(ct[1]) }, 0xffffff, 10, 1.4);
-  ctx.fx.toast('流氷が くっついて 島が ひろがった！'); landBounds();
+  ctx.fx.toast('島が ひろがった！'); landBounds();
 }
 
+let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
   // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
-  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true }); }
+  if (!G.drifts.length && G.driftQ.length && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);
@@ -86,10 +88,10 @@ export function pickupAt(P) {
   const G = ctx.G, gr = G.gr, [x, y] = tileOf(P), k = gr.key(x, y), c = G.cargo.get(k); if (!c) return;
   const def = CARGO[c.kind], give = def.give || [];
   if (give.length && P.carry.length >= TUNE.pcap) {
-    if (!c.warned) { c.warned = true; hint('いっぱい！ キッチンへ はこんでから ひろおう', true); }
+    if (!c.warned) { c.warned = true; hint('いっぱい！ 先に キッチンへ', true); }
     return;
   }
-  G.cargo.delete(k); c.m.parent?.remove(c.m);
+  G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
   const got = {}; for (const a of give) if (P.carry.length < TUNE.pcap) { P.carry.push(a); got[a] = (got[a] || 0) + 1; }
   if (give.length) { restack(P); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
   if (def.unlock && !G.unlock.has(def.unlock)) {

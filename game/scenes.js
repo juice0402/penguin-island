@@ -1,4 +1,4 @@
-// ペンギン島：場面の呼び出し（?scene=名前）。遊んで待たずに確かめるため
+// ペンギン島：場面の呼び出し（?scene=名前・start と craft のほかは 道具ぜんぶ あり）。遊んで待たずに確かめるため
 import { ctx } from './state.js';
 import { LV } from './data/levels.js';
 import { BY_LV } from './data/drift.js';
@@ -12,6 +12,8 @@ import { place, whyNot } from './build.js';
 import { assignHomes, setClock, sleepNow, goPlay } from './life.js';
 import { openBuild, pickType } from './buildui.js';
 import { updHud, clockHud } from './hud.js';
+import { TOOLS } from './data/tools.js';
+import { giveTool, openCraft } from './craft.js';
 
 // (cx,cy) のまわりで、置ける所をさがして置く
 function put(type, cx, cy, rot = 0, done = true) {
@@ -50,7 +52,7 @@ function village(hour) {
 
 const SCENES = {
   // はじめ
-  start() { ctx.fx.toast('ひとりぐらしの はじまり。料理を食べて にぎわいを ふやそう'); },
+  start() { ctx.fx.toast('ひとりぐらしの はじまり'); },
   // 流氷が2秒でリーダーの近くにくっつく
   drift() { nearDrift({ near: true, dur: 2 }); },
   // Lv2 のごほうび：はじめての仲間が流氷でくる
@@ -85,6 +87,11 @@ const SCENES = {
   },
   // 建てるモード：イグルーの見本
   build() { village(10); openBuild(); pickType('igloo'); },
+  // 作業台：もくざい5で、つりざおが作れる
+  craft() {
+    const G = ctx.G, B = G.bench; G.kitchen.stock.wood = 5; G.unlock.add('wood');
+    stand(G.player, B.x, B.y + 1, Math.PI); faceTo(G.player, B.x, B.y); updStock(); updHud(); openCraft();
+  },
 };
 
 function nearDrift(opts) {
@@ -95,4 +102,16 @@ function nearDrift(opts) {
   }
 }
 
-export function applyScene(name) { (SCENES[name] || SCENES.start)(); }
+// はじめ（start）と作業台（craft）のほかは、道具が ぜんぶ ある島で
+export function applyScene(name) {
+  if (SCENES[name] && !['start', 'craft'].includes(name)) { for (const t of TOOLS) giveTool(t.id); base(); }
+  (SCENES[name] || SCENES.start)();
+}
+// 調理台（作業台の左）とテーブル（右）が できている島に
+function base() {
+  const G = ctx.G, B = G.bench;
+  for (const [t, dx] of [['kitchen', -2], ['table', 2]]) {
+    const b = place(t, B.x + dx, B.y, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
+  }
+  G.unlock.add('ate'); G.kitchen.stock.fish = 2; updStock();   // ate：はじめの ヒントは おわった島
+}

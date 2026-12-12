@@ -3,58 +3,69 @@
 出口は index.html＋assets/（code-rules.md の D）。ビルドはなし（ES モジュールをそのまま読む）。向きは game → engine だけ。
 
 ## 出口と外の部品
-- index.html：遊ぶ人が開くページ（場所と名前は変えない）。game/style.css と game/main.js を読む
-- assets/three.<中身の印>.js：three.js r187 の、使っている部品（T.〇〇）だけを縮めた1ファイル（約530KB）。tools/slim-three.mjs が作る・手で直さない・読まない。engine/core.js だけが import する・three.LICENSE
+- index.html：遊ぶ人が開くページ（場所と名前は変えない）。game/style.css・game/boot.js（よみこみの見はり）・game/main.js を読む
+- assets/three.<中身の印>.js：three.js r187 の、使っている部品（T.〇〇）だけを縮めた1ファイル（約540KB）。tools/slim-three.mjs が作る・手で直さない・読まない。engine/core.js だけが import する・three.LICENSE
+- assets/snd/<名前>.<中身の印>.mp3：BGM・ジングル・効果音（tools/snd_pack.py が作る・手で直さない）。一覧と出どころは docs/SOUNDS.md
 
 ## engine/（ほかのボクセルゲームでも使う。ゲームの直しでは読まない）
 - core.js：レンダラー・光・海（createStage）・箱 bx・動かない箱の まとめ描き batch・色の材料 mat（MAT_INFO に登録）・タップ用の見えない箱 pickBox・乱数 makeRnd・ease/bounce
 - voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
-- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect
+- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
+- audio.js：音 createAudio（BGM のループ music＝クロスフェード・ジングル jingle＝曲を小さく・効果音 play〔同じ音は gap 秒あける・12まで〕・コードの短い音 tone・オンオフ setOn・大きさ setVol）。最初のタッチで resume・うしろに回すと止める・読めない音は鳴らさないだけ
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
-- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)
+- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
+- boot.js：よみこみの見はり（ふつうの script・main.js より先）。ファイルが とれない・はじまる前のエラー・45秒たっても はじまらない → 「ひらきなおす」ボタン
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
-- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll
+- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll・ほれる物 mkIce（氷・いしの岩・雪の木〔give 'wood'・G.field に入れて 夜明けに生えなおす〕）・作業台 W（actKind 'bench'・G.bench）・島のかざり（氷の柱）mkDeco：通れない・上に建てると かたづく cutDeco（G.decoCut）
 - penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
 - jobs.js：なかまの考え think（くらし → 運ぶ → 係の仕事 → あそぶ）・updHelper・道 stepPath/goNear/goAdj/goTo/rectAdj・ほる hitIce・釣る catchFish・入れる deliver/deliverTo・係えらび pickRole
 - carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
-- life.js：時こくと明るさ updClock/setClock（夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
-- kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
-- logistics.js：運びこむ所 dropPoints/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
-- build.js：建物（置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
+- life.js：時こくと明るさ updClock/setClock（SKY の表・光る物 glows は昼も TUNE.dayGlow だけ うっすら・夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
+- mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（Sprite）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。画面の板 panels：とうめい度 --pa（uiAlpha）・字の色（uiDark）・夜（.nite）・ときどき1まいに .glint（glint）。乱数はゲームとべつ
+- kitchen.js：調理台とテーブルは 建てる物（はじめは G.kitchen.built・G.table.built が false。G.kitchen.stock は いつも ためた物）。できたとき setupKitchen（なべなどを建物の模型に のせる）・setupTable。なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
+- logistics.js：みんなの まん中 hub（調理台が できるまでは作業台）・運びこむ所 dropPoints（作業台はいつも・調理台はできてから）/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
+- build.js：建物（建てられないわけ lockText〔Lv・need のアイテムか道具・after・max〕・置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
+- craft.js：作業台（リーダーが着くと荷物を置いて札 #craft がひらく）openCraft/closeCraft・道具があるか hasTool・1回でへる かたさ power（data/tools.js の POWER）・作る craft（ためた物から へる・G.unlock に 't_' + id）・ヒント用 nextTool/canCraft
 - buildui.js：建てるモード（カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap
 - player.js：リーダー updPlayer・タップの行き先 onTapWorld（なかま→札・テーブル→食べる・工事→材料を運んでトントン・あそび場→あそぶ）
 - drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
-- hud.js：上の表示（すりガラスの帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
-- settings.js：せっていの札（上のカードの ⚙）。いまは「最初から」だけ：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
-- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
-- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す
-- style.css：画面の見た目。すりガラスは .glass（明るい）・.glass.dark（上の帯・⚙・くわしく）でそろえる。建てるは下のまんなか（両がわに線とひし形 --deco）。カメラの下の余白は #dockSpace の高さ（main.js の layout）
+- hud.js：はじめの ヒント startTip（木 → ピッケル → 氷 → 調理台 → つりざお → テーブル → 料理。はじめて食べたら G.unlock の ate）・上の表示（上の帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
+- sound.js：音のつなぎ。できごとの音 sfx(名前, 場所, 大きさ)（画面の外は小さく）・jingle・時こくで BGM updSound（毎こま）・ボタンのピッ・オンオフ（localStorage の penguin-island-sound・セーブとはべつ）
+- settings.js：せっていの札（上のカードの ⚙）。音のオンオフ（BGM と効果音いっしょ）・下に音のクレジット（行は JS で .srow を足す）。「最初から」：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
+- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build・craft（?scene=・start と craft のほかは 道具ぜんぶ・調理台〔作業台の左〕とテーブル〔右〕あり・はじめのヒントは おわり）
+- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。かたづけた かざりは g.decoCut。氷の4つめは 1 いし・2 木。g.craftV がない前のセーブは つりざおと木のピッケル（いしがあれば石のピッケルも）あり・木はそのまま。craftV 2 より前は 調理台とテーブルを もとの場所（作業台の左右）に できている物として置く。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
+- style.css：画面の見た目「氷」（12/12）：形は氷のカット（clip-path で角を斜めに）・色は 半とうめいの白い氷・黒い字・左上に切り口の光（.glass・.sheet）。色は #app の変数（--txt・--pT/--pB・--pa など）。#app.wtxt は青い板・白い字（くらべる用）・#app.nite は夜の板。キラッは .glint（::after の細い光のすじ＋::before の星・transform だけ・--gx は板のはば）。お知らせ #toast は とがった帯の SVG（--band・border-image の9分割）。上の帯の絵は白い小さな札の上。だいじな知らせ（.warn）は氷にだいだいの線。backdrop-filter は使わない。建てるは下のまんなか（うしろの光と、両がわの線とひし形 #bDeco）。#mood は画面のあたたかい光。カメラの下の余白は #dockSpace の高さ（main.js の layout）
 
 ## game/data/（中身を足すのはここだけ）
 - tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI
-- maps.js：島の地図（文字の意味は上に書いてある）・startHelpers（0＝ひとりぐらしではじまる）
+- tools.js：作業台の道具 TOOLS（つりざお→木のピッケル→石のピッケル→おの・need で順番）と かたさ POWER（木 4・氷 3・いし 5 を 1回でどれだけ へらすか。0 は ほれない）
+- maps.js：島の地図（文字の意味は上に書いてある・まん中に作業台 W だけ。K・T を書けば はじめから ある）・startHelpers（0＝ひとりぐらしではじまる）・島のかざり deco（tree 雪の木・pillar 氷の柱）
 - items.js：アイテム（さかな・こおり・いし・りゅうぼく）・係（つり・りょうり・ほり・はこび）・名前
 - recipes.js：料理（さしみ・やき魚）
 - buildings.js：建てる物（大きさ・材料・Lv・おうち・倉庫・あそび場・すべり台・道…）
 - drift.js：時間でくる材料の流氷 PLANS・Lv のごほうびの流氷 BY_LV（仲間はここだけ・Lv5 は大きな新しい土地）・流氷の形 SHAPES・ひろうとどうなるか CARGO
 - levels.js：にぎわいの Lv の線 LV
-- colors.js：色
+- colors.js：色（雪・海・木 pine・氷の柱 ice2/iceHi・あかりの光 glow）
+- sfx.js：音のまぜかた（大きさ・間 gap・高さのゆれ・画面の外の far・コードの音 tone）
+- sounds.js：音の名前 → ファイル・ループの秒（tools/snd_pack.py が作る・手で直さない）
 
 ## game/models/（模型。絵はコードだけ）
 - penguin.js：ペンギン（頭・目・くちばしが動く）・帽子と道具（つるはし・つりざお・おたま・かなづち）
 - items.js：持つ物・料理・氷のブロック・いしの岩・ひび
 - cargo.js：漂流の荷物
-- stalls.js：岩・つり穴・調理台（屋根なし・ふたのない なべ・具 mixChunks）・テーブル
+- stalls.js：岩・つり穴・作業台 bench・調理台（屋根なし・ふたのない なべ・具 mixChunks）・テーブル
 - buildings.js：建てる物（イグルー 2×2 の入口つき・倉庫・しかけ網・すべり台・ゆきだるま・ランタン・かまど・道）・工事のわく siteModel・置く前の見本 ghostModel
+- decor.js：島のかざり decorModel（雪の木〔ほれる物にも使う〕・氷の柱）
 
 ## 確かめ
 - tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`。iPad は `--size 820x1180`（たて）・`--size 1180x820`（よこ）
 - tools/perf.py：重さをはかる（起動の秒・描く回数・三角・1こまの計算・出口の大きさ）。例 `python3 tools/perf.py village night`
+- tools/bgm/make_bgm.py：BGM とジングルを コードで作る（楽譜 → FluidSynth・FluidR3_GM → tools/out/snd/）→ tools/snd_pack.py：印をつけて assets/snd/ と sounds.js（`--listen` で tools/out/listen/ に聞く用）。docs/SOUNDS.md
 - tools/slim-three.mjs：three.js を縮める（`cd tools && npm i && node slim-three.mjs`）。新しい T.〇〇 を使ったら走らせる
 - tools/savecheck.py：場面をセーブ → 開き直して、中身のちがいとスクショ2枚（tools/out/save.png）。例 `python3 tools/savecheck.py night`。セーブの形を変えたら必ず
 - tools/monkey.py：連打のためし（iPad Air の大きさで ボタン・タップ・ドラッグ・ピンチ・切れた指を でたらめに。なかばで WebGL を消して戻す）。例 `python3 tools/monkey.py 40`・`--size 1180x820 --scene start`
@@ -63,7 +74,9 @@
 ## 軽さの記録（tools/perf.py・村／夜／はじめ）
 - 12/10 前：出口 2,255KB・描く回数 590／451／191
 - 12/10 あと：出口 705KB（three.js 2.1MB → 530KB）・描く回数 22／21／11（箱を材料ごとにまとめ描き）・見た目は同じ
+- 12/11 音：出口 722KB → 739KB（js）・ほかに音 690KB（最初のタッチのあとに読む）
 
 ## そのほか
 - App Store（ios-kobo の app.json）：game.extra は engine・game・assets・"origin": "scheme"（file:// ではモジュールが止まる）・zoom none・safeArea ignore・たて。iPad は横にもなる（1180×820・1024×768 も見る）
 - lab/penguin-lab.html：引っ越す前の見本（1ファイル・CDN の three.js r158）。参考だけ
+- 12/11 雰囲気：出口 760KB（three.js に Points・Sprite など +9KB）・描く回数 31／30（光の輪・キラキラ・つぶ）・計算 0.1〜0.2ms/こま
