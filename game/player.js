@@ -9,6 +9,7 @@ import { siteFor, arriveCarry, workBuild } from './carry.js';
 import { bAt, ready, center, stillNeed } from './build.js';
 import { claimDish, eatDish, iname } from './kitchen.js';
 import { goPlayAt, updPlay, arriveLife } from './life.js';
+import { tapSeal } from './events.js';
 import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
 import { hint, openPanel, closePanel, panelOf } from './hud.js';
@@ -28,7 +29,7 @@ export function autoAct(P) {
 
 export function updPlayer(dt) {
   const P = ctx.G.player; P.moving = false; if (P.pop > 0) P.pop -= dt;   // 建物を置かれて ぴょんした あと
-  if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk)) arriveP(P); }
+  if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk * (ctx.G.slow || 1))) arriveP(P); }
   else if (P.state === 'work') workP(P, dt);
   else if (P.state === 'play') updPlay(P, dt, rest);
   updSelect(P);
@@ -107,6 +108,7 @@ export function onTapWorld(cx, cy) {
   const pk = ctx.camApi.pick(ctx.stage.renderer.domElement, G.pick, cx, cy);
   if (!pk) return;
   if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
+  if (pk.kind === 'seal') { tapSeal(); return; }   // できごとの アザラシ
   closePanel(); closeCraft();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;

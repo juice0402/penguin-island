@@ -60,7 +60,7 @@ export function buildWorld() {
     blds: [], bmap: new Map(), chutes: new Map(), cItems: [], nets: new Map(), roads: new Set(), named: 0, bid: 0,
     clock: TUNE.startHour, day: 1,
     unlock: new Set([...RECIPES.filter(r => r.start).map(r => r.id), 'wood']),
-    nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
+    nigi: 0, lv: 1, stage: 1, lands: [], ev: null, evPrev: '', evLast: 0, evGot: 0, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
   };
   // 調理台とテーブルは 建てる物（はじめは まだない・地図に K・T があれば そこにある）。G.kitchen.stock が ためた物
   G.kitchen = { built: false, x: -99, y: -99, stock: blankStock(), t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };

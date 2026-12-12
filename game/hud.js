@@ -1,6 +1,7 @@
 // ペンギン島：画面の上の表示（Lv・時こく・ためた物）・下のヒント・なかまの札
 import { ctx } from './state.js';
 import { ITEMS, ROLES, ROLE } from './data/items.js';
+import { STAGES } from './data/stages.js';
 import { TUNE } from './data/tune.js';
 import { LV } from './data/levels.js';
 import { MAP } from './data/maps.js';
@@ -70,6 +71,7 @@ export function updHud() {
   if (lastLv && G.lv > lastLv) { const pl = $('pill'); pl.classList.remove('up'); void pl.offsetWidth; pl.classList.add('up'); }
   lastLv = G.lv;
   $('lvNum').textContent = G.lv; $('lv').textContent = 'にぎわい Lv' + G.lv;
+  $('stg').textContent = STAGES[G.stage || 1]?.name || '';   // 島の段階
   $('lvArc').style.strokeDasharray = (p * 100).toFixed(1) + ' 100'; $('barFill').style.width = p * 100 + '%';
   $('nigiNext').textContent = b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX';
   const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv && (!d.need || G.unlock.has(d.need)));   // はじめは ピッケルが できてから

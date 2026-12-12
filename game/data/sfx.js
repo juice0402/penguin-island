@@ -18,4 +18,7 @@ export const SFX = {
   toast: { vol: .3, gap: 1.5 },                 // お知らせ（ジングルの あと6秒は 鳴らさない）
   friend: { vol: .9 },                          // ジングル：なかまが来た
   lvup: { vol: .9 },                            // ジングル：Lv が上がった
+  boom: { vol: .35, gap: .15, far: .5, pitch: .15, tone: { f: 260, f2: 70, d: .32, type: 'triangle' } },   // 花火（ドン）
+  pop: { vol: .2, gap: .1, far: .5, pitch: .2, tone: { f: 1500, f2: 2400, d: .08, type: 'sine' } },        // 花火の ひらく音（パッ）
+  seal: { vol: .3, gap: .25, pitch: .1, tone: { f: 430, f2: 300, d: .16, type: 'square' } },              // アザラシ（オウッ）
 };

@@ -16,8 +16,9 @@ const near = (e, x, y) => { const [a, b] = tileOf(e); return Math.abs(a - x) + M
 function dropTiles() { const out = []; for (const [x, y, w, h] of dropPoints()) out.push(...rectAdj(x, y, w, h)); return out; }
 
 // 工事の仕事：材料を取りに行く・トントンする。見つけたら true
-export function siteWork(e) {
-  const list = sites().sort((a, b) => near(e, a.x, a.y) - near(e, b.x, b.y));
+// small：大工事は のぞく（はこび係の いないときに ほかの係が 手つだうのは ふつうの工事だけ）
+export function siteWork(e, small) {
+  const list = sites().filter(b => !small || !b.def.big).sort((a, b) => near(e, a.x, a.y) - near(e, b.x, b.y));
   for (const b of list) if (siteFor(e, b)) return true;
   return false;
 }
@@ -27,8 +28,9 @@ export function siteFor(e, b) {
   if (ready(b)) { if (goNear(e, around, b.x, b.y, 'build')) { e.job = { b }; return true; } return false; }
   if (e.carry.some(k => (b.have[k] || 0) < (b.def.cost[k] || 0))) { if (goNear(e, around, b.x, b.y, 'site')) { e.job = { b }; return true; } }
   // ためた物から 取りに行くのは なかまだけ（リーダーは 頭の物を 入れるだけ・12/12 しょーくん）
-  const need = stillNeed(b);
-  if (e !== G.player && Object.keys(need).some(k => (s[k] || 0) > 0) && e.carry.length < capOf(e)) {
+  // 大工事へは ためた物を TUNE.bigKeep だけ のこす（料理や ふつうの工事のぶん）
+  const need = stillNeed(b), keep = b.def.big ? TUNE.bigKeep : 0;
+  if (e !== G.player && Object.keys(need).some(k => (s[k] || 0) > keep) && e.carry.length < capOf(e)) {
     const K = hub(); if (goNear(e, dropTiles(), K.x, K.y, 'take')) { e.job = { b }; return true; }
   }
   return false;
@@ -60,8 +62,8 @@ export function arriveCarry(e, think) {
   const tg = e.target, G = ctx.G, k = tg && tg.kind;
   if (k === 'take') {
     const b = e.job && e.job.b; if (!b || !b.site) { e.job = null; return think(e), true; }
-    const need = stillNeed(b), s = G.kitchen.stock, cap = capOf(e), got = {};
-    for (const [it, n] of Object.entries(need)) for (let i = 0; i < n && e.carry.length < cap && (s[it] || 0) > 0; i++) { s[it]--; e.carry.push(it); got[it] = (got[it] || 0) + 1; }
+    const need = stillNeed(b), s = G.kitchen.stock, cap = capOf(e), got = {}, keep = b.def.big ? TUNE.bigKeep : 0;
+    for (const [it, n] of Object.entries(need)) for (let i = 0; i < n && e.carry.length < cap && (s[it] || 0) > keep; i++) { s[it]--; e.carry.push(it); got[it] = (got[it] || 0) + 1; }
     restack(e); updStock(); updHud();
     if (!Object.keys(got).length) { e.job = null; return think(e), true; }
     ctx.fx.float(Object.entries(got).map(([a, n]) => iname(a) + n).join(' ') + ' もった', e.pos, 1.3);
