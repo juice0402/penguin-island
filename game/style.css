@@ -20,15 +20,15 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
   background:radial-gradient(90% 55% at 82% -6%,rgba(255,208,140,.36),rgba(255,208,140,0) 70%),radial-gradient(120% 50% at 50% 115%,rgba(255,176,110,.18),rgba(255,176,110,0) 70%),radial-gradient(140% 95% at 50% 48%,rgba(10,40,100,0) 58%,rgba(10,40,100,.24))}
 /* 板（.glass・.sheet）：すきとおった空色の板に白く光るふち。角は左上と右下を切る */
 /* 色（ふつう＝氷：半とうめいの白い氷・黒い字。#app.wtxt＝青い板・白い字）。--pT・--pB は板の上と下の色・--pa は とうめい度（mood.js が TUNE.uiAlpha から・下の札は .9） */
-#app{--txt:#10324f;--sub:#46677f;--ts:0 1px 0 rgba(255,255,255,.7);--lnS:rgba(16,50,79,.16);--acc2:#2a86d6;--trk:rgba(16,50,79,.13);--chip:rgba(16,50,79,.07);--danger:#c2392b;--full:#d9680f;
+#app{--txt:#0d2c47;--sub:#3b5b75;--ts:0 0 2px rgba(255,255,255,.95),0 0 6px rgba(255,255,255,.75);--lnS:rgba(16,50,79,.16);--acc2:#2a86d6;--trk:rgba(16,50,79,.13);--chip:rgba(16,50,79,.07);--danger:#c2392b;--full:#d9680f;
   --pT:236,249,255;--pB:166,218,248;--edge:rgba(104,178,232,.9);--facet:rgba(255,255,255,.5);--icoF:drop-shadow(0 0 .7px rgba(16,50,79,.9));
-  --btn:rgba(255,255,255,.55);--onBg:#10324f;--onTx:#fff;--mainBg:linear-gradient(180deg,#56aef0,#2a7fd0);--mainTx:#fff;--tagBg:rgba(246,252,255,.86);--bBg:linear-gradient(180deg,rgba(252,254,255,.88),rgba(184,226,250,.82))}
+  --btn:rgba(255,255,255,.55);--onBg:#10324f;--onTx:#fff;--mainBg:linear-gradient(180deg,#56aef0,#2a7fd0);--mainTx:#fff;--tagBg:rgba(246,252,255,.86);--bBg:linear-gradient(180deg,rgba(252,254,255,.7),rgba(184,226,250,.62));--tBg:linear-gradient(180deg,rgba(252,254,255,.9),rgba(196,232,252,.86))}
 #app.wtxt{--txt:#fff;--sub:#d2ebff;--ts:0 1px 0 rgba(8,40,90,.6),0 1px 3px rgba(8,40,90,.6);--lnS:rgba(255,255,255,.32);--acc2:#fff;--trk:rgba(255,255,255,.22);--chip:rgba(255,255,255,.18);--danger:#ffb3a6;--full:#ffc46b;
   --pT:84,150,222;--pB:34,92,172;--edge:rgba(200,236,255,.4);--facet:rgba(255,255,255,.16);--icoF:drop-shadow(0 0 1.2px #fff) drop-shadow(0 1px 1px rgba(8,40,90,.65));
-  --btn:rgba(255,255,255,.12);--onBg:#fff;--onTx:#14467e;--mainBg:linear-gradient(180deg,#fff,#d6efff);--mainTx:#14467e;--tagBg:rgba(44,104,180,.86);--bBg:linear-gradient(180deg,rgba(150,206,250,.9),rgba(66,136,214,.9))}
-/* 板（.glass・.sheet）：半とうめいの氷に白く光るふち。左上に氷の切り口の光（--facet）。角は左上と右下を切る */
-.glass,.sheet{border:1.5px solid transparent;border-radius:0;color:var(--txt);clip-path:var(--cut);text-shadow:var(--ts);box-shadow:var(--shine);
-  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa))) padding-box,linear-gradient(180deg,var(--ln) 40%,var(--edge)) border-box}
+  --btn:rgba(255,255,255,.12);--onBg:#fff;--onTx:#14467e;--mainBg:linear-gradient(180deg,#fff,#d6efff);--mainTx:#14467e;--tagBg:rgba(44,104,180,.86);--bBg:linear-gradient(180deg,rgba(150,206,250,.9),rgba(66,136,214,.9));--tBg:linear-gradient(180deg,rgba(78,140,210,.88),rgba(40,96,172,.88))}
+/* 板（.glass・.sheet）：半とうめいの氷に白く光るふち（ふちは border。border-box の背景は うしろが すけなくなるので使わない）。左上に氷の切り口の光（--facet）。角は左上と右下を切る */
+.glass,.sheet{border:1.5px solid var(--ln);border-bottom-color:var(--edge);border-radius:0;color:var(--txt);clip-path:var(--cut);text-shadow:var(--ts);box-shadow:var(--shine);
+  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa))) padding-box}
 .glass{position:relative}
 #app.nite:not(.wtxt){--pT:206,228,248;--pB:140,184,226;--facet:rgba(255,255,255,.3)}
 /* キラッ：ときどき1まいだけ、光の すじが ななめに走る（mood.js が .glint をつける・transform だけ動かすので軽い） */
@@ -81,7 +81,7 @@ button.glass{font:inherit;cursor:pointer}
 .mitems b{margin-left:auto;font-variant-numeric:tabular-nums}
 /* お知らせ（両はしが とがった帯）・ヒント */
 #toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;z-index:4;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 28px;max-width:calc(100% - 32px);width:max-content;white-space:nowrap;text-align:center;line-height:1.45;pointer-events:none;
-  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);background:var(--bBg) padding-box,linear-gradient(90deg,#ffd77a,#fff,#ffd77a) border-box}
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);border-color:transparent;background:var(--tBg) padding-box,linear-gradient(90deg,#ffd77a,#fff,#ffd77a) border-box}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:3;width:max-content;max-width:min(calc(100% - 32px),420px);padding:7px 14px 7px 12px;font-size:12.5px;line-height:1.45;text-align:center;pointer-events:none;
   clip-path:none;border:0;border-left:3px solid var(--acc2)}
@@ -125,7 +125,7 @@ button.glass{font:inherit;cursor:pointer}
 .tag .lack{color:var(--danger)}
 /* 建てる（下のまんなか・光る氷の板。うしろに光と、両がわに線とひし形 #bDeco） */
 #buildBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:3;display:flex;align-items:center;gap:8px;height:52px;padding:0 30px 0 22px;font-weight:800;font-size:17px;letter-spacing:.14em;
-  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,var(--bBg) padding-box,linear-gradient(180deg,#fff,rgba(210,240,255,.55)) border-box}
+  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,var(--bBg) padding-box}
 #buildBtn svg{width:26px;height:26px;flex:none}
 #buildBtn svg rect{fill:var(--txt)}
 #buildBtn svg rect:last-child{fill:var(--acc2)}
