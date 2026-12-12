@@ -17,8 +17,10 @@ import { pickupAt } from './drift.js';
 import { hint, openPanel, closePanel, panelOf } from './hud.js';
 import { hasTool, power, openCraft, closeCraft } from './craft.js';
 import { whyIdle, workTick, workOf, autoInfo } from './works.js';
+import { endPlay } from './yuge.js';
+import { tapTraveler } from './traveler.js';
 
-const rest = P => { P.state = 'idle'; P.target = null; P.play = null; P.pos.y = 0; };
+const rest = P => { P.state = 'idle'; P.target = null; endPlay(P); };
 
 // 止まったとき、となりの物を使う（場面の確かめ用）
 export function autoAct(P) {
@@ -114,11 +116,12 @@ export function onTapWorld(cx, cy) {
   if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
   if (pk.kind === 'seal') { tapSeal(); return; }   // できごとの アザラシ
   if (pk.kind === 'boat') { closePanel(); closeCraft(); tapBoat(); return; }   // 行商の舟
+  if (pk.kind === 'traveler') { tapTraveler(); return; }   // 旅のペンギン
   closePanel(); closeCraft();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
   fx.mark(gr.wx(x), gr.wz(y)); hint();
-  P.play = null; P.pos.y = 0; if (P.eatD?.claim === P) P.eatD.claim = null; P.eatD = null;
+  endPlay(P); if (P.eatD?.claim === P) P.eatD.claim = null; P.eatD = null;
   if (k === 'walk' || (k === 'chute' && !P.carry.length)) {
     const [sx, sy] = tileOf(P), p = gr.bfs(sx, sy, new Set([gr.key(x, y)]));
     if (p) { P.path = p; P.target = { kind: 'walk', x, y }; P.stand = [x, y]; P.state = 'walk'; }

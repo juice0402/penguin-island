@@ -17,6 +17,7 @@ import { sfx, jingle } from './sound.js';
 import { power, hasTool } from './craft.js';
 import { evNow } from './events.js';
 import { sapDrop } from './plant.js';
+import { contestCatch, contestOn } from './contest.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -95,11 +96,11 @@ export function pickRole(self) {
 
 // 氷・岩を1回たたく。こわれたら true
 // ほれる物ごとの かけらの色と 音（ないのは 氷）
-const NODE = { wood: [C.pine, 'hammer', 'remove'], stone: [C.rock, 'rock', 'break'], shell: [0xf7b9a3, 'fish', 'break'], kelp: [0x3f9a6b, 'fish', 'break'], berry: [0xd23a5c, 'berry', 'berry'] };
+const NODE = { wood: [C.pine, 'hammer', 'remove'], stone: [C.rock, 'rock', 'break'], shell: [0xf7b9a3, 'fish', 'break'], kelp: [0x3f9a6b, 'fish', 'break'], berry: [0xd23a5c, 'berry', 'berry'], yu: [0x9fe3f7, 'yu', 'yu'] };
 export function hitIce(b, e) {
-  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', soft = b.give === 'shell' || b.give === 'kelp' || b.give === 'berry';
+  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', soft = ['shell', 'kelp', 'berry', 'yu'].includes(b.give);
   const [col, hitS, endS] = NODE[b.give] || [C.ice, 'ice', 'break'];
-  const pw = power(b.give); if (!pw) return false;
+  const pw = power(b.give) * (b.give === 'ice' && evNow() === 'dust' ? TUNE.dustIce : 1); if (!pw) return false;   // ダイヤモンドダストの朝は 氷が ほりやすい
   b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood || b.give === 'berry') fx.chips(b.g.position, 0xffffff, 3, .7);
   const k = e === G.player ? 1 : .6; sfx(hitS, b.g.position, k);
   if (b.give === 'stone' && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
@@ -134,7 +135,8 @@ export function catchFish(e, tg, k = 'fish') {
   const hx = gr.wx(tg.x), hz = gr.wz(tg.y);
   fx.chips({ x: hx, z: hz }, 0x9fd8ff, big ? 12 : 6, big ? 1.6 : 1.2); sfx('fish', { x: hx, z: hz }, e === G.player ? 1 : .6);
   const f = item(k); f.position.set(hx, .1, hz); G.world.add(f); fx.part(f, (e.pos.x - hx) * 1.6, 4, (e.pos.z - hz) * 1.6, .55, 12, 9);
-  fx.float(iname(k) + '+' + n, e.pos, 1.3, big || n > 1 ? 'big' : undefined); e.joy = big ? .7 : .35;
+  const sc = contestCatch(e, k);   // 釣り大会の間は つった数
+  fx.float(sc ? sc + 'ひき' : iname(k) + '+' + n, e.pos, 1.3, big || n > 1 ? 'big' : undefined); e.joy = big ? .7 : .35;
   if (big && !G.unlock.has(k)) { G.unlock.add(k); fx.toast(iname(k) + ' ゲット！'); updHud(); }
 }
 // 桟橋（できている・前が 海）。沖づりの竿が あって 大きな魚が いっぱいでない とき
@@ -174,7 +176,7 @@ function roleWork(h) {
     // 桟橋が あれば ときどき 沖づり（だれも 立っていない 桟橋）
     const pl = piers().filter(b => !G.helpers.some(z => z !== h && z.stand && z.stand[0] === b.x && z.stand[1] === b.y));
     if (pl.length && (stockFull('fish') || ctx.rnd() < .45)) { const b = pl[Math.floor(ctx.rnd() * pl.length)], [fx, fy] = pierFront(b); if (goTo(h, b.x, b.y, fx, fy, 'ofish')) return true; }
-    if (!hasTool('rod') || stockFull('fish')) return false;
+    if (!hasTool('rod') || (stockFull('fish') && !contestOn())) return false;   // 釣り大会の間は いっぱいでも つる
     let best = null, bn = 1e9;
     for (const o of G.holes) {
       const n = G.helpers.filter(z => z !== h && z.target && z.target.kind === 'fish' && z.target.x === o.x && z.target.y === o.y).length + ctx.rnd() * .5;

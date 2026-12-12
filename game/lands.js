@@ -9,7 +9,7 @@ import { landTile, mkIce, landBounds, mapOrigin, nodeModel } from './world.js';
 import { rock, hole } from './models/stalls.js';
 
 // ほれる物の 文字 → mkIce の種類（夜明けに生えなおす）
-const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: 'berry' };
+const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: 'berry', h: 'yu' };
 const fieldModel = ch => nodeModel(FIELD[ch], false);
 
 const isLand = (x, y) => { const G = ctx.G; return G.gr.inside(x, y) && G.grid[y][x] !== '~'; };
