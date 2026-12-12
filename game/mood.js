@@ -112,19 +112,30 @@ function panels(dt) {
   el.style.setProperty('--gx', el.offsetWidth + 16 + 'px'); el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 900);
 }
 
-// あかりの まわりの光の輪（昼もうっすら・夜は しっかり）
-function halo(m, size) {
-  const s = new T.Sprite(new T.SpriteMaterial({ map: DOT, color: glowCol, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
-  s.scale.set(size, size, 1); s.position.copy(m.position); s.position.z += .14; s.renderOrder = 4; m.parent.add(s); return s;
+// あかりの まわりの光の輪（昼もうっすら・夜は しっかり）。ぜんぶで 1つの InstancedMesh（描く回数 1）＝カメラに 向けた板・こさは 色で
+const HMAX = 128, hq = new T.Quaternion(), hp = new T.Vector3(), hs = new T.Vector3(), hm = new T.Matrix4(), hc = new T.Color();
+let hIM = null;
+function haloMesh() {
+  const im = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: DOT, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), HMAX);
+  im.frustumCulled = false; im.renderOrder = 4; im.setColorAt(0, glowCol); im.count = 0; ctx.scene.add(im); return im;
+}
+const shown = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === ctx.scene) return true; } return false; };
+function put(m, size, a) {
+  if (a < .003 || hIM.count >= HMAX || !shown(m)) return;
+  hp.set(m.position.x, m.position.y, m.position.z + .14); m.parent.localToWorld(hp);
+  hm.compose(hp, hq, hs.set(size, size, 1)); const i = hIM.count++;
+  hIM.setMatrixAt(i, hm); hIM.setColorAt(i, hc.copy(glowCol).multiplyScalar(a));
 }
 function halos(n) {
   const G = ctx.G, L = (TUNE.dayGlow + (1 - TUNE.dayGlow) * n) * TUNE.halo;
+  hIM ||= haloMesh(); hIM.count = 0; hq.copy(ctx.stage.cam.quaternion);
   for (const b of G.blds) {
     if (b.site) continue; const inn = G.helpers.some(h => h.inside === b);
     for (const m of b.m.userData.glows || []) {
-      const door = m.userData.door, s = m.userData.halo ||= halo(m, door ? 1.5 : m.userData.keep ? 1.2 : 1.1);
-      s.material.opacity = door ? (inn ? L * .8 : L * .12) : m.userData.keep ? (.55 + .45 * n) * TUNE.halo : L * .75;
+      const door = m.userData.door;
+      put(m, door ? 1.5 : m.userData.keep ? 1.2 : 1.1, door ? (inn ? L * .8 : L * .12) : m.userData.keep ? (.55 + .45 * n) * TUNE.halo : L * .75);
     }
   }
-  const K = G.kitchen; if (K && K.glow) { const s = K.glow.userData.halo ||= halo(K.glow, 1.3); s.material.opacity = (K.on ? .75 : .12) * (.6 + .4 * n) * TUNE.halo; }
+  const K = G.kitchen; if (K && K.glow) put(K.glow, 1.3, (K.on ? .75 : .12) * (.6 + .4 * n) * TUNE.halo);
+  hIM.instanceMatrix.needsUpdate = true; hIM.instanceColor.needsUpdate = true;
 }
