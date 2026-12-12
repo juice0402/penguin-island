@@ -13,6 +13,7 @@ import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
 import { hint, openPanel, closePanel, panelOf } from './hud.js';
 import { hasTool, power, openCraft, closeCraft } from './craft.js';
+import { whyIdle, workTick } from './works.js';
 
 const rest = P => { P.state = 'idle'; P.target = null; P.play = null; P.pos.y = 0; };
 
@@ -34,7 +35,7 @@ export function updPlayer(dt) {
 }
 
 // 向かっている物・しごと中の物（なかまの札をひらいているときは、その子）を うすく光らせる
-const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4 };
+const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4, craft: .4 };
 function updSelect(P) {
   const tg = P.target, gr = ctx.G.gr, h = panelOf();
   if (h && h.P.root.visible) { ctx.fx.select(h.pos.x, h.pos.z, 1); return; }
@@ -78,6 +79,10 @@ function workP(P, dt) {
     if (!P.eatD || !P.eatD.m.parent) { P.eatD = claimDish(P); P.t = 0; if (!P.eatD) { ctx.fx.float('ごちそうさま', P.pos, 1.3); rest(P); return; } }
     P.t += dt; if (P.t >= TUNE.eatTime) { eatDish(P.eatD, P); P.eatD = null; }
   } else if (tg.kind === 'build') { if (workBuild(P, dt)) { rest(P); hint(); } }
+  else if (tg.kind === 'craft') {
+    // 工房：材料が なくなるか、いっぱいに なるまで 働く
+    const b = bAt(tg.x, tg.y); if (workTick(P, b, dt)) { const w = b && whyIdle(b); if (w) ctx.fx.float(w, P.pos, 1.5, 'warn'); rest(P); }
+  }
 }
 
 // ほり終わったら：TUNE.autoIceReach が 0 なら そこで休む（タップした氷だけ・12/12）。1 より上なら となり→近くの氷へ 続けてほる
@@ -126,6 +131,10 @@ export function onTapWorld(cx, cy) {
     fx.float(Object.entries(stillNeed(b)).map(([k, n]) => iname(k) + n).join(' ') + ' たりない', P.pos, 1.5, 'warn'); hint(); return;
   }
   if (k === 'bld') {
+    if (b.def.work && !b.site) {
+      const w = whyIdle(b); if (w) { fx.float(w, P.pos, 1.5, 'warn'); return; }
+      if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'craft')) return;
+    }
     if (b.def.play && !P.carry.length && goPlayAt(P, b)) return;
     if (b.def.drop && P.carry.length && goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'drop')) return;
     if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'walk')) return;

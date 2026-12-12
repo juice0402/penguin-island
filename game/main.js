@@ -7,6 +7,7 @@ import { createInput } from '../engine/input.js';
 import { mountTunePanel, sceneName, isDev } from '../engine/tunepanel.js';
 import { ctx } from './state.js';
 import { TUNE, TUNE_UI } from './data/tune.js';
+import { ITEMS } from './data/items.js';
 import { buildWorld, updWorld, landBounds } from './world.js';
 import { updPlayer, onTapWorld } from './player.js';
 import { updHelper } from './jobs.js';
@@ -37,7 +38,7 @@ ctx.input = createInput({
   onDrag: (dx, dy) => camApi.pan(dx, dy), onPinch: r => camApi.zoomBy(r),
 });
 // 確かめ用のボタン（?dev=1 の調整パネルの下）
-const more = () => { const s = ctx.G.kitchen.stock; for (const k of ['fish', 'ice', 'wood', 'stone']) s[k] = (s[k] || 0) + 10; ctx.G.unlock.add('wood'); ctx.G.unlock.add('stone'); updStock(); updHud(); };
+const more = () => { const s = ctx.G.kitchen.stock; for (const k in ITEMS) { s[k] = (s[k] || 0) + 10; ctx.G.unlock.add(k); } updStock(); updHud(); };
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'ペンギン島の調整', toast: s => ctx.fx.toast(s), onChange: layout,
   actions: [['にぎわい+5', () => addNigi(5)], ['なかま+1', addFriend], ['材料+10', more], ['あさ', () => setClock(6.2)], ['ゆうがた', () => setClock(17.5)], ['よる', () => setClock(21.1)], ['最初から', resetGame]],

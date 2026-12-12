@@ -95,7 +95,7 @@ export function hint(txt, warn) {
 let panelH = null;
 export const panelOf = () => panelH;
 const DOING = {
-  fish: 'つり中', ice: 'ほり中', cook: 'りょうり中', build: 'トントン', eat: 'もぐもぐ',
+  fish: 'つり中', ice: 'ほり中', cook: 'りょうり中', build: 'トントン', craft: 'しょくにん中', eat: 'もぐもぐ',
   sleep: 'すやすや', play: 'あそび中', wake: 'おはよう', enter: 'おうちへ',
   take: '材料を とりに', site: '材料を はこび中', net: '網へ', pile: 'ひろいに',
   dish: '料理を とりに', serve: '料理を はこび中', drop: 'はこび中', chute: 'すべり台へ',
@@ -114,7 +114,9 @@ export function drawPanel() {
   $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
   $('pHunger').style.width = Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)) + '%';
   $('pHunger').classList.toggle('low', h.hunger >= 1);
-  $('pRoles').innerHTML = [['auto', 'おまかせ'], ...ROLES.map(r => [r, ROLE[r].name])].map(([r, n]) =>
+  const rs = ROLES.filter(r => !ROLE[r].shop || h.role === r || ctx.G.blds.some(b => b.def.work && !b.site));   // しょくにん係は 工房が できてから
+  $('pRoles').style.setProperty('--n', rs.length + 1 > 5 ? 3 : rs.length + 1);
+  $('pRoles').innerHTML = [['auto', 'おまかせ'], ...rs.map(r => [r, ROLE[r].name])].map(([r, n]) =>
     `<button type="button" data-r="${r}" class="${(r === 'auto' ? h.auto : !h.auto && h.role === r) ? 'on' : ''}">${n}${r !== 'auto' && h.auto && h.role === r ? '<small>いま</small>' : ''}</button>`).join('');
 }
 // 上の数・くわしく・札は 0.5秒ごとに書きかえる

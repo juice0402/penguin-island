@@ -6,6 +6,7 @@ import { C } from './data/colors.js';
 import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
+import { blankStock } from './data/items.js';
 import { rock, hole, kitchenStatic, kitchenParts, table, bench } from './models/stalls.js';
 import { iceModel, oreModel } from './models/items.js';
 import { decorModel } from './models/decor.js';
@@ -62,7 +63,7 @@ export function buildWorld() {
     nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
   };
   // 調理台とテーブルは 建てる物（はじめは まだない・地図に K・T があれば そこにある）。G.kitchen.stock が ためた物
-  G.kitchen = { built: false, x: -99, y: -99, stock: { fish: 0, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };
+  G.kitchen = { built: false, x: -99, y: -99, stock: blankStock(), t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };
   G.table = { built: false, x: -99, y: -99, dishes: [] };
   const gr = G.gr = createGrid(G.W, G.H, walk), world = G.world;
   scene.add(world); rnd.reset(13);
@@ -87,7 +88,7 @@ export function buildWorld() {
       if (ch === 'F') { hole(add, X, Z); G.holes.push({ x, y }); G.pick.push(pickBox(world, 1, .4, 1, X, .2, Z, { kind: 'tile', x, y })); }
       if (ch === 'K') {
         kitchenStatic(add, X, Z); const kp = kitchenParts(X, Z); world.add(kp.g);
-        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp, built: true };
+        G.kitchen = { x, y, stock: { ...blankStock(), fish: 2 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp, built: true };
         G.pick.push(pickBox(world, 1, 1.3, 1, X, .65, Z, { kind: 'tile', x, y }));
       }
       if (ch === 'W') { bench(add, X, Z); G.bench = { x, y }; G.pick.push(pickBox(world, 1, .9, 1, X, .45, Z, { kind: 'tile', x, y })); }

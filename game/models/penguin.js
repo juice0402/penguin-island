@@ -45,6 +45,7 @@ export function setRoleLook(P, r) {
   if (r === 'fish') { bx(P.hat, .42, .08, .38, 0, .33, 0, C.blue); bx(P.hat, .3, .03, .14, 0, .3, .23, C.blue); }
   else if (r === 'ice') { bx(P.hat, .44, .13, .4, 0, .35, 0, C.yellow); bx(P.hat, .08, .07, .03, 0, .33, .21, 0xfff7c2); }
   else if (r === 'cook') { bx(P.hat, .4, .08, .36, 0, .33, 0, 0xffffff); bx(P.hat, .34, .2, .3, 0, .47, 0, 0xffffff); }
+  else if (r === 'craft') { bx(P.hat, .44, .08, .4, 0, .31, 0, C.orange); bx(P.hat, .1, .08, .06, -.1, .29, -.22, C.orange); bx(P.hat, .44, .02, .41, 0, .35, 0, 0xffd36b); }
   else if (r === 'carry') { bx(P.hat, .42, .07, .38, 0, .32, 0, 0x3fae6a); bx(P.hat, .12, .1, .06, 0, .29, -.21, 0x3fae6a); }
   for (const k in P.tools) P.tools[k].visible = false;   // 持つ道具は 毎こま animEnt が決める（作った道具だけ）
   P.stack.position.y = r === 'cook' ? 1.1 : r ? .96 : .9;
