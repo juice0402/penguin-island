@@ -41,6 +41,18 @@ export const BUILDINGS = {
   wheel: { name: '舵の かざり', w: 1, h: 1, cost: { wood: 1 }, lv: 1, need: 'r_wheel', secret: true, instant: true, cat: 'deco', desc: 'くるくる まわる' },
   starstone: { name: '星の石', w: 1, h: 1, cost: { stone: 1 }, lv: 1, need: 'r_star', secret: true, instant: true, light: true, cat: 'deco', desc: '夜に キラッ' },
   trophy: { name: 'トロフィー', w: 1, h: 1, cost: { stone: 1 }, lv: 1, need: 'r_trophy', secret: true, instant: true, cat: 'deco', desc: '釣り大会の しるし' },
+  // かざり（模型は models/kazari.js）。play 'sit'：ベンチに すわって ひとやすみ（sit.js・TUNE.sitSec）。色つきの ランタンは type を 'lantern' で はじめる（数えるとき）
+  fence: { name: '木の さく', w: 1, h: 1, cost: { wood: 1 }, lv: 4, instant: true, repeat: true, cat: 'deco', desc: 'ならべて かこう' },
+  lantern_r: { name: 'あかい ランタン', w: 1, h: 1, cost: { plank: 1 }, lv: 3, stage: 5, instant: true, light: true, cat: 'deco', desc: '夜を あかく てらす' },
+  lantern_b: { name: 'あおい ランタン', w: 1, h: 1, cost: { plank: 1 }, lv: 3, stage: 5, instant: true, light: true, cat: 'deco', desc: '夜を あおく てらす' },
+  lantern_g: { name: 'みどりの ランタン', w: 1, h: 1, cost: { plank: 1 }, lv: 3, stage: 5, instant: true, light: true, cat: 'deco', desc: '夜を みどりに' },
+  flag: { name: 'はた', w: 1, h: 1, cost: { plank: 1, wood: 1 }, lv: 5, stage: 2, instant: true, cat: 'deco', desc: 'かぜに はためく' },
+  paving: { name: '石だたみ', w: 1, h: 1, cost: { brick: 1 }, lv: 5, stage: 2, instant: true, repeat: true, road: true, cat: 'deco', desc: '早く 歩ける 道' },
+  bench: { name: 'ベンチ', w: 2, h: 1, cost: { plank: 2 }, lv: 5, stage: 3, play: 'sit', cat: 'deco', desc: 'すわって ひとやすみ' },
+  flowerbed: { name: '花だん', w: 1, h: 1, cost: { veg: 1, stone: 1 }, lv: 5, stage: 5, after: 'greenhouse', instant: true, repeat: true, cat: 'deco', desc: 'いろんな 花が さく' },
+  snowman_hat: { name: 'ぼうしの ゆきだるま', w: 1, h: 1, cost: { ice: 3 }, lv: 6, stage: 6, instant: true, play: 'dance', cat: 'deco', desc: 'おしゃれに おどる' },
+  snowman_big: { name: '大きな ゆきだるま', w: 1, h: 1, cost: { ice: 5 }, lv: 6, stage: 6, instant: true, play: 'dance', cat: 'deco', desc: 'みんなで おどる' },
+  icestatue: { name: 'こおりの ぞう', w: 1, h: 1, cost: { ice: 4 }, lv: 6, stage: 6, instant: true, cat: 'deco', desc: 'キラキラ ペンギン' },
   // 大工事（3×3・何日もかけて運ぶ）
   campfire: { name: 'たき火の広場', w: 3, h: 3, cost: { wood: 30, ice: 20, fish: 10 }, lv: 4, big: 1, max: 1, play: 'dance', fire: true, cat: 'big', desc: '島が 大きくなる' },
   lighthouse: { name: '見はりの灯台', w: 3, h: 3, cost: { stone: 30, brick: 12, wood: 20 }, lv: 5, big: 2, max: 1, light: true, beam: true, drift: true, cat: 'big', desc: '漂流が ふえる' },

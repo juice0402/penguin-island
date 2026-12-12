@@ -8,9 +8,9 @@ import { sfx } from './sound.js';
 
 const SIT = -.12, v = new T.Vector3();
 
-// あそびを やめる（温泉の中なら ふちへ もどす）。夜・ふぶき・タップで
+// あそびを やめる（温泉の中・ベンチの上なら もとの マスへ もどす）。夜・ふぶき・タップで
 export function endPlay(e) {
-  const p = e.play; if (p?.type === 'bath' && p.x0 != null) { e.pos.x = p.x0; e.pos.z = p.z0; }
+  const p = e.play; if ((p?.type === 'bath' || p?.type === 'sit') && p.x0 != null) { e.pos.x = p.x0; e.pos.z = p.z0; }
   e.play = null; e.pos.y = 0; e.sliding = e.climb = false;
 }
 

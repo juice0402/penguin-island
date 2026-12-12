@@ -124,7 +124,7 @@ function put(m, size, a) {
   if (a < .003 || hIM.count >= HMAX || !shown(m)) return;
   hp.set(m.position.x, m.position.y, m.position.z + .14); m.parent.localToWorld(hp);
   hm.compose(hp, hq, hs.set(size, size, 1)); const i = hIM.count++;
-  hIM.setMatrixAt(i, hm); hIM.setColorAt(i, hc.copy(glowCol).multiplyScalar(a));
+  hIM.setMatrixAt(i, hm); hIM.setColorAt(i, (m.userData.halo != null ? hc.setHex(m.userData.halo) : hc.copy(glowCol)).multiplyScalar(a));   // 色つきの ランタンは その色
 }
 function halos(n) {
   const G = ctx.G, L = (TUNE.dayGlow + (1 - TUNE.dayGlow) * n) * TUNE.halo;

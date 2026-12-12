@@ -32,7 +32,7 @@ export function lockText(def) {
   const G = ctx.G, type = Object.keys(BUILDINGS).find(k => BUILDINGS[k] === def);
   if (G.lv < def.lv) return 'Lv' + def.lv + 'で';
   if (def.big && (G.stage || 1) < def.big) return 'まだ 先';
-  if (def.stage && (G.stage || 1) < def.stage) return (STAGES[def.stage]?.name || '') + 'で';
+  if (def.stage && (G.stage || 1) < def.stage) return STAGES[def.stage] ? STAGES[def.stage].name + 'で' : 'まだ 先';
   if (def.need && !G.unlock.has(def.need)) return (TOOLS.find(t => 't_' + t.id === def.need)?.name || ITEMS[def.need]?.name || def.need) + 'が いる';
   if (def.after && !G.blds.some(b => b.type === def.after && !b.site)) return BUILDINGS[def.after].name + 'の あとで';
   if (def.max && G.blds.filter(b => b.type === type).length >= def.max) return 'もう あるよ';

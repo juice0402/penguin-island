@@ -147,7 +147,7 @@ export function updEvents(dt) {
     if (id === 'storm' && !resume) for (const h of G.helpers) if (!h.inside && !['sleep', 'enter', 'eat', 'wake'].includes(h.state)) { endPlay(h); h.state = 'idle'; h.t = ctx.rnd() * .5; }
     if (id === 'aurora' && !resume) for (const e of allEnts()) {
       if (e.inside || ['sleep', 'enter', 'eat', 'wake'].includes(e.state) || e.carry.length || (e === G.player && e.state !== 'idle')) continue;
-      e.play = { type: 'sky' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
+      endPlay(e); e.play = { type: 'sky' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
     }
   }
   G.slow = id === 'storm' ? TUNE.stormWalk : 1;
