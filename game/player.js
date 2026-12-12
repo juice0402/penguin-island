@@ -12,6 +12,7 @@ import { goPlayAt, updPlay, arriveLife } from './life.js';
 import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
 import { hint, openPanel, closePanel, panelOf } from './hud.js';
+import { hasTool, power, openCraft, closeCraft } from './craft.js';
 
 const rest = P => { P.state = 'idle'; P.target = null; P.play = null; P.pos.y = 0; };
 
@@ -33,7 +34,7 @@ export function updPlayer(dt) {
 }
 
 // 向かっている物・しごと中の物（なかまの札をひらいているときは、その子）を うすく光らせる
-const SHELL = { ice: .9, kitchen: .6, table: .5, site: .3, build: .3, net: .4 };
+const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4 };
 function updSelect(P) {
   const tg = P.target, gr = ctx.G.gr, h = panelOf();
   if (h && h.P.root.visible) { ctx.fx.select(h.pos.x, h.pos.z, 1); return; }
@@ -52,6 +53,7 @@ function arriveP(P) {
   const jb = P.job && P.job.b, again = e => { if (jb && jb.site && siteFor(e, jb)) return; rest(e); };
   if (arriveCarry(P, again)) { hint(); return; }
   if (tg.kind === 'drop') { deliver(P); rest(P); return; }
+  if (tg.kind === 'bench') { const told = G.toldCook; G.toldCook = true; faceTo(P, tg.x, tg.y); deliver(P); G.toldCook = told; rest(P); openCraft(); return; }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(P, tg.x, tg.y);
     if (c && P.carry.length) { putOnChute(c, P.carry); P.carry = []; ctx.fx.float('すーっ', P.pos, 1.2); restack(P); }
@@ -99,8 +101,8 @@ export function onTapWorld(cx, cy) {
   const G = ctx.G, gr = G.gr, P = G.player, fx = ctx.fx;
   const pk = ctx.camApi.pick(ctx.stage.renderer.domElement, G.pick, cx, cy);
   if (!pk) return;
-  if (pk.kind === 'helper') { openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
-  closePanel();
+  if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
+  closePanel(); closeCraft();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
   fx.mark(gr.wx(x), gr.wz(y)); hint();
@@ -110,6 +112,12 @@ export function onTapWorld(cx, cy) {
     if (p) { P.path = p; P.target = { kind: 'walk', x, y }; P.stand = [x, y]; P.state = 'walk'; }
     else fx.toast('行けないよ');
     return;
+  }
+  // 道具が まだないとき（つり穴はつりざお・氷はピッケル）
+  const iceB = k === 'ice' && G.ice.get(gr.key(x, y));
+  if ((k === 'fish' && !hasTool('rod')) || (iceB && !power(iceB.give))) {
+    const t = k === 'fish' ? 'つりざお' : 'ピッケル';
+    fx.float(t + 'が いるよ', P.pos, 1.5, 'warn'); hint('作業台で ' + t + 'を 作ろう'); return;
   }
   const b = bAt(x, y);
   if (k === 'site') {

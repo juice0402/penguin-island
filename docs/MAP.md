@@ -21,7 +21,7 @@
 - main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
 - boot.js：よみこみの見はり（ふつうの script・main.js より先）。ファイルが とれない・はじまる前のエラー・45秒たっても はじまらない → 「ひらきなおす」ボタン
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
-- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll・島のかざり（雪の木・氷の柱）mkDeco：通れない・上に建てると かたづく cutDeco（G.decoCut）
+- world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll・ほれる物 mkIce（氷・いしの岩・雪の木〔give 'wood'・G.field に入れて 夜明けに生えなおす〕）・作業台 W（actKind 'bench'・G.bench）・島のかざり（氷の柱）mkDeco：通れない・上に建てると かたづく cutDeco（G.decoCut）
 - penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
 - jobs.js：なかまの考え think（くらし → 運ぶ → 係の仕事 → あそぶ）・updHelper・道 stepPath/goNear/goAdj/goTo/rectAdj・ほる hitIce・釣る catchFish・入れる deliver/deliverTo・係えらび pickRole
 - carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
@@ -30,18 +30,20 @@
 - kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
 - logistics.js：運びこむ所 dropPoints/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
 - build.js：建物（置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
+- craft.js：作業台（リーダーが着くと荷物を置いて札 #craft がひらく）openCraft/closeCraft・道具があるか hasTool・1回でへる かたさ power（data/tools.js の POWER）・作る craft（ためた物から へる・G.unlock に 't_' + id）・ヒント用 nextTool/canCraft
 - buildui.js：建てるモード（カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap
 - player.js：リーダー updPlayer・タップの行き先 onTapWorld（なかま→札・テーブル→食べる・工事→材料を運んでトントン・あそび場→あそぶ）
 - drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
 - hud.js：上の表示（上の帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
 - sound.js：音のつなぎ。できごとの音 sfx(名前, 場所, 大きさ)（画面の外は小さく）・jingle・時こくで BGM updSound（毎こま）・ボタンのピッ・オンオフ（localStorage の penguin-island-sound・セーブとはべつ）
 - settings.js：せっていの札（上のカードの ⚙）。音のオンオフ（BGM と効果音いっしょ）・下に音のクレジット（行は JS で .srow を足す）。「最初から」：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
-- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
-- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。かたづけた かざりは g.decoCut。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
+- scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build・craft（?scene=・start と craft のほかは 道具ぜんぶ あり）
+- save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。かたづけた かざりは g.decoCut。氷の4つめは 1 いし・2 木。g.craftV がない前のセーブは つりざおと木のピッケル（いしがあれば石のピッケルも）あり・木はそのまま。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
 - style.css：画面の見た目「氷」（12/12）：形は氷のカット（clip-path で角を斜めに）・色は 半とうめいの白い氷・黒い字・左上に切り口の光（.glass・.sheet）。色は #app の変数（--txt・--pT/--pB・--pa など）。#app.wtxt は青い板・白い字（くらべる用）・#app.nite は夜の板。キラッは .glint（::after の細い光のすじ＋::before の星・transform だけ・--gx は板のはば）。お知らせ #toast は とがった帯の SVG（--band・border-image の9分割）。上の帯の絵は白い小さな札の上。だいじな知らせ（.warn）は氷にだいだいの線。backdrop-filter は使わない。建てるは下のまんなか（うしろの光と、両がわの線とひし形 #bDeco）。#mood は画面のあたたかい光。カメラの下の余白は #dockSpace の高さ（main.js の layout）
 
 ## game/data/（中身を足すのはここだけ）
 - tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI
+- tools.js：作業台の道具 TOOLS（つりざお→木のピッケル→石のピッケル→おの・need で順番）と かたさ POWER（木 4・氷 3・いし 5 を 1回でどれだけ へらすか。0 は ほれない）
 - maps.js：島の地図（文字の意味は上に書いてある）・startHelpers（0＝ひとりぐらしではじまる）・島のかざり deco（tree 雪の木・pillar 氷の柱）
 - items.js：アイテム（さかな・こおり・いし・りゅうぼく）・係（つり・りょうり・ほり・はこび）・名前
 - recipes.js：料理（さしみ・やき魚）
@@ -56,9 +58,9 @@
 - penguin.js：ペンギン（頭・目・くちばしが動く）・帽子と道具（つるはし・つりざお・おたま・かなづち）
 - items.js：持つ物・料理・氷のブロック・いしの岩・ひび
 - cargo.js：漂流の荷物
-- stalls.js：岩・つり穴・調理台（屋根なし・ふたのない なべ・具 mixChunks）・テーブル
+- stalls.js：岩・つり穴・作業台 bench・調理台（屋根なし・ふたのない なべ・具 mixChunks）・テーブル
 - buildings.js：建てる物（イグルー 2×2 の入口つき・倉庫・しかけ網・すべり台・ゆきだるま・ランタン・かまど・道）・工事のわく siteModel・置く前の見本 ghostModel
-- decor.js：島のかざり decorModel（雪の木・氷の柱）
+- decor.js：島のかざり decorModel（雪の木〔ほれる物にも使う〕・氷の柱）
 
 ## 確かめ
 - tools/shot.py：場面をスマホの大きさで撮って1枚に（tools/out/shots.png・エラーも出す）。例 `python3 tools/shot.py village night build`。iPad は `--size 820x1180`（たて）・`--size 1180x820`（よこ）

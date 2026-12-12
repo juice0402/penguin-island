@@ -3,6 +3,7 @@ import { ctx } from './state.js';
 import { NAMES } from './data/items.js';
 import { peng, setRoleLook } from './models/penguin.js';
 import { item } from './models/items.js';
+import { hasTool } from './craft.js';
 
 export const allEnts = () => [ctx.G.player, ...ctx.G.helpers];
 export const tileOf = e => ctx.G.gr.tileAt(e.pos.x, e.pos.z);
@@ -67,7 +68,10 @@ export function animEnt(e, dt) {
   } else { P.piv.rotation.z *= .8; P.fl.position.y *= .7; P.fr.position.y *= .7; }
   if (holding && (st === 'walk' || st === 'idle')) { az = 2.55; al = -2.55; hx = -.08; }     // 頭の荷物を つばさで ささえる
 
-  if (wk === 'ice') { ax = -1.5 - Math.sin(tt * 10) * .8; lx = .12 + Math.sin(tt * 10) * .08; }
+  // 木は おのが ないうちは くちばしで つつく
+  const tb = wk === 'ice' && e.target ? G.ice.get(G.gr.key(e.target.x, e.target.y)) : null, wood = !!tb && tb.give === 'wood', peck = wood && !hasTool('axe');
+  if (peck) { const s = Math.max(0, Math.sin(tt * 12)); lx = .3 + s * .3; hx = .25 + s * .35; az = .5; al = -.5; }
+  else if (wk === 'ice') { ax = -1.5 - Math.sin(tt * 10) * .8; lx = .12 + Math.sin(tt * 10) * .08; }
   else if (wk === 'fish') { ax = -1.1 + Math.sin(tt * 3) * .12; hx = .18; hy = Math.sin(tt * .8) * .15; }
   else if (wk === 'cook' || wk === 'kitchen') {
     const ph = K.cooking ? K.phase : null; hx = .22;
@@ -99,7 +103,8 @@ export function animEnt(e, dt) {
   lerp(P.piv.scale, 'y', sy, k);
   P.piv.position.y = e.pop > 0 ? Math.sin((1 - e.pop / .7) * Math.PI) * .6 : P.piv.position.y + ((e.slide ? .2 : py) - P.piv.position.y) * Math.min(1, dt * 18);
   // 持つ道具
-  const tool = wk === 'build' ? 'build' : wk === 'ice' || wk === 'fish' ? wk : wk === 'cook' || wk === 'kitchen' ? 'cook'
-    : !isP && !holding && (st === 'walk' || st === 'idle') ? e.role : null;
+  const pickT = hasTool('spick') ? 'spick' : hasTool('pick') ? 'ice' : null, role = e.role === 'ice' ? pickT : e.role === 'fish' && !hasTool('rod') ? null : e.role;
+  const tool = wk === 'build' ? 'build' : wk === 'ice' ? (peck ? null : wood ? 'axe' : pickT) : wk === 'fish' ? 'fish' : wk === 'cook' || wk === 'kitchen' ? 'cook'
+    : !isP && !holding && (st === 'walk' || st === 'idle') ? role : null;
   for (const n in P.tools) P.tools[n].visible = n === tool;
 }

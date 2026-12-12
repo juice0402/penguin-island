@@ -6,7 +6,7 @@ import { C } from './data/colors.js';
 import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
-import { rock, hole, kitchenStatic, kitchenParts, table } from './models/stalls.js';
+import { rock, hole, kitchenStatic, kitchenParts, table, bench } from './models/stalls.js';
 import { iceModel, oreModel } from './models/items.js';
 import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
@@ -27,7 +27,7 @@ export function walk(x, y) {
   return G.gr.inside(x, y) && G.grid[y][x] === '.' && !G.ice.has(k) && !G.built.has(k) && !G.deco.has(k);
 }
 
-// 島のかざり（雪の木・氷の柱）：通れない。上に建てると かたづく（かたづけた所は G.decoCut でセーブ）
+// 島のかざり（氷の柱）：通れない。上に建てると かたづく（かたづけた所は G.decoCut でセーブ）。雪の木は ほれる物（mkIce の 'wood'）
 function mkDeco(type, x, y) {
   const G = ctx.G; if (G.grid[y][x] !== '.') return;
   const g = decorModel(type, ctx.rnd); g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); G.world.add(g); G.deco.set(G.gr.key(x, y), g);
@@ -37,14 +37,14 @@ export function cutDeco(x, y, quiet) {
   G.world.remove(g); G.deco.delete(k); G.decoCut.add(k); if (!quiet) ctx.fx.chips(g.position, 0xe9f6ff, 6, .8);
 }
 
-// そのマスで何ができるか（ice・fish・kitchen・table・site・net・chute・bld・walk・null）
+// そのマスで何ができるか（ice〔木・いしも〕・fish・kitchen・table・bench・site・net・chute・bld・walk・null）
 export function actKind(x, y) {
   const G = ctx.G; if (!G.gr.inside(x, y)) return null;
   if (G.ice.has(G.gr.key(x, y))) return 'ice';
   const c = G.grid[y][x];
   const b = G.bmap.get(G.gr.key(x, y));
   if (b && !b.def.road) return b.site ? 'site' : b.def.on === 'F' ? 'net' : b.def.chute ? 'chute' : 'bld';
-  if (c === 'F') return 'fish'; if (c === 'K') return 'kitchen'; if (c === 'T') return 'table';
+  if (c === 'F') return 'fish'; if (c === 'K') return 'kitchen'; if (c === 'T') return 'table'; if (c === 'W') return 'bench';
   return walk(x, y) ? 'walk' : null;
 }
 
@@ -86,15 +86,19 @@ export function buildWorld() {
         G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp };
         G.pick.push(pickBox(world, 1, 1.3, 1, X, .65, Z, { kind: 'tile', x, y }));
       }
+      if (ch === 'W') { bench(add, X, Z); G.bench = { x, y }; G.pick.push(pickBox(world, 1, .9, 1, X, .45, Z, { kind: 'tile', x, y })); }
       if (ch === 'T') { table(add, X, Z); G.table = { x, y, dishes: [] }; G.pick.push(pickBox(world, 1, .7, 1, X, .35, Z, { kind: 'tile', x, y })); }
     }
   }
   batch(S, world);
   G.deco = new Map(); G.decoCut = new Set();
-  for (const [type, x, y] of MAP.deco || []) mkDeco(type, x + MAP.pad, y + MAP.pad);
+  for (const [type, x0, y0] of MAP.deco || []) {
+    const x = x0 + MAP.pad, y = y0 + MAP.pad; if (G.grid[y][x] !== '.') continue;
+    if (type === 'tree') G.field.push([x, y, false, 'wood']); else mkDeco(type, x, y);
+  }
   floes(R);
   ctx.stage.shadowBox(Math.max(G.W, G.H) / 2 + 2);
-  for (const [x, y, p] of G.field) mkIce(x, y, p, false);
+  for (const [x, y, p, kind] of G.field) mkIce(x, y, p, false, kind);
   G.player = mkEnt('player', start[0], start[1]); G.player.P.root.scale.setScalar(1.22);
   for (let i = 0; i < (MAP.startHelpers || 0); i++) mkHelper(start[0] + 1, start[1], 'fish');
   updStock(); serve('dish', 1);
@@ -120,11 +124,11 @@ function floes(R) {
   }
 }
 
-// ほれる氷（p：中に仲間・grow：にょきっと生える・ore：いしの岩）
+// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木）
 export function mkIce(x, y, p, grow, ore) {
-  const G = ctx.G, g = ore ? oreModel() : iceModel(p);
+  const G = ctx.G, give = ore === 'wood' ? 'wood' : ore ? 'stone' : 'ice', g = give === 'wood' ? decorModel('tree', ctx.rnd) : give === 'stone' ? oreModel() : iceModel(p);
   g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); g.userData.pick = { kind: 'tile', x, y };
-  const b = { x, y, p, hp: ore ? 5 : 3, g, shake: 0, grow: grow ? 0 : 1, give: ore ? 'stone' : 'ice' };
+  const b = { x, y, p: give === 'ice' && p, hp: { ice: 3, stone: 5, wood: 4 }[give], g, shake: 0, grow: grow ? 0 : 1, give };
   if (grow) g.scale.setScalar(.01);
   G.ice.set(G.gr.key(x, y), b); G.world.add(g); G.pick.push(g); return b;
 }
@@ -166,10 +170,10 @@ export function regrowAll() {
 function regrowOne() {
   const G = ctx.G, gr = G.gr, occ = occupied();
   while (G.regrowQ.length) {
-    const [x, y] = G.regrowQ.shift(), k = gr.key(x, y);
+    const [x, y, , kind] = G.regrowQ.shift(), k = gr.key(x, y);
     if (!walk(x, y) || occ.has(k) || G.bmap.has(k) || G.cargo.has(k)) continue;
     let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
-    mkIce(x, y, G.helpers.length + frozen < MAP.cap && ctx.rnd() < TUNE.frozenChance, true); return;
+    mkIce(x, y, !kind && G.helpers.length + frozen < MAP.cap && ctx.rnd() < TUNE.frozenChance, true, kind); return;
   }
 }
 

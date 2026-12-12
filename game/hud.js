@@ -6,6 +6,7 @@ import { MAP } from './data/maps.js';
 import { BUILDINGS } from './data/buildings.js';
 import { setRole } from './penguins.js';
 import { stockCapOf } from './kitchen.js';
+import { nextTool } from './craft.js';
 
 const $ = id => document.getElementById(id);
 const DISH = '<svg viewBox="0 0 18 18"><rect x="2" y="12" width="14" height="3" rx="1" fill="#c9d6e2"/><rect x="5" y="7" width="8" height="5" rx="1" fill="#ff8a6a"/><rect x="10" y="5" width="2" height="2" fill="#63c04a"/></svg>';
@@ -67,6 +68,12 @@ export function clockHud() {
   $('clock').classList.toggle('night', ph === 'よる');
 }
 
+// はじめの道具の ヒント：木を つつく → 作業台へ → 作る
+function toolTip(G) {
+  const t = nextTool(), wood = (G.kitchen.stock.wood || 0) + G.player.carry.filter(k => k === 'wood').length;
+  return wood >= t.cost.wood ? '作業台で ' + t.name + 'を 作ろう' : '木を つついてみよう';
+}
+
 // 下のヒント：ひとりぐらしの間と、なかまが来てから しばらく（札を ひらくか 40秒で 出さない）・いっぱいの知らせ
 let tipTimer = 0;
 export function hint(txt, warn) {
@@ -74,6 +81,7 @@ export function hint(txt, warn) {
   const alone = G && !G.helpers.length;
   const t = txt || (
     alone && G.table.dishes.length && G.nigi < 3 ? '料理を タップして 食べよう'
+    : alone && nextTool() && ['rod', 'pick'].includes(nextTool().id) ? toolTip(G)
     : alone ? '氷や つり穴を タップしよう'
     : ctx.tipDone ? '' : 'なかまを タップしてみよう');
   el.textContent = t; el.hidden = !t; el.classList.toggle('warn', !!warn);

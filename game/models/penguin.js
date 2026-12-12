@@ -27,7 +27,9 @@ export function peng(kind) {
   P.stack = new T.Group(); P.stack.position.y = .9; piv.add(P.stack);
   // 道具（右のつばさに持つ）
   const tl = P.tools = {};
-  tl.ice = new T.Group(); bx(tl.ice, .04, .04, .34, 0, 0, .14, C.wood2); bx(tl.ice, .05, .22, .06, 0, 0, .3, 0x9aa5b1);
+  tl.ice = new T.Group(); bx(tl.ice, .04, .04, .34, 0, 0, .14, C.wood2); bx(tl.ice, .05, .22, .06, 0, 0, .3, C.woodL);      // 木のピッケル
+  tl.spick = new T.Group(); bx(tl.spick, .04, .04, .34, 0, 0, .14, C.wood2); bx(tl.spick, .06, .24, .07, 0, 0, .3, 0x9aa5b1); // 石のピッケル
+  tl.axe = new T.Group(); bx(tl.axe, .04, .04, .36, 0, 0, .14, C.wood2); bx(tl.axe, .05, .16, .11, 0, .05, .29, 0x9aa5b1);     // おの
   tl.fish = new T.Group(); bx(tl.fish, .03, .03, .7, 0, 0, .32, C.wood); bx(tl.fish, .05, .05, .05, 0, 0, .68, C.red); tl.fish.rotation.x = -.5;
   tl.cook = new T.Group(); bx(tl.cook, .03, .03, .28, 0, 0, .12, 0xb8c2cc); bx(tl.cook, .11, .06, .11, 0, -.02, .28, 0xb8c2cc);
   tl.build = new T.Group(); bx(tl.build, .04, .04, .3, 0, 0, .12, C.wood); bx(tl.build, .07, .12, .1, 0, 0, .28, 0x6f7a86);
@@ -44,6 +46,6 @@ export function setRoleLook(P, r) {
   else if (r === 'ice') { bx(P.hat, .44, .13, .4, 0, .35, 0, C.yellow); bx(P.hat, .08, .07, .03, 0, .33, .21, 0xfff7c2); }
   else if (r === 'cook') { bx(P.hat, .4, .08, .36, 0, .33, 0, 0xffffff); bx(P.hat, .34, .2, .3, 0, .47, 0, 0xffffff); }
   else if (r === 'carry') { bx(P.hat, .42, .07, .38, 0, .32, 0, 0x3fae6a); bx(P.hat, .12, .1, .06, 0, .29, -.21, 0x3fae6a); }
-  for (const k in P.tools) P.tools[k].visible = (k === r);
+  for (const k in P.tools) P.tools[k].visible = false;   // 持つ道具は 毎こま animEnt が決める（作った道具だけ）
   P.stack.position.y = r === 'cook' ? 1.1 : r ? .96 : .9;
 }
