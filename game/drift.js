@@ -13,6 +13,7 @@ import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
 import { sfx } from './sound.js';
 import { spawnLand, dockLand } from './lands.js';
+import { openChest } from './visits.js';
 
 // opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
@@ -77,7 +78,7 @@ export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
   // Lv のごほうびの流氷・段階の土地（お祝いの あと）を先に。なければ、時間で材料の流氷
   if (!G.drifts.length && G.driftQ.length && !G.fest && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (q.land ? spawnLand(q.land) : spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
-  else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
+  else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery * (G.blds.some(b => b.def.drift && !b.site) ? TUNE.lightDrift : 1); spawnDrift(); }   // 灯台が あると 早く
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);
     d.g.position.set(d.ox * (1 - e), Math.sin(ctx.t * 1.6) * .04 * (1 - k), d.oz * (1 - e));
@@ -96,6 +97,7 @@ export function pickupAt(P) {
   G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
   const got = {}; for (const a of give) if (P.carry.length < TUNE.pcap) { P.carry.push(a); got[a] = (got[a] || 0) + 1; }
   if (give.length) { restack(P); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
+  if (def.treasure) openChest(P);   // 宝箱
   if (def.unlock && !G.unlock.has(def.unlock)) {
     G.unlock.add(def.unlock);
     if (def.big) ctx.fx.float(def.big, P.pos, 1.3, 'big');

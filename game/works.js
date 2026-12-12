@@ -7,10 +7,12 @@ import { addStock, stockFull, updStock } from './kitchen.js';
 import { center } from './build.js';
 import { updHud } from './hud.js';
 import { sfx } from './sound.js';
+import { TUNE } from './data/tune.js';
 
-// できている工房
+// できている工房（handShops：働く子が いる工房＝auto でない物）
 export const shops = () => ctx.G.blds.filter(b => b.def.work && !b.site);
 export const workOf = b => WORKS[b.def.work];
+export const handShops = () => shops().filter(b => !workOf(b).auto);
 // 動かせないわけ（動かせるときは ''）：材料が たりない・できる物が いっぱい
 export function whyIdle(b) {
   const w = workOf(b), s = ctx.G.kitchen.stock;
@@ -28,13 +30,30 @@ export function workTick(e, b, dt) {
   e.tick = (e.tick || 0) - dt;
   if (e.tick <= 0) { e.tick = .45; ctx.fx.chips({ x: c.X, z: c.Z }, w.chip, 3, .7); sfx(w.sfx, b.g.position, me ? .7 : .4); }
   if (b.wt < w.time) return false;
-  b.wt = 0; const s = G.kitchen.stock, got = [];
+  b.wt = 0; produce(b, w); e.joy = .35;
+  return !canWork(b);
+}
+// 1回ぶん できた：材料を へらして できた物を ためた物へ
+function produce(b, w) {
+  const G = ctx.G, c = center(b), s = G.kitchen.stock, got = [];
   for (const [k, n] of Object.entries(w.in)) s[k] -= n;
   for (const [k, n] of Object.entries(w.out)) {
     addStock(k, n); got.push((ITEMS[k]?.name || k) + '+' + n);
     if (!G.unlock.has(k)) { G.unlock.add(k); ctx.fx.toast((ITEMS[k]?.name || k) + ' ゲット！'); }   // はじめての物は 上の帯にも出る
   }
-  ctx.fx.float(got.join(' '), { x: c.X, z: c.Z }, 1.4); ctx.fx.chips({ x: c.X, z: c.Z }, 0xffffff, 8, 1.1); e.joy = .35;
+  ctx.fx.float(got.join(' '), { x: c.X, z: c.Z }, 1.4); ctx.fx.chips({ x: c.X, z: c.Z }, w.chip, 8, 1.1);
   updStock(); updHud();
-  return !canWork(b);
 }
+
+// だれも 働かなくても できる工房（塩田：ひるだけ）。毎こま
+const sunny = () => ctx.G.clock >= TUNE.sunFrom && ctx.G.clock < TUNE.sunTo;
+export function updWorks(dt) {
+  for (const b of shops()) {
+    const w = workOf(b); if (!w.auto) continue;
+    const run = (!w.sun || sunny()) && canWork(b);
+    if (run) { b.wt = (b.wt || 0) + dt; if (b.wt >= w.time) { b.wt = 0; produce(b, w); sfx(w.sfx, b.g.position, .5); } }
+    const sv = b.m.userData.salt; if (sv) sv.scale.y = .05 + .95 * Math.min(1, (b.wt || 0) / w.time);
+  }
+}
+// リーダーが タップしたときの ひとこと
+export const autoInfo = b => whyIdle(b) || (workOf(b).sun && !sunny() ? 'ひるに できるよ' : Math.floor((b.wt || 0) / workOf(b).time * 100) + '%');

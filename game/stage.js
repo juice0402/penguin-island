@@ -6,7 +6,7 @@ import { TUNE } from './data/tune.js';
 import { STAGES, LANDS } from './data/stages.js';
 import { center } from './build.js';
 import { allEnts } from './penguins.js';
-import { goPlayAt } from './life.js';
+import { goPlayAt, nightK } from './life.js';
 import { jingle, sfx } from './sound.js';
 import { updHud } from './hud.js';
 
@@ -47,6 +47,8 @@ export function updStage(dt) {
   for (const b of G.blds) if (b.def.fire && !b.site) for (const m of b.m.userData.glows || []) if (m.userData.flame) {
     const s = 1 + Math.sin(ctx.t * 9 + m.position.y * 7) * .12 + Math.sin(ctx.t * 23) * .05; m.scale.y = (m.userData.h ||= m.scale.y) * s;
   }
+  // 灯台の 光の帯（夜に まわる）
+  for (const b of G.blds) { const bm = !b.site && b.m.userData.beam; if (bm) { bm.g.rotation.y += dt * .8; bm.m.opacity = .3 * nightK(); bm.g.visible = bm.m.opacity > .01; } }
   if (!f) return;
   const t0 = f.t; f.t += dt; const c = center(f.b), at = s => t0 < s && f.t >= s;
   // みんな 集まって おどる（ねている子・中にいる子は そのまま）

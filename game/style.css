@@ -32,6 +32,12 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 @keyframes wxC{from{transform:translate3d(-5%,0,0) scaleY(1)}to{transform:translate3d(5%,2%,0) scaleY(1.12)}}
 @keyframes wxD{from{transform:translate3d(-24px,0,0) skewX(-6deg)}to{transform:translate3d(24px,0,0) skewX(6deg)}}
 @media (prefers-reduced-motion:reduce){#wx::before,#wx::after{animation:none}}
+/* 流れ星（できごと star・visits.js が transform で 動かす。タップで おねがい） */
+#star{position:absolute;left:-36px;top:-36px;z-index:1;width:72px;height:72px;padding:0;border:0;background:none;pointer-events:auto;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+#star::before{content:'';position:absolute;right:32px;top:34px;width:160px;height:3px;background:linear-gradient(90deg,rgba(255,250,220,0),rgba(255,250,220,.95))}
+#star::after{content:'';position:absolute;left:26px;top:26px;width:20px;height:20px;background:radial-gradient(circle,#fff 0 3px,rgba(255,240,170,.9) 5px,rgba(255,220,120,0) 10px)}
+#star.got::after{animation:starGot .7s ease-out forwards}
+@keyframes starGot{to{transform:scale(3.4);opacity:0}}
 /* 板（.glass・.sheet）：すきとおった空色の板に白く光るふち。角は左上と右下を切る */
 /* 色（ふつう＝氷：半とうめいの白い氷・黒い字。#app.wtxt＝青い板・白い字）。--pT・--pB は板の上と下の色・--pa は とうめい度（mood.js が TUNE.uiAlpha から・下の札は .9） */
 #app{--txt:#0d2c47;--sub:#3b5b75;--ts:0 0 2px rgba(255,255,255,.95),0 0 6px rgba(255,255,255,.75);--lnS:rgba(16,50,79,.16);--acc2:#2a86d6;--trk:rgba(16,50,79,.13);--chip:rgba(16,50,79,.07);--danger:#c2392b;--full:#d9680f;

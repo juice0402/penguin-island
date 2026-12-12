@@ -10,8 +10,8 @@ import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname
 import { nearestDrop, putOnChute } from './logistics.js';
 import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
-import { sites, bAt } from './build.js';
-import { shops, canWork, workTick } from './works.js';
+import { sites, bAt, pierFront } from './build.js';
+import { handShops, canWork, workTick } from './works.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
 import { power, hasTool } from './craft.js';
@@ -84,19 +84,20 @@ export function pickRole(self) {
     ice: (hasTool('pick') && !stockFull('ice') ? Math.max(0, 4 - (s.ice || 0)) + siteIce : 0) + (stockFull('wood') ? 0 : Math.max(0, 3 - (s.wood || 0))),
     cook: nextRecipe() || G.kitchen.cooking ? 4 : 0,
     carry: sites().length * 3 + [...G.nets.values()].filter(q => q.fish).length + (G.cItems.some(i => i.stuck) ? 2 : 0),
-    craft: shops().filter(canWork).length * 3,
+    craft: handShops().filter(canWork).length * 3,
   };
-  let best = ROLES[0], bs = -1e9; const anyShop = shops().length;
+  let best = ROLES[0], bs = -1e9; const anyShop = handShops().length;
   for (const r of ROLES) { if (ROLE[r].shop && !anyShop) continue; const sc = (need[r] || 0) - n[r] * (r === 'cook' ? 6 : 3); if (sc > bs) { bs = sc; best = r; } }
   return best;
 }
 
 // 氷・岩を1回たたく。こわれたら true
 export function hitIce(b, e) {
-  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', col = wood ? C.pine : b.give === 'stone' ? C.rock : C.ice;
+  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', sea = b.give === 'shell' || b.give === 'kelp';
+  const col = wood ? C.pine : b.give === 'stone' ? C.rock : b.give === 'shell' ? 0xf7b9a3 : b.give === 'kelp' ? 0x3f9a6b : C.ice;
   const pw = power(b.give); if (!pw) return false;
   b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood) fx.chips(b.g.position, 0xffffff, 3, .7);
-  const k = e === G.player ? 1 : .6; sfx(wood ? 'hammer' : b.give === 'stone' ? 'rock' : 'ice', b.g.position, k);
+  const k = e === G.player ? 1 : .6; sfx(wood ? 'hammer' : b.give === 'stone' ? 'rock' : sea ? 'fish' : 'ice', b.g.position, k);
   if (b.give === 'stone' && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
   if (b.hp > .01) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
   removeIce(b); sfx(wood ? 'remove' : 'break', b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
@@ -105,6 +106,7 @@ export function hitIce(b, e) {
   const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
   for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
+  if (sea && !G.unlock.has(b.give)) { G.unlock.add(b.give); fx.toast(iname(b.give) + ' ゲット！'); updHud(); }
   if (b.give === 'stone' && !G.unlock.has('stone')) { G.unlock.add('stone'); fx.toast('いし ゲット！'); document.getElementById('buildBtn').classList.add('new'); updHud(); }
   if (b.p) rescue(b);
   return true;
@@ -119,13 +121,17 @@ function rescue(b) {
   assignHomes(); updHud(); hint();
 }
 
-export function catchFish(e, tg) {
-  const G = ctx.G, gr = G.gr, fx = ctx.fx; e.carry.push('fish'); restack(e);
+// 釣れた（k：'fish' か 桟橋の 'bigfish'）
+export function catchFish(e, tg, k = 'fish') {
+  const G = ctx.G, gr = G.gr, fx = ctx.fx, big = k !== 'fish'; e.carry.push(k); restack(e);
   const hx = gr.wx(tg.x), hz = gr.wz(tg.y);
-  fx.chips({ x: hx, z: hz }, 0x9fd8ff, 6, 1.2); sfx('fish', { x: hx, z: hz }, e === G.player ? 1 : .6);
-  const f = item('fish'); f.position.set(hx, .1, hz); G.world.add(f); fx.part(f, (e.pos.x - hx) * 1.6, 4, (e.pos.z - hz) * 1.6, .55, 12, 9);
-  fx.float('さかな+1', e.pos, 1.3); e.joy = .35;
+  fx.chips({ x: hx, z: hz }, 0x9fd8ff, big ? 12 : 6, big ? 1.6 : 1.2); sfx('fish', { x: hx, z: hz }, e === G.player ? 1 : .6);
+  const f = item(k); f.position.set(hx, .1, hz); G.world.add(f); fx.part(f, (e.pos.x - hx) * 1.6, 4, (e.pos.z - hz) * 1.6, .55, 12, 9);
+  fx.float(iname(k) + '+1', e.pos, 1.3, big ? 'big' : undefined); e.joy = big ? .7 : .35;
+  if (big && !G.unlock.has(k)) { G.unlock.add(k); fx.toast(iname(k) + ' ゲット！'); updHud(); }
 }
+// 桟橋（できている・前が 海）。沖づりの竿が あって 大きな魚が いっぱいでない とき
+const piers = () => hasTool('orod') && !stockFull('bigfish') ? ctx.G.blds.filter(b => b.def.pier && !b.site) : [];
 
 // 頭の物を、ためる所に入れる（いっぱいの物は頭にのこる）。入った数
 export function deliver(e) {
@@ -158,6 +164,9 @@ const OUT = { fish: 'fish', ice: 'ice' };
 function roleWork(h) {
   const G = ctx.G, K = G.kitchen;
   if (h.role === 'fish') {
+    // 桟橋が あれば ときどき 沖づり（だれも 立っていない 桟橋）
+    const pl = piers().filter(b => !G.helpers.some(z => z !== h && z.stand && z.stand[0] === b.x && z.stand[1] === b.y));
+    if (pl.length && (stockFull('fish') || ctx.rnd() < .45)) { const b = pl[Math.floor(ctx.rnd() * pl.length)], [fx, fy] = pierFront(b); if (goTo(h, b.x, b.y, fx, fy, 'ofish')) return true; }
     if (!hasTool('rod') || stockFull('fish')) return false;
     let best = null, bn = 1e9;
     for (const o of G.holes) {
@@ -176,7 +185,7 @@ function roleWork(h) {
   if (h.role === 'craft') {
     // 動かせる工房のうち、働いている子の少ない所へ
     let best = null, bn = 1e9;
-    for (const b of shops().filter(canWork)) {
+    for (const b of handShops().filter(canWork)) {
       const n = G.helpers.filter(z => z !== h && z.target?.kind === 'craft' && z.target.x === b.x && z.target.y === b.y).length;
       if (n < bn) { bn = n; best = b; }
     }
@@ -227,8 +236,11 @@ export function updHelper(h, dt) {
   else if (h.state === 'work') {
     const tg = h.target, G = ctx.G, K = G.kitchen; if (!tg) { think(h); return; }
     if (tg.kind === 'build') { if (workBuild(h, dt)) think(h); return; }
-    if (h.role !== tg.kind) { think(h); return; }
-    if (tg.kind === 'fish') {
+    if (h.role !== (tg.kind === 'ofish' ? 'fish' : tg.kind)) { think(h); return; }
+    if (tg.kind === 'ofish') {
+      h.t += dt;
+      if (h.t >= TUNE.helperOFishTime) { h.t = 0; catchFish(h, tg, 'bigfish'); if (h.carry.length >= 2 || stockFull('bigfish')) think(h); }
+    } else if (tg.kind === 'fish') {
       h.t += dt;
       if (h.t >= TUNE.helperFishTime) { h.t = 0; catchFish(h, tg); if (h.carry.length >= ROLE.fish.full || stockFull('fish')) think(h); }
     } else if (tg.kind === 'ice') {

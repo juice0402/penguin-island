@@ -21,4 +21,9 @@ export const SFX = {
   boom: { vol: .35, gap: .15, far: .5, pitch: .15, tone: { f: 260, f2: 70, d: .32, type: 'triangle' } },   // 花火（ドン）
   pop: { vol: .2, gap: .1, far: .5, pitch: .2, tone: { f: 1500, f2: 2400, d: .08, type: 'sine' } },        // 花火の ひらく音（パッ）
   seal: { vol: .3, gap: .25, pitch: .1, tone: { f: 430, f2: 300, d: .16, type: 'square' } },              // アザラシ（オウッ）
+  salt: { vol: .12, gap: .3, pitch: .15, tone: { f: 2200, f2: 2900, d: .06, type: 'sine' } },             // しおが できた（チリッ）
+  star: { vol: .16, gap: .5, far: 1, tone: { f: 1800, f2: 3400, d: .45, type: 'sine' } },                  // 流れ星（ひゅーん）
+  wish: { vol: .25, gap: .5, far: 1, tone: { f: 880, f2: 1760, d: .3, type: 'triangle' } },                // おねがい した
+  bell: { vol: .2, gap: 1, far: .5, tone: { f: 990, f2: 980, d: .5, type: 'sine' } },                      // 行商の 舟（カラン）
+  chest: { vol: .3, gap: .3, tone: { f: 520, f2: 1560, d: .28, type: 'triangle' } },                       // 宝箱を あけた
 };
