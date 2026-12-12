@@ -35,4 +35,8 @@ export const SFX = {
   bath: { vol: .22, gap: .4, pitch: .1, tone: { f: 420, f2: 190, d: .22, type: 'sine' } },                   // 温泉に つかる（ちゃぽん）
   dust: { vol: .12, gap: .6, far: 1, pitch: .2, tone: { f: 2600, f2: 3900, d: .22, type: 'sine' } },        // ダイヤモンドダスト（きらん）
   whistle: { vol: .2, gap: 1, far: 1, tone: { f: 1900, f2: 1850, d: .4, type: 'square' } },                // 釣り大会の はじまり（ピーッ）
+  // 島を深くする F
+  kane: { vol: .22, gap: 2, far: .6, tone: { f: 523, f2: 520, d: 1.2, type: 'sine' } },                    // 時計塔の かね（カーン）
+  taiko: { vol: .3, gap: .3, far: .4, pitch: .08, tone: { f: 150, f2: 60, d: .18, type: 'sine' } },         // 雪まつりの たいこ（ドン）
+  whoosh: { vol: .12, gap: .8, far: .5, pitch: .15, tone: { f: 900, f2: 300, d: .5, type: 'triangle' } },    // 大すべり台（シューッ）
 };

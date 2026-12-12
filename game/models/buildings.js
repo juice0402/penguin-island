@@ -7,10 +7,11 @@ import { glowBox } from './glow.js';
 import { HARBOR } from './harbor.js';
 import { TOWN } from './town.js';
 import { ONSEN } from './onsen.js';
+import { MEISHO } from './meisho.js';
 
 export function buildingModel(type) {
   const g = new T.Group();
-  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type]; if (M) M(g);
+  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type] || MEISHO[type]; if (M) M(g);
   return g;
 }
 

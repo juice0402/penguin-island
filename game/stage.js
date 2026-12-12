@@ -9,20 +9,24 @@ import { allEnts } from './penguins.js';
 import { goPlayAt, nightK } from './life.js';
 import { jingle, sfx } from './sound.js';
 import { updHud } from './hud.js';
+import { newRndKey } from './rndland.js';
+import { treasurePlan } from './visits.js';
 
 export const stageName = () => STAGES[ctx.G.stage || 1]?.name || '';
 
-// 大工事が できた（build.js の finish から）
+// 大工事が できた（build.js の finish から）。F の 名所は 段階を 上げない
 export function stageUp(b) {
-  const G = ctx.G, next = STAGES[(G.stage || 1) + 1]; if (!next) return;
-  G.stage = (G.stage || 1) + 1; G.fest = { b, t: 0, gone: false, fw: 0, told: false };
+  const G = ctx.G, fest = () => { G.fest = { b, t: 0, gone: false, fw: 0, told: false }; };
+  if (b.def.meisho) { fest(); G.driftQ.push({ land: newRndKey(), toast: '小さな 土地が くる！' }, treasurePlan()); ctx.saveSoon?.(); updHud(); return; }   // F：名所は 段階を 上げずに 小さな土地と 宝の流氷
+  const next = STAGES[(G.stage || 1) + 1]; if (!next) return;
+  G.stage = (G.stage || 1) + 1; fest();
   if (next.land) G.driftQ.push({ land: next.land, toast: LANDS[next.land].toast });
   ctx.saveSoon?.(); updHud();
 }
 
 const COLS = [0xff6b6b, 0xffd84a, 0x7dd6ff, 0xb48cff, 0x7dffb0, 0xffffff];
 const rockets = [];
-function rocket(X, Z) {
+export function rocket(X, Z) {
   const r = ctx.rnd, c = COLS[Math.floor(r() * COLS.length)];
   const m = bx(ctx.G.world, .1, .16, .1, X + (r() - .5) * 1.2, .8, Z + (r() - .5) * 1.2, 0xfff3dc, { emissive: 0xfff3dc, emissiveIntensity: 1 });
   rockets.push({ m, vy: 6 + r() * 1.2, t: 0, c }); sfx('boom', m.position);
@@ -57,6 +61,6 @@ export function updStage(dt) {
     for (const e of allEnts()) if (!e.inside && !['sleep', 'enter', 'eat'].includes(e.state) && !(e === G.player && e.carry.length)) { e.joy = 1; goPlayAt(e, f.b); }
   }
   if (f.t < TUNE.festSec && (f.fw -= dt) <= 0) { f.fw = .45 + ctx.rnd() * .35; rocket(c.X, c.Z); }
-  if (at(2.6)) { ctx.fx.toast(stageName() + 'に なった！'); ctx.fx.float('島が 大きくなる！', { x: c.X, z: c.Z }, 2.2, 'big'); }
+  if (at(2.6)) { const m = f.b.def.meisho; ctx.fx.toast(m ? f.b.def.name + 'が できた！' : stageName() + 'に なった！'); ctx.fx.float(m ? '島の 名所！' : '島が 大きくなる！', { x: c.X, z: c.Z }, 2.2, 'big'); }
   if (f.t >= TUNE.festSec + 1) G.fest = null;
 }

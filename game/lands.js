@@ -1,4 +1,4 @@
-// ペンギン島：段階が上がると流れてくる 大きな土地（data/stages.js の LANDS）。決まった岸に くっつく
+// ペンギン島：段階が上がると流れてくる 大きな土地（data/stages.js の LANDS）と F の 小さな土地（rndland.js）。決まった岸に くっつく
 // くっついた土地は G.lands（{ k, x, y }＝左上のマス）に入れて セーブ。開いたら rebuildLands で 形から つくりなおす
 import { T, batch, pickBox } from '../engine/core.js';
 import { ctx } from './state.js';
@@ -7,9 +7,12 @@ import { MAP } from './data/maps.js';
 import { LANDS } from './data/stages.js';
 import { landTile, mkIce, landBounds, mapOrigin, nodeModel } from './world.js';
 import { rock, hole } from './models/stalls.js';
+import { rndLand } from './rndland.js';
 
 // ほれる物の 文字 → mkIce の種類（夜明けに生えなおす）
-const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: 'berry', h: 'yu' };
+const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: 'berry', h: 'yu', g: 'glacier' };
+// 土地の表（段階の 大きな土地 LANDS か、F の 小さな土地 'r:<種>'）
+export const landOf = k => LANDS[k] || rndLand(k);
 const fieldModel = ch => nodeModel(FIELD[ch], false);
 
 const isLand = (x, y) => { const G = ctx.G; return G.gr.inside(x, y) && G.grid[y][x] !== '~'; };
@@ -79,8 +82,10 @@ function settle(list, fresh) {
 
 // 流してくる（drift.js の updDrift が G.driftQ の { land } から）
 export function spawnLand(key) {
-  const G = ctx.G, gr = G.gr, L = LANDS[key]; if (!L) return true;   // 表にない土地は すてる
-  const at = spot(L); if (!at) return null;
+  const G = ctx.G, gr = G.gr, L0 = landOf(key); if (!L0) return true;   // 表にない土地は すてる
+  let L = L0, at = spot(L);
+  if (!at && L0.rnd) for (const side of 'ewns') { if (side === L0.side) continue; L = { ...L0, side }; at = spot(L); if (at) break; }   // 小さな土地は ほかの岸も
+  if (!at) return L0.rnd ? true : null;   // 小さな土地は 海が うまっていたら すてる
   const list = cells(L, at[0], at[1]), g = new T.Group(), S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
   drawCells(L, list, add); batch(S, g);
   const items = [];
@@ -96,7 +101,7 @@ export function spawnLand(key) {
 
 // くっついた（drift.js の dock から）
 export function dockLand(d) {
-  const G = ctx.G, gr = G.gr, L = LANDS[d.land], list = cells(L, d.x0, d.y0);
+  const G = ctx.G, gr = G.gr, L = landOf(d.land), list = cells(L, d.x0, d.y0);
   d.g.position.set(0, 0, 0); for (const m of d.items) d.g.remove(m);
   for (const [x, y] of list) G.reserved.delete(gr.key(x, y));
   settle(list, true); (G.lands ||= []).push({ k: d.land, x: d.x0, y: d.y0 });
@@ -107,14 +112,14 @@ export function dockLand(d) {
 // セーブから：くっついた土地の マス（ふつうの流氷の色で 描かないように）
 export function landKeys() {
   const G = ctx.G, s = new Set();
-  for (const l of G.lands || []) if (LANDS[l.k]) for (const [x, y] of cells(LANDS[l.k], l.x, l.y)) s.add(G.gr.key(x, y));
+  for (const l of G.lands || []) if (landOf(l.k)) for (const [x, y] of cells(landOf(l.k), l.x, l.y)) s.add(G.gr.key(x, y));
   return s;
 }
 // セーブから：くっついた土地を つくりなおす（岩と氷は セーブの ice から）
 export function rebuildLands() {
   const G = ctx.G;
   for (const l of G.lands || []) {
-    const L = LANDS[l.k]; if (!L) continue;
+    const L = landOf(l.k); if (!L) continue;
     const list = cells(L, l.x, l.y), S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]), g = new T.Group();
     drawCells(L, list, add); batch(S, g); G.world.add(g); settle(list, false);
   }

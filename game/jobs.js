@@ -96,14 +96,14 @@ export function pickRole(self) {
 
 // 氷・岩を1回たたく。こわれたら true
 // ほれる物ごとの かけらの色と 音（ないのは 氷）
-const NODE = { wood: [C.pine, 'hammer', 'remove'], stone: [C.rock, 'rock', 'break'], shell: [0xf7b9a3, 'fish', 'break'], kelp: [0x3f9a6b, 'fish', 'break'], berry: [0xd23a5c, 'berry', 'berry'], yu: [0x9fe3f7, 'yu', 'yu'] };
+const NODE = { wood: [C.pine, 'hammer', 'remove'], stone: [C.rock, 'rock', 'break'], shell: [0xf7b9a3, 'fish', 'break'], kelp: [0x3f9a6b, 'fish', 'break'], berry: [0xd23a5c, 'berry', 'berry'], yu: [0x9fe3f7, 'yu', 'yu'], glacier: [0x4f8fd0, 'ice', 'break'] };
 export function hitIce(b, e) {
   const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', soft = ['shell', 'kelp', 'berry', 'yu'].includes(b.give);
   const [col, hitS, endS] = NODE[b.give] || [C.ice, 'ice', 'break'];
   const pw = power(b.give) * (b.give === 'ice' && evNow() === 'dust' ? TUNE.dustIce : 1); if (!pw) return false;   // ダイヤモンドダストの朝は 氷が ほりやすい
   b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood || b.give === 'berry') fx.chips(b.g.position, 0xffffff, 3, .7);
   const k = e === G.player ? 1 : .6; sfx(hitS, b.g.position, k);
-  if (b.give === 'stone' && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
+  if ((b.give === 'stone' || b.give === 'glacier') && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
   if (b.hp > .01) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
   removeIce(b); sfx(endS, b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
   if (wood && !G.unlock.has('wood')) { G.unlock.add('wood'); updHud(); }
@@ -112,7 +112,7 @@ export function hitIce(b, e) {
   const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
   for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
-  if (soft && !G.unlock.has(b.give)) { G.unlock.add(b.give); fx.toast(iname(b.give) + ' ゲット！'); updHud(); }
+  if ((soft || b.give === 'glacier') && !G.unlock.has(b.give)) { G.unlock.add(b.give); fx.toast(iname(b.give) + ' ゲット！'); updHud(); }
   if (b.give === 'stone' && !G.unlock.has('stone')) { G.unlock.add('stone'); fx.toast('いし ゲット！'); document.getElementById('buildBtn').classList.add('new'); updHud(); }
   if (b.p) rescue(b);
   return true;
