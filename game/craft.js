@@ -46,8 +46,17 @@ export function closeCraft() {
   $('craft').hidden = true; $('buildBtn').hidden = wasBuildHidden; $('hint').classList.remove('off'); updHud(); hint();
 }
 
+// ひらいている間に 作れる／たりないが かわったら 札を 書きなおす（hud.js の 0.5秒ごと）
+let sig = '';
+const view = () => {
+  const s = ctx.G.kitchen.stock, has = c => Object.entries(c).map(([k, n]) => (s[k] || 0) >= n).join();
+  return mode === 'trade' ? tradeCards().map(c => c.ok + c.desc + has(c.give)).join('|') : TOOLS.map(t => [hasTool(t.id), need(t), canPay(t), has(t.cost)].join()).join('|');
+};
+export function craftTick() { if (craftOpen() && view() !== sig) draw(); }
 function draw() {
+  sig = view();
   if (mode === 'trade') return drawTrade();
+  if (pickId && !TOOLS.some(t => t.id === pickId && !hasTool(t.id) && need(t) && canPay(t))) pickId = null;   // 材料が たりなくなった
   const s = ctx.G.kitchen.stock;
   $('cCards').innerHTML = TOOLS.map(t => {
     const made = hasTool(t.id), locked = !need(t), ok = !made && !locked && canPay(t);
@@ -64,6 +73,7 @@ function draw() {
 // 行商の こうかん：カードは 上に もらう物・まんなかに わたす物
 function drawTrade() {
   const s = ctx.G.kitchen.stock, list = tradeCards();
+  if (pickId && !list.find(c => c.id === pickId)?.ok) pickId = null;
   $('cCards').innerHTML = list.map(c => {
     const cost = Object.entries(c.give).map(([k, n]) => `<span${!c.done && (s[k] || 0) < n ? ' class="lack"' : ''}>${ITEMS[k].icon}${n}</span>`).join('');
     return `<button type="button" class="bc${c.done ? ' done' : ''}${pickId === c.id ? ' on' : ''}" data-id="${c.id}"${c.ok ? '' : ' disabled'}>` +

@@ -15,6 +15,7 @@ import { growSaplings } from './plant.js';
 import { whalePos } from './whale.js';
 import { goBigSlide, updBigSlide } from './meisho.js';
 import { matsuriThink } from './matsuri.js';
+import { slideEnds } from './way.js';
 
 // ---------- 時こく ----------
 export const isNight = h => h >= 21 || h < 5.5;
@@ -105,7 +106,7 @@ function goSleep(h) {
 
 export function goEat(h) {
   const d = claimDish(h); if (!d) return false;
-  const T2 = ctx.G.table; if (goAdj(h, T2.x, T2.y, 'eat')) { h.eatD = d; return true; }
+  const T2 = ctx.G.table; if (goAdj(h, T2.x, T2.y, 'eat', true)) { h.eatD = d; return true; }
   d.claim = null; return false;
 }
 
@@ -135,6 +136,7 @@ export function goPlay(h) {
 // あそび場 b で あそぶ（リーダーも）
 export function goPlayAt(h, b) {
   const gr = ctx.G.gr;
+  if ((b.def.play === 'slide' || b.def.play === 'bigslide') && !gr.walk(...slideEnds(b.def, b.x, b.y, b.rot)[1])) return false;   // 下りる所が 海や 建物なら すべらない
   if (b.def.play === 'bigslide') return goBigSlide(h, b);   // F：氷の大すべり台（meisho.js）
   if (b.def.play === 'slide') {
     // はしごの前（回した向きの左はし）へ
@@ -144,7 +146,7 @@ export function goPlayAt(h, b) {
     return false;
   }
   const front = b.def.play === 'sit' && goNear(h, doorTiles(b.x, b.y, b.w, b.h, b.rot), b.x, b.y, 'play');   // ベンチは 前から
-  if (front || goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play')) { h.play = { type: b.def.play, b }; return true; }
+  if (front || goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play', !['bath', 'sit'].includes(b.def.play))) { h.play = { type: b.def.play, b }; return true; }
   return false;
 }
 
@@ -211,6 +213,7 @@ export function updLife(h, dt, think) {
 // あそびの中身（おどる・すべり台・雪だま・海をながめる）
 export function updPlay(h, dt, think) {
   const p = h.play || { type: 'look' }, G = ctx.G; h.t += dt;
+  if (p.b && p.type !== 'bath' && p.type !== 'sit' && !G.blds.includes(p.b)) { endPlay(h); h.playDone = ctx.t; think(h); return; }   // こわした あそび場（にぎわいは なし）
   if (p.type === 'whale') { const w = whalePos(); if (w) h.face = Math.atan2(w.x - h.pos.x, w.z - h.pos.z); }   // クジラの ほうを 見る
   if (p.type === 'warm') { if (storming()) h.t = 0; else { h.play = null; think(h); } return; }   // ふぶきの間は 集まって ぶるぶる
   if (p.type === 'bath' && p.b) updBath(h, p);   // 温泉に つかる（yuge.js）

@@ -59,8 +59,8 @@ export function startEv(id) {
 export function shelter(h) {
   if (!storming()) return false;
   const G = ctx.G, list = [G.blds.find(q => q.def.bath && !q.site), G.blds.find(q => q.def.fire && !q.site), h.home && !h.home.site ? h.home : null, G.blds.find(q => q.def.kitchen && !q.site)];
-  for (const b of list) if (b && goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play')) { h.play = { type: 'warm', b }; return true; }
-  const B = G.bench; if (goNear(h, rectAdj(B.x, B.y, 1, 1), B.x, B.y, 'play')) { h.play = { type: 'warm' }; return true; }
+  for (const b of list) if (b && goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play', true)) { h.play = { type: 'warm', b }; return true; }
+  const B = G.bench; if (goNear(h, rectAdj(B.x, B.y, 1, 1), B.x, B.y, 'play', true)) { h.play = { type: 'warm' }; return true; }
   h.play = { type: 'warm' }; h.state = 'play'; h.t = 0; h.path = []; return true;
 }
 // ふぶきの次の朝：つもった雪（通れる・ふむと ぽふっ・おひるまでに とける。セーブしない）

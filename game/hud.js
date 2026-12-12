@@ -8,7 +8,7 @@ import { MAP } from './data/maps.js';
 import { BUILDINGS } from './data/buildings.js';
 import { setRole } from './penguins.js';
 import { stockCapOf } from './kitchen.js';
-import { hasTool } from './craft.js';
+import { hasTool, craftTick } from './craft.js';
 import { ready, stillNeed } from './build.js';
 
 const $ = id => document.getElementById(id);
@@ -139,5 +139,5 @@ export function drawPanel() {
 // 上の数・くわしく・札は 0.5秒ごとに書きかえる
 let pt = 0, ht = 0;
 export function updPanel(dt) {
-  if ((ht -= dt) <= 0) { ht = .5; updHud(); if (moreT > 0 && (moreT -= .5) <= 0) toggleMore(false); }
+  if ((ht -= dt) <= 0) { ht = .5; updHud(); craftTick(); if (moreT > 0 && (moreT -= .5) <= 0) toggleMore(false); }
   if (!panelH) return; pt -= dt; if (pt <= 0) { pt = .5; $('pDo').textContent = doing(panelH); $('pHunger').style.width = Math.max(4, (1 - Math.min(1, panelH.hunger)) * 100) + '%'; } }

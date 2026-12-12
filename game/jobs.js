@@ -31,17 +31,18 @@ export function stepPath(e, dt, sp) {
 }
 
 // tiles のどれかへ行って (x,y) で仕事をする。ほかの子が立つ所は なるべくさける。調理台のうしろは料理係の場所
-export function goNear(e, tiles, x, y, kind) {
+export function goNear(e, tiles, x, y, kind, wide) {
   const G = ctx.G, gr = G.gr; tiles = tiles.filter(([a, b]) => gr.walk(a, b)); if (!tiles.length) return false;
   const taken = new Set(); for (const o of allEnts()) if (o !== e && o.stand) taken.add(gr.key(o.stand[0], o.stand[1]));
   let goals = new Set(tiles.filter(c => !taken.has(gr.key(c[0], c[1]))).map(c => gr.key(c[0], c[1])));
+  if (!goals.size && wide) for (const [a, b] of tiles) for (const [c, d] of gr.adj(a, b)) { const k = gr.key(c, d); if (!taken.has(k) && (!G.bmap.has(k) || G.roads.has(k))) goals.add(k); }   // まわりが うまっていたら 1つ 外に ならぶ（かさならない）
   if (!goals.size) goals = new Set(tiles.map(c => gr.key(c[0], c[1])));
   if (kind !== 'cook' && G.kitchen.built && goals.size > 1) goals.delete(gr.key(G.kitchen.x, G.kitchen.y - 1));
   const [sx, sy] = tileOf(e), p = gr.bfs(sx, sy, goals); if (!p) return false;
   e.path = p; e.target = { x, y, kind }; e.stand = p.length ? p[p.length - 1] : [sx, sy]; e.state = 'walk';
   return true;
 }
-export const goAdj = (e, x, y, kind) => goNear(e, ctx.G.gr.adj(x, y), x, y, kind);
+export const goAdj = (e, x, y, kind, wide) => goNear(e, ctx.G.gr.adj(x, y), x, y, kind, wide);
 // 長四角のまわりのマス
 export function rectAdj(x0, y0, w, h) {
   const out = []; for (let i = 0; i < w; i++) out.push([x0 + i, y0 - 1], [x0 + i, y0 + h]);
@@ -172,6 +173,7 @@ const OUT = { fish: 'fish', ice: 'ice' };
 // 係の仕事。見つけたら true
 function roleWork(h) {
   const G = ctx.G, K = G.kitchen;
+  if (OUT[h.role] && h.carry.length >= ROLE[h.role].full) return false;   // 手が いっぱい（運べない所に いるときも、それ以上 とらない）
   if (h.role === 'fish') {
     // 桟橋が あれば ときどき 沖づり（だれも 立っていない 桟橋）
     const pl = piers().filter(b => !G.helpers.some(z => z !== h && z.stand && z.stand[0] === b.x && z.stand[1] === b.y));
