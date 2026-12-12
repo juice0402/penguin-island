@@ -53,7 +53,7 @@ export const BUILDINGS = {
   flowerbed: { name: '花だん', w: 1, h: 1, cost: { veg: 1, stone: 1 }, lv: 5, stage: 5, after: 'greenhouse', instant: true, repeat: true, cat: 'deco', desc: 'いろんな 花が さく' },
   snowman_hat: { name: 'ぼうしの ゆきだるま', w: 1, h: 1, cost: { ice: 3 }, lv: 6, stage: 6, instant: true, play: 'dance', cat: 'deco', desc: 'おしゃれに おどる' },
   snowman_big: { name: '大きな ゆきだるま', w: 1, h: 1, cost: { ice: 5 }, lv: 6, stage: 6, instant: true, play: 'dance', cat: 'deco', desc: 'みんなで おどる' },
-  icestatue: { name: 'こおりの ぞう', w: 1, h: 1, cost: { ice: 4 }, lv: 6, stage: 6, instant: true, cat: 'deco', desc: 'キラキラ ペンギン' },
+  icestatue: { name: 'こおりの ぞう', w: 1, h: 1, cost: { glacier: 2, ice: 2 }, lv: 6, stage: 6, instant: true, cat: 'deco', desc: 'キラキラ ペンギン' },
   // 大工事（3×3・何日もかけて運ぶ）
   campfire: { name: 'たき火の広場', w: 3, h: 3, cost: { wood: 30, ice: 20, fish: 10 }, lv: 4, big: 1, max: 1, play: 'dance', fire: true, cat: 'big', desc: '島が 大きくなる' },
   lighthouse: { name: '見はりの灯台', w: 3, h: 3, cost: { stone: 30, brick: 12, wood: 20 }, lv: 5, big: 2, max: 1, light: true, beam: true, drift: true, cat: 'big', desc: '漂流が ふえる' },

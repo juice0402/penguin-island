@@ -14,8 +14,8 @@ import { updHud } from './hud.js';
 
 // ランタンを b の まわりに n こ
 function lanternsAround(b, n) {
-  const ring = rectAdj(b.x - 1, b.y - 1, b.w + 2, b.h + 2); let k = 0;
-  for (let i = 0; i < ring.length && k < n; i += 3) if (put(['lantern', 'lantern'][k % 2], ring[i][0], ring[i][1])) k++;
+  const ring = rectAdj(b.x - 2, b.y - 2, b.w + 4, b.h + 4); let k = 0;   // 2マス あけて（道を ふさがない）
+  for (let i = 0; i < ring.length && k < n; i += 4) if (put('lantern', ring[i][0], ring[i][1])) k++;
 }
 // ゆきまつりの島（段階6）：ゆげの里 ＋ やぐら・ランタン・氷河のかけら
 export function snowTown(hour, site) {

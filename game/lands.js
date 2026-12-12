@@ -15,6 +15,14 @@ const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: '
 export const landOf = k => LANDS[k] || rndLand(k);
 const fieldModel = ch => nodeModel(FIELD[ch], false);
 
+// くっついた土地の 地面は ぜんぶ 1つの まとめ描きに（土地が ふえても 描く回数が ふえない）
+let mFor = null, mesh = null, allS = [];
+function mergeLand(S) {
+  const G = ctx.G; if (mFor !== G) { mFor = G; mesh = null; allS = []; }
+  allS.push(...S); if (mesh) { mesh.parent?.remove(mesh); mesh.dispose(); }
+  mesh = batch(allS, G.world);
+}
+
 const isLand = (x, y) => { const G = ctx.G; return G.gr.inside(x, y) && G.grid[y][x] !== '~'; };
 
 // どこに くっつくか（左上のマス）。海が ふさがっていたら（桟橋など）岸に そって ずらす。だめなら null
@@ -87,7 +95,7 @@ export function spawnLand(key) {
   if (!at && L0.rnd) for (const side of 'ewns') { if (side === L0.side) continue; L = { ...L0, side }; at = spot(L); if (at) break; }   // 小さな土地は ほかの岸も
   if (!at) return L0.rnd ? true : null;   // 小さな土地は 海が うまっていたら すてる
   const list = cells(L, at[0], at[1]), g = new T.Group(), S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
-  drawCells(L, list, add); batch(S, g);
+  drawCells(L, list, add); const bm = batch(S, g);
   const items = [];
   for (const [x, y, ch] of list) {
     G.reserved.add(gr.key(x, y));
@@ -95,7 +103,7 @@ export function spawnLand(key) {
   }
   const D = TUNE.driftDist * 1.8, dir = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }[L.side];
   g.position.set(dir[0] * D, 0, dir[1] * D); G.world.add(g);
-  const d = { g, tiles: list.map(([x, y]) => [x, y]), cargo: [], items, ox: dir[0] * D, oz: dir[1] * D, t: 0, dur: TUNE.landSec, toast: L.toast, land: key, x0: at[0], y0: at[1] };
+  const d = { g, tiles: list.map(([x, y]) => [x, y]), cargo: [], items, ox: dir[0] * D, oz: dir[1] * D, t: 0, dur: TUNE.landSec, toast: L.toast, land: key, x0: at[0], y0: at[1], S, bm };
   G.drifts.push(d); ctx.fx.toast(L.toast); return d;
 }
 
@@ -103,6 +111,7 @@ export function spawnLand(key) {
 export function dockLand(d) {
   const G = ctx.G, gr = G.gr, L = landOf(d.land), list = cells(L, d.x0, d.y0);
   d.g.position.set(0, 0, 0); for (const m of d.items) d.g.remove(m);
+  d.g.remove(d.bm); d.bm.dispose(); mergeLand(d.S);   // 流れている間の 地面は すてて、まとめ描きへ
   for (const [x, y] of list) G.reserved.delete(gr.key(x, y));
   settle(list, true); (G.lands ||= []).push({ k: d.land, x: d.x0, y: d.y0 });
   const c = list[Math.floor(list.length / 2)]; ctx.fx.chips({ x: gr.wx(c[0]), z: gr.wz(c[1]) }, 0xffffff, 16, 1.8);
@@ -117,10 +126,11 @@ export function landKeys() {
 }
 // セーブから：くっついた土地を つくりなおす（岩と氷は セーブの ice から）
 export function rebuildLands() {
-  const G = ctx.G;
+  const G = ctx.G, S = [];
   for (const l of G.lands || []) {
     const L = landOf(l.k); if (!L) continue;
-    const list = cells(L, l.x, l.y), S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]), g = new T.Group();
-    drawCells(L, list, add); batch(S, g); G.world.add(g); settle(list, false);
+    const list = cells(L, l.x, l.y), add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
+    drawCells(L, list, add); settle(list, false);
   }
+  if (S.length) mergeLand(S);
 }
