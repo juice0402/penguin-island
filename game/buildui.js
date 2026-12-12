@@ -5,7 +5,7 @@ import { ITEMS } from './data/items.js';
 import { buildingModel, ghostModel } from './models/buildings.js';
 import { DIRS } from './logistics.js';
 import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt } from './build.js';
-import { closePanel } from './hud.js';
+import { closePanel, hint } from './hud.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -29,7 +29,7 @@ export function openBuild() {
 }
 export function closeBuild() {
   setTool(null); ctx.mode = null;
-  $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false;
+  $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false; hint();
 }
 
 function drawCards() {
@@ -110,7 +110,7 @@ function confirm() {
     setTool(null); msg(d.name + 'を 置いたよ'); return;
   }
   place(U.type, U.x, U.y, U.rot, false); sfx('place'); setTool(null);
-  msg('なかまが 建てるよ！');
+  msg(ctx.G.helpers.length ? 'なかまが 建てるよ！' : '材料を はこんでね');
 }
 
 // 建てるモードのタップ

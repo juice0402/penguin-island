@@ -26,8 +26,9 @@ export function siteFor(e, b) {
   const G = ctx.G, s = G.kitchen.stock, around = rectAdj(b.x, b.y, b.w, b.h);
   if (ready(b)) { if (goNear(e, around, b.x, b.y, 'build')) { e.job = { b }; return true; } return false; }
   if (e.carry.some(k => (b.have[k] || 0) < (b.def.cost[k] || 0))) { if (goNear(e, around, b.x, b.y, 'site')) { e.job = { b }; return true; } }
+  // ためた物から 取りに行くのは なかまだけ（リーダーは 頭の物を 入れるだけ・12/12 しょーくん）
   const need = stillNeed(b);
-  if (Object.keys(need).some(k => (s[k] || 0) > 0) && e.carry.length < capOf(e)) {
+  if (e !== G.player && Object.keys(need).some(k => (s[k] || 0) > 0) && e.carry.length < capOf(e)) {
     const K = hub(); if (goNear(e, dropTiles(), K.x, K.y, 'take')) { e.job = { b }; return true; }
   }
   return false;

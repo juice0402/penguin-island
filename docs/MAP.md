@@ -24,7 +24,7 @@
 - world.js：島づくり buildWorld・雪のマス landTile・氷と岩 mkIce/removeIce・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds・夜明けに氷が生える regrowAll・ほれる物 mkIce（氷・いしの岩・雪の木〔give 'wood'・G.field に入れて 夜明けに生えなおす〕）・作業台 W（actKind 'bench'・G.bench）・島のかざり（氷の柱）mkDeco：通れない・上に建てると かたづく cutDeco（G.decoCut）
 - penguins.js：ペンギンを作る mkEnt/mkHelper（名前・おなか・おうち）・係 setRole・頭の荷物 restack・しぐさ animEnt（まばたき・手をふる・のび・もぐもぐ・トントン・まぜる・あじみ・おどる…）
 - jobs.js：なかまの考え think（くらし → 運ぶ → 係の仕事 → あそぶ）・updHelper・道 stepPath/goNear/goAdj/goTo/rectAdj・ほる hitIce・釣る catchFish・入れる deliver/deliverTo・係えらび pickRole
-- carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
+- carry.js：はこぶ仕事（ためた物から工事へ 取りに行くのは なかまだけ・リーダーは頭の物を入れるだけ／工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
 - life.js：時こくと明るさ updClock/setClock（SKY の表・光る物 glows は昼も TUNE.dayGlow だけ うっすら・夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
 - mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（Sprite）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。画面の板 panels：とうめい度 --pa（uiAlpha）・字の色（uiDark）・夜（.nite）・ときどき1まいに .glint（glint）。乱数はゲームとべつ
 - kitchen.js：調理台とテーブルは 建てる物（はじめは G.kitchen.built・G.table.built が false。G.kitchen.stock は いつも ためた物）。できたとき setupKitchen（なべなどを建物の模型に のせる）・setupTable。なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
@@ -34,7 +34,7 @@
 - buildui.js：建てるモード（カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap
 - player.js：リーダー updPlayer・タップの行き先 onTapWorld（なかま→札・テーブル→食べる・工事→材料を運んでトントン・あそび場→あそぶ）
 - drift.js：漂流 spawnDrift（形 shape も）/updDrift・ひろう pickupAt
-- hud.js：はじめの ヒント startTip（木 → ピッケル → 氷 → 調理台 → つりざお → テーブル → 料理。はじめて食べたら G.unlock の ate）・上の表示（上の帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
+- hud.js：はじめの ヒント startTip（木 → ピッケル → 調理台〔工事の材料〕→ つりざお → テーブル。テーブルまで できたら ヒントは出さない・できごとの知らせだけ）・上の表示（上の帯：Lv の輪と ためた物・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
 - sound.js：音のつなぎ。できごとの音 sfx(名前, 場所, 大きさ)（画面の外は小さく）・jingle・時こくで BGM updSound（毎こま）・ボタンのピッ・オンオフ（localStorage の penguin-island-sound・セーブとはべつ）
 - settings.js：せっていの札（上のカードの ⚙）。音のオンオフ（BGM と効果音いっしょ）・下に音のクレジット（行は JS で .srow を足す）。「最初から」：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
 - scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build・craft（?scene=・start と craft のほかは 道具ぜんぶ・調理台〔作業台の左〕とテーブル〔右〕あり・はじめのヒントは おわり）

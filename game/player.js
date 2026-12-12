@@ -6,8 +6,8 @@ import { actKind } from './world.js';
 import { tileOf, faceTo, restack } from './penguins.js';
 import { stepPath, goAdj, goNear, rectAdj, nearestIce, hitIce, catchFish, deliver } from './jobs.js';
 import { siteFor, arriveCarry, workBuild } from './carry.js';
-import { bAt, ready, center } from './build.js';
-import { claimDish, eatDish } from './kitchen.js';
+import { bAt, ready, center, stillNeed } from './build.js';
+import { claimDish, eatDish, iname } from './kitchen.js';
 import { goPlayAt, updPlay, arriveLife } from './life.js';
 import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
@@ -94,7 +94,7 @@ function nextIce(P) {
   rest(P);
 }
 
-function full(P) { rest(P); hint('いっぱい！ キッチンへ', true); }
+function full(P) { rest(P); hint(ctx.G.blds.some(b => b.site) ? 'いっぱい！ 工事へ' : ctx.G.kitchen.built ? 'いっぱい！ 調理台へ' : 'いっぱい！ 作業台へ', true); }
 
 // タップ：なかまなら札をひらく。ほかは、そこへ行って仕事をする
 export function onTapWorld(cx, cy) {
@@ -122,7 +122,8 @@ export function onTapWorld(cx, cy) {
   const b = bAt(x, y);
   if (k === 'site') {
     if (siteFor(P, b)) return;
-    fx.toast(ready(b) ? '行けないよ' : '材料が たりないよ'); return;
+    if (ready(b)) { fx.toast('行けないよ'); return; }
+    fx.float(Object.entries(stillNeed(b)).map(([k, n]) => iname(k) + n).join(' ') + ' たりない', P.pos, 1.5, 'warn'); hint(); return;
   }
   if (k === 'bld') {
     if (b.def.play && !P.carry.length && goPlayAt(P, b)) return;
