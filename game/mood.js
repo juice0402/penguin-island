@@ -6,7 +6,7 @@ import { TUNE } from './data/tune.js';
 import { C } from './data/colors.js';
 import { nightK } from './life.js';
 
-const N = { spark: 18, mote: 7 };   // 12/12 しょーくん「多すぎる・4分の1くらい」（前は 70・26）
+const N = { spark: 8, mote: 7 };   // 12/12 しょーくん「多すぎる・4分の1くらい」→ 雪の上の星は なし（海だけ）
 const rnd = makeRnd(7);   // ゲームの乱数とは べつ（あそびの進み方を変えない）
 
 // 絵はコードで：まるい光と、4つの とんがりの星
@@ -36,7 +36,7 @@ function points(n, map, size) {
 let sp, mo, spD = [], moD = [], forG = null, warmT = 0;
 const moodEl = document.getElementById('mood');
 
-// キラキラの場所：雪の上と、島のまわりの海
+// キラキラの場所：島のまわりの海だけ（雪の上は「何かある」と まちがえるので なし・12/12 しょーくん）
 function placeSparks() {
   const G = ctx.G, gr = G.gr, r = rnd, pos = sp.geometry.attributes.position.array, land = [], sea = [];
   for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
@@ -46,7 +46,7 @@ function placeSparks() {
   }
   spD = [];
   for (let i = 0; i < N.spark; i++) {
-    const onSea = i % 3 === 0 && sea.length, L = onSea ? sea : land, [x, y] = L[Math.floor(r() * L.length)];
+    const onSea = sea.length > 0, L = onSea ? sea : land, [x, y] = L[Math.floor(r() * L.length)];
     pos.set([gr.wx(x) + (r() - .5) * .9, onSea ? -.48 : .03, gr.wz(y) + (r() - .5) * .9], i * 3);
     spD.push({ ph: r() * 40, sp: 1.2 + r() * 2.2, sea: onSea });
   }
