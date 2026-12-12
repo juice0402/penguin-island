@@ -25,6 +25,9 @@ import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
 import { updMood } from './mood.js';
 import { mountCraft } from './craft.js';
+import { updStage } from './stage.js';
+import { updEvents, startEv } from './events.js';
+import { sites, siteLook } from './build.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
@@ -39,9 +42,11 @@ ctx.input = createInput({
 });
 // 確かめ用のボタン（?dev=1 の調整パネルの下）
 const more = () => { const s = ctx.G.kitchen.stock; for (const k in ITEMS) { s[k] = (s[k] || 0) + 10; ctx.G.unlock.add(k); } updStock(); updHud(); };
+const bigFill = () => { for (const b of sites()) if (b.def.big) { b.have = { ...b.def.cost }; siteLook(b); } };   // 大工事の材料を ぜんぶ入れる
+const ev = (id, h) => () => { startEv(id); setClock(h); };
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'ペンギン島の調整', toast: s => ctx.fx.toast(s), onChange: layout,
-  actions: [['にぎわい+5', () => addNigi(5)], ['なかま+1', addFriend], ['材料+10', more], ['あさ', () => setClock(6.2)], ['ゆうがた', () => setClock(17.5)], ['よる', () => setClock(21.1)], ['最初から', resetGame]],
+  actions: [['にぎわい+5', () => addNigi(5)], ['なかま+1', addFriend], ['材料+10', more], ['あさ', () => setClock(6.2)], ['ゆうがた', () => setClock(17.5)], ['よる', () => setClock(21.1)], ['大工事の材料', bigFill], ['ふぶき', ev('storm', 9.9)], ['オーロラ', ev('aurora', 19.3)], ['アザラシ', ev('seals', 8)], ['最初から', resetGame]],
 });
 
 // 画面の大きさ・カメラの角度・映す範囲を合わせる
@@ -74,9 +79,9 @@ function frame(now) {
 function tick(dt) {
   const G = ctx.G; ctx.t += dt;
   if (G) {
-    updClock(dt);
+    updClock(dt); updEvents(dt);   // できごとは 空の色の あと
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
-    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt);
+    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt); updStage(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     ctx.fx.update(dt); updMood(dt); updPanel(dt); autoSave(dt); updSound();

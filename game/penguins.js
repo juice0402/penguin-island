@@ -91,6 +91,8 @@ export function animEnt(e, dt) {
     const p = e.play || {};
     if (p.type === 'dance') { py = Math.abs(Math.sin(tt * 8)) * .18; az = 1.5 + Math.sin(tt * 8); al = -(1.5 - Math.sin(tt * 8)); e.face += dt * 3; }
     else if (p.type === 'slide') { if (e.climb) { az = 1.4 + Math.sin(tt * 12) * .5; al = -(1.4 - Math.sin(tt * 12) * .5); } else if (e.sliding) { az = 2.6; al = -2.6; lx = -.35; } }
+    else if (p.type === 'warm') { az = .95; al = -.95; hx = .18; if (Math.sin(tt * 1.7 + e.pos.x) > .6) P.piv.rotation.z = Math.sin(tt * 48) * .05; }   // ふぶき：ぶるぶる
+    else if (p.type === 'sky') { hx = -.6; hy = Math.sin(tt * .5) * .35; az = .45; al = -.45; }                                  // オーロラを 見上げる
     else if (p.type === 'ball') { if (e.throwT > 0) { ax = -2.8 + (.35 - e.throwT) * 9; } else { lx = .25; az = .6; al = -.6; } }
     else { hy = Math.sin(tt * .6) * .6; hx = -.15; py = -.04; }                                   // 海を ながめる
   } else if (st === 'idle' && !holding) { hy = Math.sin(tt * .7) * .45 * (Math.sin(tt * .23) > 0 ? 1 : 0); }

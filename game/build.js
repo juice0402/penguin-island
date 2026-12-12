@@ -12,14 +12,15 @@ import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
 import { sfx } from './sound.js';
-import { cutDeco } from './world.js';
+import { cutDeco, removeIce } from './world.js';
+import { stageUp } from './stage.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
 export const bAt = (x, y) => ctx.G.bmap.get(ctx.G.gr.key(x, y));
 export const blocks = def => !def.road && !def.chute && !def.on;
 export const center = b => ({ X: ctx.G.gr.wx(b.x) + (b.w - 1) / 2, Z: ctx.G.gr.wz(b.y) + (b.h - 1) / 2 });
-export const total = b => TUNE.buildTime * b.w * b.h;
+export const total = b => TUNE.buildTime * b.w * b.h * (b.def.big ? TUNE.bigBuild : 1);
 const iname = k => ITEMS[k] ? ITEMS[k].name : k;
 
 // 建てられるか（Lv と、使えるようになった物）
@@ -28,6 +29,7 @@ export const unlocked = def => !lockText(def);
 export function lockText(def) {
   const G = ctx.G, type = Object.keys(BUILDINGS).find(k => BUILDINGS[k] === def);
   if (G.lv < def.lv) return 'Lv' + def.lv + 'で';
+  if (def.big && (G.stage || 1) < def.big) return 'まだ 先';
   if (def.need && !G.unlock.has(def.need)) return (TOOLS.find(t => 't_' + t.id === def.need)?.name || ITEMS[def.need]?.name || def.need) + 'が いる';
   if (def.after && !G.blds.some(b => b.type === def.after && !b.site)) return BUILDINGS[def.after].name + 'の あとで';
   if (def.max && G.blds.filter(b => b.type === type).length >= def.max) return 'もう あるよ';
@@ -57,7 +59,8 @@ export function whyNot(type, x, y, rot, skip) {
     const k = gr.key(X, Y), c = G.grid[Y][X], b = G.bmap.get(k);
     if (b && b !== skip) return 'ふさがってるよ';
     if (def.on) { if (c !== def.on) return 'つり穴に 置いてね'; continue; }
-    if (c !== '.' || G.ice.has(k) || G.cargo.has(k)) return c === '~' ? '海には 置けないよ' : '置けないよ';
+    const q = G.ice.get(k);   // 大工事は 木・氷・岩の上にも 置ける（かたづく・中に なかまが いる氷は だめ）
+    if (c !== '.' || (q && !(def.big && !q.p)) || G.cargo.has(k)) return c === '~' ? '海には 置けないよ' : '置けないよ';
   }
   if (def.door) {
     const ok = doorTiles(x, y, w, h, rot).some(([a, c]) => gr.walk(a, c) || (skip && bAt(a, c) === skip));
@@ -103,17 +106,23 @@ function setPos(b) {
 }
 
 // 置く。done：工事なしで すぐできあがり（材料は先に払っておく）
-// 建てる所の かざり（雪の木・氷の柱）を かたづける
-function cutUnder(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cutDeco(x + i, y + j); }
+// 建てる所の かざり（氷の柱）を かたづける。大工事は 木・氷・岩も（夜明けに 生えなおさない＝上に 建物があるから）
+function cutUnder(x, y, w, h, big) {
+  const G = ctx.G;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    cutDeco(x + i, y + j); const q = big && G.ice.get(G.gr.key(x + i, y + j));
+    if (q && !q.p) { removeIce(q); ctx.fx.chips(q.g.position, 0xe9f6ff, 5, .9); }
+  }
+}
 
 export function place(type, x, y, rot, done) {
   const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; const [w, h] = dims(def, rot); ctx.saveSoon?.();
-  cutUnder(x, y, w, h);
+  cutUnder(x, y, w, h, def.big);
   const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
   b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true);
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
   else {
-    b.frame = siteModel(w, h); b.g.add(b.frame); b.m.scale.y = .02;
+    b.frame = siteModel(w, h); b.g.add(b.frame); siteLook(b);
     b.tag = document.createElement('div'); b.tag.className = 'tag'; document.getElementById('fx').appendChild(b.tag);
     ctx.fx.chips(b.g.position, 0xd9b98a, 8, 1);
   }
@@ -122,7 +131,7 @@ export function place(type, x, y, rot, done) {
 
 // できあがり
 export function finish(b, quiet) {
-  b.site = false; b.t = total(b); b.m.scale.y = 1; ctx.saveSoon?.();
+  b.site = false; b.t = total(b); siteLook(b); ctx.saveSoon?.();
   if (b.frame) { b.g.remove(b.frame); b.frame = null; }
   if (b.tag) { b.tag.remove(); b.tag = null; }
   if (b.def.chute) addChute(b);
@@ -133,6 +142,7 @@ export function finish(b, quiet) {
   // はじめて建てた物は にぎわい+1
   if (!quiet && !ctx.G.unlock.has('b_' + b.type)) { ctx.G.unlock.add('b_' + b.type); addNigi(1); }
   if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
+  if (b.def.big && !quiet) stageUp(b);
   updHud();
 }
 
@@ -157,7 +167,7 @@ export function moveB(b, x, y, rot) {
   if (b.def.chute && !b.site) removeChute(b);
   if (b.def.on === 'F' && !b.site) removeNet(b);
   mark(b, false);
-  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h);
+  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h, b.def.big);
   if (b.frame) { b.g.remove(b.frame); b.frame = siteModel(w, h); b.g.add(b.frame); }
   setPos(b); mark(b, true); b.g.visible = true; b.pop = .4;
   if (b.def.chute && !b.site) addChute(b);
@@ -166,6 +176,13 @@ export function moveB(b, x, y, rot) {
 }
 
 // ---------- 工事 ----------
+// 工事中の見た目：ふつうは 下から のびる（トントンの進み）。大工事は 運んだ材料で 土台 → 骨組み・できたら 完成（模型の userData.stages）
+const got = b => { let h = 0, n = 0; for (const [k, c] of Object.entries(b.def.cost)) { n += c; h += Math.min(c, b.have[k] || 0); } return n ? h / n : 1; };
+export function siteLook(b) {
+  const st = b.m.userData.stages;
+  if (!st) { b.m.scale.y = b.site ? Math.max(.02, (b.t || 0) / total(b)) : 1; return; }
+  const p = b.site ? got(b) : 1; st[0].visible = p >= .15; st[1].visible = p >= .6; st[2].visible = !b.site;
+}
 export const sites = () => ctx.G.blds.filter(b => b.site);
 // e 以外が頭にのせて運んでいる、その工事の材料
 function onTheWay(b, k) { let n = 0; for (const e of allEnts()) if (e.job && e.job.b === b) for (const c of e.carry) if (c === k) n++; return n; }
@@ -183,14 +200,14 @@ export function putIn(b, e) {
   for (let i = e.carry.length - 1; i >= 0; i--) {
     const k = e.carry[i]; if ((b.have[k] || 0) < (b.def.cost[k] || 0)) { b.have[k] = (b.have[k] || 0) + 1; e.carry.splice(i, 1); n++; }
   }
-  if (n) ctx.fx.chips(b.g.position, 0xd9b98a, 4 + n, 1);
+  if (n) { ctx.fx.chips(b.g.position, 0xd9b98a, 4 + n, 1); siteLook(b); }
   return n;
 }
 
 // トントン（たたく子の数だけ早い）。できたら true
 export function hammer(b, dt) {
   if (!b.site) return true;
-  b.t += dt; b.m.scale.y = Math.max(.02, b.t / total(b));
+  b.t += dt; siteLook(b);
   if (b.t >= total(b)) { finish(b); return true; }
   return false;
 }
@@ -199,7 +216,7 @@ export function hammer(b, dt) {
 export function updBuild(dt) {
   const G = ctx.G, s = G.kitchen.stock;
   for (const b of G.blds) {
-    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, (b.site ? Math.max(.02, (b.t || 0) / total(b)) : 1) * (1 - k * .2), 1 + k * .25); }   // 工事中は 工事の高さのまま
+    if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, (b.site && !b.def.big ? Math.max(.02, (b.t || 0) / total(b)) : 1) * (1 - k * .2), 1 + k * .25); }   // 工事中は 工事の高さのまま
     if (!b.tag) continue;
     const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z });
     b.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
