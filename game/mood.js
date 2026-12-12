@@ -6,7 +6,7 @@ import { TUNE } from './data/tune.js';
 import { C } from './data/colors.js';
 import { nightK } from './life.js';
 
-const N = { spark: 70, mote: 26 };
+const N = { spark: 18, mote: 7 };   // 12/12 しょーくん「多すぎる・4分の1くらい」（前は 70・26）
 const rnd = makeRnd(7);   // ゲームの乱数とは べつ（あそびの進み方を変えない）
 
 // 絵はコードで：まるい光と、4つの とんがりの星
