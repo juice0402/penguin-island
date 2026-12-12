@@ -56,6 +56,27 @@ export const ITEMS = {
     icon: '<svg viewBox="0 0 18 18"><path d="M1 9l3-4h8l3 4-3 4H4z" fill="#3f6f9c"/><path d="M4 10h8" stroke="#cfe3f2" stroke-width="2"/><path d="M14 9l3-4v8z" fill="#2c5682"/><rect x="3" y="7" width="2" height="2" fill="#0e2236"/></svg>',
     look: [[.4, .16, .17, 0, .08, 0, 0x3f6f9c], [.3, .05, .171, .02, .04, 0, 0xcfe3f2], [.09, .16, .12, -.24, .09, 0, 0x2c5682], [.06, .06, .02, .05, .17, 0, 0x2c5682], [.03, .03, .175, .13, .11, 0, C.black]],
   },
+  // 島を深くする D：製材台（板）・燻製小屋（燻製）・森の土地（ベリー・苗木）
+  plank: {
+    name: '板', hidden: true, mix: [0xe3b07a, 0xc0844f],
+    icon: '<svg viewBox="0 0 18 18"><rect x="2" y="4" width="14" height="4" fill="#e3b07a"/><rect x="2" y="9" width="14" height="4" fill="#c0844f"/><path d="M4 6h4M9 11h5" stroke="#8d5a34"/><rect x="2" y="13" width="14" height="1.5" fill="#8d5a34"/></svg>',
+    look: [[.34, .04, .14, 0, .02, 0, C.woodL], [.34, .04, .14, .01, .06, 0, C.wood], [.34, .04, .14, -.01, .1, 0, C.woodL]],
+  },
+  smoked: {
+    name: '燻製', hidden: true, mix: [0x8a4a22, 0xc9773d],
+    icon: '<svg viewBox="0 0 18 18"><path d="M7 5c-1.5-1.2 1.5-2 0-3.5M11 5c-1.5-1.2 1.5-2 0-3.5" stroke="#b8c2cc" fill="none"/><path d="M2 11l3-3h7l3 3-3 3H5z" fill="#8a4a22"/><path d="M14 11l3-3v6z" fill="#6b3518"/><path d="M5 10h7" stroke="#c9773d"/><rect x="4" y="9.5" width="1.5" height="1.5" fill="#2a160a"/></svg>',
+    look: [[.26, .1, .12, 0, .05, 0, 0x8a4a22], [.18, .03, .121, .01, .02, 0, 0xb86a32], [.07, .11, .1, -.16, .055, 0, 0xa86a35], [.025, .025, .125, .08, .07, 0, C.black]],
+  },
+  berry: {
+    name: 'ベリー', hidden: true, mix: [0xd23a5c, 0x8f2a7a],
+    icon: '<svg viewBox="0 0 18 18"><path d="M9 7l2-4 3 1z" fill="#3f9a6b"/><circle cx="6.5" cy="11" r="3" fill="#d23a5c"/><circle cx="11.5" cy="10.5" r="3" fill="#a82a6e"/><circle cx="9" cy="14" r="2.6" fill="#e2506e"/><rect x="5" y="9.5" width="1.3" height="1.3" fill="#fff"/></svg>',
+    look: [[.09, .09, .09, -.05, .045, 0, 0xd23a5c], [.09, .09, .09, .05, .045, .02, 0xa82a6e], [.08, .08, .08, 0, .045, -.06, 0xa82a6e], [.08, .08, .08, 0, .12, 0, 0xd23a5c], [.05, .02, .05, 0, .17, 0, 0x3f9a6b]],
+  },
+  sapling: {
+    name: '苗木', hidden: true, mix: [0x3b7d5b, 0x8d5a34],
+    icon: '<svg viewBox="0 0 18 18"><rect x="4" y="12" width="10" height="4" fill="#8d5a34"/><rect x="4" y="12" width="10" height="1.5" fill="#fff"/><rect x="8.3" y="7" width="1.4" height="5" fill="#6b4226"/><path d="M9 2l4 5H5z" fill="#3b7d5b"/><path d="M9 5l3.5 4h-7z" fill="#2c6a50"/></svg>',
+    look: [[.16, .08, .16, 0, .04, 0, C.wood2], [.04, .14, .04, 0, .15, 0, C.wood2], [.18, .08, .18, 0, .2, 0, C.pine], [.1, .08, .1, 0, .27, 0, C.pine2]],
+  },
 };
 
 // 係の表。full：この数を頭に積んだらキッチンへ運ぶ。shop：工房が できてから えらべる

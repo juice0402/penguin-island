@@ -1,4 +1,5 @@
 // ペンギン島：場面の呼び出し（?scene=名前・start と craft のほかは 道具ぜんぶ あり・work は 工房）。遊んで待たずに確かめるため
+// D：shops（製材台・燻製小屋）・market（市場の工事）・town（にぎわい町）・forest・plant・whale・bigcatch・galleryd
 import { ctx } from './state.js';
 import { LV } from './data/levels.js';
 import { BY_LV } from './data/drift.js';
@@ -10,7 +11,7 @@ import { pickRole, think } from './jobs.js';
 import { updStock, stockCapOf } from './kitchen.js';
 import { place, whyNot, finish, siteLook } from './build.js';
 import { startEv } from './events.js';
-import { spawnLand } from './lands.js';
+import { spawnLand, dockLand } from './lands.js';
 import { assignHomes, setClock, sleepNow, goPlay } from './life.js';
 import { openBuild, pickType } from './buildui.js';
 import { updHud, clockHud } from './hud.js';
@@ -19,6 +20,7 @@ import { giveTool, openCraft } from './craft.js';
 import { treasurePlan, starNow } from './visits.js';
 import { pierFront } from './build.js';
 import { cargoModel } from './models/cargo.js';
+import { whaleAt, whaleShow } from './whale.js';
 
 // (cx,cy) のまわりで、置ける所をさがして置く
 function put(type, cx, cy, rot = 0, done = true) {
@@ -57,7 +59,7 @@ function village(hour) {
 
 // 上から おりてこないで その場に
 function still(b) { if (b) { ctx.G.anims = ctx.G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; } return b; }
-function landNow(k) { const d = spawnLand(k); if (d && d.g) { d.dur = .05; d.t = 0; } }
+function landNow(k) { const G = ctx.G, d = spawnLand(k); if (d && d.g) { G.drifts.splice(G.drifts.indexOf(d), 1); dockLand(d); } }   // すぐ くっつける
 // こおりの村（段階2）：たき火の広場・岩の土地
 function village2(hour) {
   village(hour); const G = ctx.G, K = G.kitchen; G.stage = 2;
@@ -77,6 +79,25 @@ function harbor(hour) {
   const h = G.helpers[4]; if (h && dr) { setRole(h, 'craft'); h.auto = false; think(h); }
   ctx.fx.toastClear(); updHud();
 }
+// さかなの港の 工房（D）：製材台・燻製小屋（しょくにん係が 働く）
+function shops(hour) {
+  harbor(hour); const G = ctx.G, K = G.kitchen;
+  G.unlock.add('plank'); G.unlock.add('smoked');
+  const sm = still(put('sawmill', K.x + 3, K.y + 2)), sh = still(put('smokehut', K.x + 2, K.y + 4));
+  Object.assign(K.stock, { wood: 10, fish: 6, plank: 2 }); updStock();
+  [[G.helpers[3], sm], [G.helpers[1], sh]].forEach(([h, b]) => { if (h && b) { setRole(h, 'craft'); h.auto = false; think(h); } });
+  return [sm, sh];
+}
+// にぎわい町（段階4）：みなとの市場・森の土地・植えた苗木
+function town(hour) {
+  shops(hour); const G = ctx.G, K = G.kitchen; G.stage = 4;
+  for (const u of ['berry', 'sapling', 'kakigori', 'smokeset']) G.unlock.add(u);
+  still(put('market', K.x - 2, K.y + 7)); landNow('forest');
+  Object.assign(K.stock, { plank: 4, smoked: 2, berry: 3, sapling: 3 }); updStock();
+  ctx.fx.toastClear(); updHud();
+}
+// 陸の いちばん北の 歩ける所（x の列）
+function north(x) { const G = ctx.G; for (let y = 0; y < G.H; y++) if (G.gr.walk(x, y)) return [x, y]; return null; }
 
 const SCENES = {
   // はじめ
@@ -176,6 +197,47 @@ const SCENES = {
   treasure() { village2(8.5); nearDrift({ ...treasurePlan(), near: true, dur: 1.2 }); },
   // 建てるモード：桟橋の見本（岸の前の海）
   pierbuild() { village2(10); openBuild(); pickType('pier'); },
+  // ---------- 島を深くする D ----------
+  // さかなの港の 工房：製材台と 燻製小屋（けむり）
+  shops() { const [sm] = shops(10); if (sm) stand(ctx.G.player, sm.x, sm.y + 1, Math.PI); },
+  // みなとの市場の 工事中（材料 6わり＝石だたみと 屋台の 台）
+  market() {
+    shops(10); const G = ctx.G, K = G.kitchen, b = put('market', K.x - 2, K.y + 7, 0, false); if (!b) return;
+    for (const [k, n] of Object.entries(b.def.cost)) b.have[k] = Math.ceil(n * .62); siteLook(b);
+    Object.assign(K.stock, { plank: 6, himono: 3, brick: 6 }); updStock(); stand(G.player, b.x + 1, b.y + 4, Math.PI);
+  },
+  // にぎわい町：森の土地（北）・市場・苗木
+  town() {
+    town(10); const G = ctx.G, gr = G.gr, P = G.player, n = north(G.bench.x); if (!n) return;
+    for (const [dx, dy] of [[-2, 3], [2, 3], [3, 4]]) { const x = n[0] + dx, y = n[1] + dy; if (!whyNot('sapling', x, y, 0)) { const b = place('sapling', x, y, 0, true); still(b); b.day = G.day - (dx > 2 ? 1 : 0); } }
+    stand(P, n[0], n[1] + 2, Math.PI);
+  },
+  // 森で ベリーつみ・木を切る（リーダーと ほり係）
+  forest() {
+    town(10.5); const G = ctx.G, gr = G.gr, P = G.player, n = north(G.bench.x); if (!n) return;
+    const bs = [...G.ice.values()].filter(b => b.give === 'berry').sort((a, b) => Math.hypot(a.x - n[0], a.y - n[1]) - Math.hypot(b.x - n[0], b.y - n[1]));
+    for (const b of bs) { const a = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([dx, dy]) => gr.walk(b.x + dx, b.y + dy)); if (a) { stand(P, b.x + a[0], b.y + a[1]); faceTo(P, b.x, b.y); autoAct(P); break; } }
+    const h = G.helpers[0]; if (h) { setRole(h, 'ice'); h.auto = false; stand(h, n[0], n[1]); think(h); }
+  },
+  // 建てるモード：苗木を 植える
+  plant() { town(10); const G = ctx.G, n = north(G.bench.x); if (n) stand(G.player, n[0], n[1] + 3, Math.PI); openBuild(); pickType('sapling'); },
+  // クジラ（ひる）：沖を とおる・みんな ながめる
+  whale() {
+    harbor(9.4); const G = ctx.G, n = north(G.bench.x); startEv('whale'); ctx.fx.toastClear();
+    if (n) { G.player.state = 'idle'; G.player.target = null; stand(G.player, n[0], n[1] + 1, Math.PI); }
+    for (const e of [G.player, ...G.helpers]) { e.hunger = 0; e.carry = []; e.play = { type: 'whale' }; e.state = 'play'; e.t = 0; e.path = []; e.target = null; }
+    setTimeout(() => whaleAt(.42), 250);
+  },
+  // 大漁の日（あさ）：つり穴で 魚が はねる・つれる数が ふえる
+  bigcatch() { harbor(6.4); startEv('bigcatch'); ctx.fx.toastClear(); },
+  // 見本：D の 模型（市場・製材台・燻製小屋・苗木・ベリー・クジラ）
+  galleryd() {
+    const G = ctx.G, B = G.bench, P = G.player; G.stage = 4; setClock(10);
+    for (const u of ['plank', 'smoked', 'berry', 'sapling']) G.unlock.add(u);
+    still(put('market', B.x, B.y - 4)); still(put('sawmill', B.x - 3, B.y + 3)); still(put('smokehut', B.x + 3, B.y + 3)); still(put('sapling', B.x + 2, B.y + 1));
+    for (const [dx, dy] of [[-2, 1], [-1, 2], [1, 2]]) if (G.gr.walk(B.x + dx, B.y + dy)) mkIce(B.x + dx, B.y + dy, false, false, 'berry');
+    whaleShow(B.x, B.y + 9); stand(P, B.x, B.y + 1, Math.PI); ctx.fx.toastClear();
+  },
   // 見本：C の 模型を ならべる（灯台・塩田・干し台・桟橋・かざり・貝・海そう・宝箱・行商の舟）
   gallery() {
     const G = ctx.G, B = G.bench, P = G.player; G.stage = 3; setClock(10);

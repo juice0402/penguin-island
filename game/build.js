@@ -15,6 +15,7 @@ import { sfx } from './sound.js';
 import { cutDeco, removeIce } from './world.js';
 import { stageUp } from './stage.js';
 import { STAGES } from './data/stages.js';
+import { sproutSize } from './plant.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -170,6 +171,7 @@ export function finish(b, quiet) {
   if (b.def.home) assignHomes();
   if (b.def.kitchen) setupKitchen(b);
   if (b.def.table) setupTable(b);
+  if (b.def.plant) { b.day ??= ctx.G.day; sproutSize(b); }   // 苗木：植えた日（TUNE.sapDays 日で 木に・plant.js）
   // はじめて建てた物は にぎわい+1
   if (!quiet && !ctx.G.unlock.has('b_' + b.type)) { ctx.G.unlock.add('b_' + b.type); addNigi(1); }
   if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
@@ -177,9 +179,9 @@ export function finish(b, quiet) {
   updHud();
 }
 
-// かたづける（材料はもどる）
-export function removeB(b) {
-  const G = ctx.G, s = G.kitchen.stock, back = b.site ? b.have : b.def.cost; ctx.saveSoon?.();
+// かたづける（材料はもどる・noBack：もどさない〔苗木が 木に なった〕）
+export function removeB(b, noBack) {
+  const G = ctx.G, s = G.kitchen.stock, back = noBack ? {} : b.site ? b.have : b.def.cost; ctx.saveSoon?.();
   for (const [k, n] of Object.entries(back)) s[k] = (s[k] || 0) + n;
   if (b.def.chute) removeChute(b);
   if (b.def.on === 'F') removeNet(b);
@@ -190,7 +192,7 @@ export function removeB(b) {
   if (b.tag) b.tag.remove();
   for (const e of allEnts()) if (e.job && e.job.b === b) e.job = null;
   if (b.def.home) assignHomes();
-  ctx.fx.chips(b.g.position, 0xffffff, 10, 1.2); updStock(); updHud();
+  if (!noBack) ctx.fx.chips(b.g.position, 0xffffff, 10, 1.2); updStock(); updHud();
 }
 
 // 移す（工事のとちゅうでも、そのまま）

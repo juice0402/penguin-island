@@ -1,4 +1,4 @@
-// ペンギン島：ときどきの できごと（夜明けの くじ・ふぶき・オーロラ・アザラシ・ふぶきの次の朝の 雪）
+// ペンギン島：ときどきの できごと（夜明けの くじ・ふぶき・オーロラ・アザラシ・ふぶきの次の朝の 雪）。クジラと 大漁の日は whale.js
 // おきているかは G.ev（{ id, day }）と 時こくで 毎こま決める（セーブは G.ev・G.evPrev・G.evLast・G.evGot だけ）
 // 空と海の色は life.js の sky() の あとに 少し変える・画面の上の ふぶきと オーロラは #wx（style.css）
 import { T } from '../engine/core.js';
@@ -14,6 +14,7 @@ import { hub } from './logistics.js';
 import { sfx } from './sound.js';
 import { updHud } from './hud.js';
 import { shoreSpot, boatIn, boatOut, updVisits, visitsReset, treasurePlan } from './visits.js';
+import { whaleIn, whaleOut, updWhale } from './whale.js';
 
 const wxEl = document.getElementById('wx');
 
@@ -34,8 +35,9 @@ export function newDay() {
   G.evGot = 0;
   if (G.day < EVT.first || G.day - (G.evLast || -99) <= EVT.gap + 1 || r() >= EVT.chance) return;
   const list = Object.entries(EVENTS).filter(([id, d]) => (G.stage || 1) >= d.stage && G.day >= d.day && id !== G.evPrev);
-  let n = list.reduce((a, [, d]) => a + d.w, 0) * r();
-  for (const [id, d] of list) if ((n -= d.w) <= 0) { startEv(id); break; }
+  const mk = G.blds.some(b => b.def.trade && !b.site) ? TUNE.marketTrade : 1, w = (id, d) => d.w * (id === 'peddler' ? mk : 1);   // 市場が あると 行商が 来やすい
+  let n = list.reduce((a, [id, d]) => a + w(id, d), 0) * r();
+  for (const [id, d] of list) if ((n -= w(id, d)) <= 0) { startEv(id); break; }
 }
 // できごとを きょうに（確かめ用のボタンからも）
 export function startEv(id) {
@@ -118,15 +120,17 @@ let cur = null, forG = null, wxK = 0, wxKind = '', wxT = 0;
 const cBg = new T.Color(), STORM = new T.Color(0xa8bbcf), AUR = new T.Color(0x1e6b72);
 export function updEvents(dt) {
   const G = ctx.G; if (!G) return;
-  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
+  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); whaleOut(true); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
   const id = evNow();
   if (id !== cur) {
     const was = cur; cur = id;
     if (was === 'seals') sealsOut(resume);
     if (was === 'peddler') boatOut(resume);
+    if (was === 'whale') whaleOut(resume);
     if (was && !resume && EVENTS[was].end) ctx.fx.toast(EVENTS[was].end);
     if (id === 'seals') sealsIn();
     if (id === 'peddler') boatIn(resume);
+    if (id === 'whale') whaleIn(resume);
     if (id === 'treasure' && !resume) G.driftQ.push(treasurePlan());
     if (id && !resume && EVENTS[id].start) ctx.fx.toast(EVENTS[id].start);
     if (id === 'storm' && !resume) for (const h of G.helpers) if (!h.inside && !['sleep', 'enter', 'eat', 'wake'].includes(h.state)) { h.play = null; h.pos.y = 0; h.state = 'idle'; h.t = ctx.rnd() * .5; }
@@ -151,5 +155,5 @@ export function updEvents(dt) {
     if (wxEl.className !== cls) wxEl.className = cls;
     wxEl.style.opacity = wxK.toFixed(2);
   }
-  updSeals(dt); updSnow(dt); updVisits(dt, id);
+  updSeals(dt); updSnow(dt); updVisits(dt, id); updWhale(dt, id);
 }
