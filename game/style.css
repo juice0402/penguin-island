@@ -96,12 +96,12 @@ button.glass{font:inherit;cursor:pointer}
 #hint.warn{color:#4a1d00;font-weight:800;border-left-color:#d9620a;text-shadow:0 0 2px rgba(255,236,210,.9);background:linear-gradient(90deg,rgba(255,150,50,.9),rgba(255,184,104,.72)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
 /* ペンギンの言葉：ふきだしなし。体から ポロっと とび出す（.big は金の大きい字・.warn は だいじな知らせの札・.zz は ねごと） */
 #fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
-.fl{position:absolute;left:0;top:0;font-weight:800;font-size:14px;color:#fff;white-space:nowrap;will-change:transform;text-shadow:var(--out)}
+.fl{position:absolute;left:0;top:0;font-weight:800;font-size:calc(14px * var(--fz,1));color:#fff;white-space:nowrap;will-change:transform;text-shadow:var(--out)}
 .fl span{display:inline-block;transform-origin:50% 100%;animation:flpop .34s cubic-bezier(.2,1.7,.45,1) both}
 @keyframes flpop{from{transform:scale(.15) translateY(40%)}to{transform:scale(1)}}
-.fl.big{font-size:24px;color:var(--gold);text-shadow:var(--out),0 0 12px rgba(255,186,60,.7)}
-.fl.warn{font-size:12px;font-weight:800;padding:3px 9px 3px 7px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border-left:3px solid #d9620a;text-shadow:none}
-.fl.zz{font-size:13px;color:#d6ecff}
+.fl.big{font-size:calc(24px * var(--fz,1));color:var(--gold);text-shadow:var(--out),0 0 12px rgba(255,186,60,.7)}
+.fl.warn{font-size:calc(12px * var(--fz,1));font-weight:800;padding:3px 9px 3px 7px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border-left:3px solid #d9620a;text-shadow:none}
+.fl.zz{font-size:calc(13px * var(--fz,1));color:#d6ecff}
 .fl.warn span,.fl.zz span{animation:none}
 #stick,#ghost{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:2;pointer-events:none}
 #stick{border:2px solid rgba(255,255,255,.9);background:rgba(9,42,72,.2)}
@@ -124,10 +124,10 @@ button.glass{font:inherit;cursor:pointer}
 #tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:var(--ink);color:#fff;cursor:pointer}
 #tune .row button.sub{background:#e3eef7;color:var(--ink)}
 /* 工事の札（建物の上にうかぶ） */
-.tag{position:absolute;left:0;top:0;font-weight:700;font-size:11px;color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border-left:2px solid var(--gold);padding:2px 8px;white-space:nowrap;will-change:transform}
+.tag{position:absolute;left:0;top:0;font-weight:700;font-size:calc(11px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border-left:2px solid var(--gold);padding:2px 8px;white-space:nowrap;will-change:transform}
 .tag span{display:inline-flex;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
 .tag span+span{margin-left:7px}
-.tag svg{width:14px;height:14px}
+.tag svg{width:1.27em;height:1.27em}
 .tag .lack{color:var(--danger)}
 /* 建てる（下のまんなか・光る氷の板。うしろに光と、両がわに線とひし形 #bDeco） */
 #buildBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:3;display:flex;align-items:center;gap:8px;height:52px;padding:0 30px 0 22px;font-weight:800;font-size:17px;letter-spacing:.14em;
@@ -204,6 +204,6 @@ button.glass{font:inherit;cursor:pointer}
   #buildBtn svg{width:30px;height:30px}
   #bDeco{width:340px;height:86px}
   #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 92px)}
-  .tag{font-size:12.5px;padding:3px 9px}
-  .tag svg{width:17px;height:17px}
+  .tag{font-size:calc(12.5px * var(--fz,1));padding:3px 9px}
+  .tag svg{width:1.36em;height:1.36em}
 }

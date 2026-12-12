@@ -81,12 +81,21 @@ export function updMood(dt) {
     mc[j] = a; mc[j + 1] = a * .84; mc[j + 2] = a * .58;
   }
   mo.geometry.attributes.position.needsUpdate = true; mo.geometry.attributes.color.needsUpdate = true;
-  halos(n); panels(dt);
+  halos(n); panels(dt); zoomFx();
   // 画面のあたたかい光（夕方は少し強く・夜は弱く）。0.5秒ごと
   if ((warmT -= dt) <= 0 && moodEl) {
     warmT = .5; const h = G.clock, eve = h > 15.5 && h < 20 ? 1 - Math.abs(h - 17.75) / 2.25 : 0;
     moodEl.style.opacity = (TUNE.warm * (1 + eve * .4) * (1 - n * .7)).toFixed(2);
   }
+}
+
+// 引いたり よったりしたとき：キラキラは島と同じ大きさで（C.s＝1マスの画面の点の数）、ペンギンの言葉と工事の札も少し小さく（--fz・0.6〜1.15）
+const fxEl = document.getElementById('fx');
+let lastS = 0;
+function zoomFx() {
+  const C = ctx.camApi; if (!C || C.s === lastS) return; lastS = C.s;
+  sp.material.size = .3 * C.s; mo.material.size = .17 * C.s;
+  const r = Math.max(.6, Math.min(1.15, C.s * TUNE.viewTiles / C.v.w)); fxEl.style.setProperty('--fz', r.toFixed(3));
 }
 
 // 画面の板：とうめい度 TUNE.uiAlpha・字の色 TUNE.uiDark（1 黒・0 白）・ときどき1まいだけ キラッ（TUNE.glint＝回数。0 で なし）
