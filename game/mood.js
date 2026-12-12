@@ -100,7 +100,7 @@ function panels(dt) {
   glintT = (2.5 + rnd() * 4) / TUNE.glint;
   const list = [...app.querySelectorAll('.glass,.sheet')].filter(e => e.offsetParent && !e.classList.contains('off') && !e.classList.contains('glint') && (e.id !== 'toast' || e.classList.contains('on')));
   const el = list[Math.floor(rnd() * list.length)]; if (!el) return;
-  el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 900);
+  el.style.setProperty('--gx', el.offsetWidth + 16 + 'px'); el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 900);
 }
 
 // あかりの まわりの光の輪（昼もうっすら・夜は しっかり）
