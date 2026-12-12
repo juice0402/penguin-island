@@ -26,7 +26,7 @@
 - jobs.js：なかまの考え think（くらし → 運ぶ → 係の仕事 → あそぶ）・updHelper・道 stepPath/goNear/goAdj/goTo/rectAdj・ほる hitIce・釣る catchFish・入れる deliver/deliverTo・係えらび pickRole
 - carry.js：はこぶ仕事（工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
 - life.js：時こくと明るさ updClock/setClock（SKY の表・光る物 glows は昼も TUNE.dayGlow だけ うっすら・夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・あそぶ goPlay/goPlayAt/updPlay
-- mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（Sprite）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。乱数はゲームとべつ
+- mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（Sprite）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。画面の板 panels：とうめい度 --pa（uiAlpha）・字の色（uiDark）・夜（.nite）・ときどき1まいに .glint（glint）。乱数はゲームとべつ
 - kitchen.js：なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
 - logistics.js：運びこむ所 dropPoints/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
 - build.js：建物（置けるか whyNot・置く place・できあがり finish・かたづける removeB・移す moveB・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
@@ -38,7 +38,7 @@
 - settings.js：せっていの札（上のカードの ⚙）。音のオンオフ（BGM と効果音いっしょ）・下に音のクレジット（行は JS で .srow を足す）。「最初から」：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
 - scenes.js：場面 start・drift・friend・cook・rescue・village・evening・night・build（?scene=）
 - save.js：セーブ（localStorage のキー penguin-island-save・形の版 v1）。いまの島をまとめる snapshot・入れる saveGame（TUNE.saveEvery 秒ごと・とじる／うしろに回すとき・大事なこと〔建てる・できた・こわす・移す・Lv・なかま・係〕のあとは ctx.saveSoon() でつぎのこま）・開いたら続きから loadGame・最初から resetGame。場面（?scene=）のときは読まない・書かない。運んでいる物・すべり台・しかけ網・なべの中は、ためた物とテーブルの料理にまとめる。とちゅうの流氷は driftQ の先頭へ。地図の大きさ（W・H）が変わると前のセーブは使わない → 地図を広げるときは、ずらして読む直しを足す。工事中の建物は7つめに トントンの進み t。かたづけた かざりは g.decoCut。よける shelveSave（キー＋-bad・開き直すと「セーブが よめなかった」の知らせ）・止める stopSave。セーブできないときは 1回だけ知らせる
-- style.css：画面の見た目「光る氷」（12/11）：形は氷のカット（clip-path で角を斜めに）・色は すきとおった空色の板・白く光るふち・白い字（.glass・.sheet・--pG）。backdrop-filter は使わない。建てるは下のまんなか（うしろの光と、両がわの線とひし形 #bDeco）。#mood は画面のあたたかい光。カメラの下の余白は #dockSpace の高さ（main.js の layout）
+- style.css：画面の見た目「氷」（12/12）：形は氷のカット（clip-path で角を斜めに）・色は 半とうめいの白い氷・黒い字・左上に切り口の光（.glass・.sheet）。色は #app の変数（--txt・--pT/--pB・--pa など）。#app.wtxt は青い板・白い字（くらべる用）・#app.nite は夜の板。キラッは .glint（::after の光のすじ＋::before の星・transform だけ）。backdrop-filter は使わない。建てるは下のまんなか（うしろの光と、両がわの線とひし形 #bDeco）。#mood は画面のあたたかい光。カメラの下の余白は #dockSpace の高さ（main.js の layout）
 
 ## game/data/（中身を足すのはここだけ）
 - tune.js：数字の表 TUNE と調整パネルの行 TUNE_UI

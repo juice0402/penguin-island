@@ -1,10 +1,11 @@
 /* ぺたぺたアイランドの画面（3D は全面・上に島のようす・下に建てる）
    形は「氷のカット」：角を斜めに切る（clip-path）。色は「光る氷」：すきとおった空色の板・白く光るふち・白い字（12/11）。半丸の形と、うしろのぼかし（backdrop-filter・スマホで重い）は使わない */
-:root{color-scheme:light;--ink:#0f3556;--txt:#fff;--sub:#d2ebff;--sea:#2a82c4;--acc:#ff9a3c;--or:#ffc46b;--gold:#ffd36b;--cy:#c4f1ff;--navy:#14467e;
-  --pG:linear-gradient(180deg,rgba(84,150,222,.9),rgba(34,92,172,.92));--ln:rgba(255,255,255,.95);--lnS:rgba(255,255,255,.32);
+:root{color-scheme:light;--ink:#0f3556;--pa:.55;--sea:#2a82c4;--acc:#ff9a3c;--or:#ffc46b;--gold:#ffd36b;--cy:#c4f1ff;--navy:#14467e;
+  --ln:rgba(255,255,255,.95);
+  --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0L11.6 8.4 20 10 11.6 11.6 10 20 8.4 11.6 0 10 8.4 8.4z' fill='%23fff' stroke='%2378c8ff' stroke-width='.7'/%3E%3C/svg%3E");
   --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Crect y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='58' y='1.5' width='5' height='5' transform='rotate(45 60.5 4)' fill='%23fff'/%3E%3C/svg%3E");
   --decoR:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Crect x='11' y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='3' y='1.5' width='5' height='5' transform='rotate(45 5.5 4)' fill='%23fff'/%3E%3C/svg%3E");
-  --shine:inset 0 9px 12px -8px rgba(255,255,255,.55),inset 0 -8px 14px -10px rgba(190,236,255,.6);--ts:0 1px 0 rgba(8,40,90,.6),0 1px 3px rgba(8,40,90,.6);
+  --shine:inset 0 9px 12px -8px rgba(255,255,255,.55),inset 0 -8px 14px -10px rgba(190,236,255,.6);
   --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);--cutS:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
   --out:1px 1px 0 var(--navy),-1px 1px 0 var(--navy),1px -1px 0 var(--navy),-1px -1px 0 var(--navy),0 2px 0 var(--navy),0 3px 6px rgba(6,34,59,.45)}
 *{box-sizing:border-box;min-width:0}
@@ -18,8 +19,28 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 #mood{position:absolute;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(90% 55% at 82% -6%,rgba(255,208,140,.36),rgba(255,208,140,0) 70%),radial-gradient(120% 50% at 50% 115%,rgba(255,176,110,.18),rgba(255,176,110,0) 70%),radial-gradient(140% 95% at 50% 48%,rgba(10,40,100,0) 58%,rgba(10,40,100,.24))}
 /* 板（.glass・.sheet）：すきとおった空色の板に白く光るふち。角は左上と右下を切る */
+/* 色（ふつう＝氷：半とうめいの白い氷・黒い字。#app.wtxt＝青い板・白い字）。--pT・--pB は板の上と下の色・--pa は とうめい度（mood.js が TUNE.uiAlpha から・下の札は .9） */
+#app{--txt:#10324f;--sub:#46677f;--ts:0 1px 0 rgba(255,255,255,.7);--lnS:rgba(16,50,79,.16);--acc2:#2a86d6;--trk:rgba(16,50,79,.13);--chip:rgba(16,50,79,.07);--danger:#c2392b;--full:#d9680f;
+  --pT:236,249,255;--pB:166,218,248;--edge:rgba(104,178,232,.9);--facet:rgba(255,255,255,.5);--icoF:drop-shadow(0 0 .7px rgba(16,50,79,.9));
+  --btn:rgba(255,255,255,.55);--onBg:#10324f;--onTx:#fff;--mainBg:linear-gradient(180deg,#56aef0,#2a7fd0);--mainTx:#fff;--tagBg:rgba(246,252,255,.86);--bBg:linear-gradient(180deg,rgba(252,254,255,.88),rgba(184,226,250,.82))}
+#app.wtxt{--txt:#fff;--sub:#d2ebff;--ts:0 1px 0 rgba(8,40,90,.6),0 1px 3px rgba(8,40,90,.6);--lnS:rgba(255,255,255,.32);--acc2:#fff;--trk:rgba(255,255,255,.22);--chip:rgba(255,255,255,.18);--danger:#ffb3a6;--full:#ffc46b;
+  --pT:84,150,222;--pB:34,92,172;--edge:rgba(200,236,255,.4);--facet:rgba(255,255,255,.16);--icoF:drop-shadow(0 0 1.2px #fff) drop-shadow(0 1px 1px rgba(8,40,90,.65));
+  --btn:rgba(255,255,255,.12);--onBg:#fff;--onTx:#14467e;--mainBg:linear-gradient(180deg,#fff,#d6efff);--mainTx:#14467e;--tagBg:rgba(44,104,180,.86);--bBg:linear-gradient(180deg,rgba(150,206,250,.9),rgba(66,136,214,.9))}
+/* 板（.glass・.sheet）：半とうめいの氷に白く光るふち。左上に氷の切り口の光（--facet）。角は左上と右下を切る */
 .glass,.sheet{border:1.5px solid transparent;border-radius:0;color:var(--txt);clip-path:var(--cut);text-shadow:var(--ts);box-shadow:var(--shine);
-  background:var(--pG) padding-box,linear-gradient(180deg,var(--ln),rgba(200,236,255,.35)) border-box}
+  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa))) padding-box,linear-gradient(180deg,var(--ln) 40%,var(--edge)) border-box}
+.glass{position:relative}
+#app.nite:not(.wtxt){--pT:206,228,248;--pB:140,184,226;--facet:rgba(255,255,255,.3)}
+/* キラッ：ときどき1まいだけ、光の すじが ななめに走る（mood.js が .glint をつける・transform だけ動かすので軽い） */
+.glass::after,.sheet::after{content:'';position:absolute;top:-4px;bottom:-4px;left:0;width:70%;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 18%,rgba(220,246,255,.55) 38%,#fff 47%,#fff 50%,rgba(220,246,255,.5) 58%,rgba(255,255,255,0) 76%)}
+.glass::before,.sheet::before{content:'';position:absolute;right:7px;top:2px;width:15px;height:15px;z-index:1;pointer-events:none;opacity:0;background:var(--star) center/contain no-repeat}
+#buildBtn::before{right:auto;left:12px}
+.glint::after{animation:glint .85s cubic-bezier(.3,.1,.3,1)}
+.glint::before{animation:star .9s ease-out .25s}
+@keyframes glint{from{opacity:1;transform:translateX(-110%)}to{opacity:1;transform:translateX(170%)}}
+@keyframes star{0%{opacity:0;transform:scale(.2) rotate(0)}35%{opacity:1;transform:scale(1.15) rotate(45deg)}100%{opacity:0;transform:scale(.3) rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.glint::after,.glint::before{animation:none}}
 button.glass{font:inherit;cursor:pointer}
 /* 上：島のようす（Lv の輪・ためた物）と ⚙。タップで くわしく */
 #hud{position:absolute;top:0;left:0;right:0;z-index:3;padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
@@ -27,9 +48,9 @@ button.glass{font:inherit;cursor:pointer}
 #pill{pointer-events:auto;display:flex;align-items:center;gap:4px;height:44px;padding:0 12px 0 6px}
 .ring{position:relative;flex:none;width:36px;height:36px;display:grid;place-content:center;justify-items:center;line-height:1}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:3;stroke:rgba(255,255,255,.25)}
-#lvArc{stroke:#fff;stroke-dasharray:0 100;transition:stroke-dasharray .5s}
-.ring small{font-size:8px;font-weight:800;color:var(--cy);letter-spacing:.06em}
+.ring circle{fill:none;stroke-width:3;stroke:var(--trk)}
+#lvArc{stroke:var(--acc2);stroke-dasharray:0 100;transition:stroke-dasharray .5s}
+.ring small{font-size:8px;font-weight:800;color:var(--acc2);letter-spacing:.06em}
 .ring b{font-size:15px;font-weight:800}
 #pill.up .ring{animation:lvup 1.2s ease}
 @keyframes lvup{30%{transform:scale(1.28)}60%{transform:scale(.94)}}
@@ -37,9 +58,9 @@ button.glass{font:inherit;cursor:pointer}
 .st{display:flex;align-items:center;gap:3px;padding:0 6px;white-space:nowrap}
 .st+.st{border-left:1px solid var(--lnS)}
 .st svg{width:18px;height:18px;flex:none}
-.st svg,.mitems svg,.tag svg,.bc svg{filter:drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 .6px #fff) drop-shadow(0 1px 1px rgba(8,40,90,.65))}
+.st svg,.mitems svg,.tag svg,.bc svg{filter:var(--icoF)}
 .st b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-.st b.full{color:var(--or)}
+.st b.full{color:var(--full)}
 #setBtn{pointer-events:auto;flex:none;width:44px;height:44px;padding:11px;clip-path:var(--cutS)}
 #setBtn svg{display:block;width:100%;height:100%}
 #tuneBtn{pointer-events:auto;position:absolute;right:0;top:52px;font-weight:800;font-size:12px;padding:0 12px;min-height:30px;clip-path:var(--cutS)}
@@ -47,12 +68,12 @@ button.glass{font:inherit;cursor:pointer}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
 .mrow.sub{font-weight:600;font-size:12px;margin-top:9px;padding-top:8px;border-top:1px solid var(--lnS)}
 .mrow b{font-weight:800;font-variant-numeric:tabular-nums}
-.clock{font-size:12px;white-space:nowrap;background:rgba(255,255,255,.18);color:#fff;padding:2px 8px}
-.clock i{font-style:normal;color:var(--or)}
-.clock.night{background:rgba(10,30,70,.4)}
+.clock{font-size:12px;white-space:nowrap;background:var(--chip);color:var(--txt);padding:2px 8px}
+.clock i{font-style:normal;color:#e07a20}
+.clock.night{background:rgba(10,30,70,.4);color:#fff;text-shadow:none}
 .mbar{display:flex;align-items:center;gap:8px;margin-top:6px}
-.bar{flex:1;height:6px;background:rgba(255,255,255,.2);overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#fff;box-shadow:0 0 6px #bdeeff;transition:width .3s}
+.bar{flex:1;height:6px;background:var(--trk);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
 .mbar small{font-size:11px;white-space:nowrap;opacity:.8}
 .mitems{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:9px;font-size:12px}
 .mitems span{display:flex;align-items:center;gap:4px}
@@ -60,10 +81,10 @@ button.glass{font:inherit;cursor:pointer}
 .mitems b{margin-left:auto;font-variant-numeric:tabular-nums}
 /* お知らせ（両はしが とがった帯）・ヒント */
 #toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;z-index:4;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 28px;max-width:calc(100% - 32px);width:max-content;white-space:nowrap;text-align:center;line-height:1.45;pointer-events:none;
-  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);background:linear-gradient(180deg,rgba(78,140,210,.88),rgba(40,96,172,.88)) padding-box,linear-gradient(90deg,#ffe3a0,#fff,#ffe3a0) border-box}
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);background:var(--bBg) padding-box,linear-gradient(90deg,#ffd77a,#fff,#ffd77a) border-box}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:3;width:max-content;max-width:min(calc(100% - 32px),420px);padding:7px 14px 7px 12px;font-size:12.5px;line-height:1.45;text-align:center;pointer-events:none;
-  clip-path:none;border:0;border-left:3px solid #fff;background:var(--pG)}
+  clip-path:none;border:0;border-left:3px solid var(--acc2)}
 #app:has(#buildBtn[hidden]) #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
 #hint.off{visibility:hidden}
 #hint.warn{background:rgba(255,140,50,.95);color:#2a1300;border-left-color:#fff;font-weight:800}
@@ -80,9 +101,9 @@ button.glass{font:inherit;cursor:pointer}
 #stick{border:2px solid rgba(255,255,255,.9);background:rgba(9,42,72,.2)}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(9,42,72,.3)}
 #ghost{border:2px dashed rgba(255,255,255,.8);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;text-align:center;line-height:1.3;text-shadow:0 1px 0 rgba(9,42,72,.6)}
-#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--txt);font-weight:800;font-size:16px;letter-spacing:.08em;z-index:5;background:radial-gradient(circle at 50% 35%,#7cc2f2,#2a6fb4);text-shadow:var(--ts);padding:24px;text-align:center}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;letter-spacing:.08em;z-index:5;background:radial-gradient(circle at 50% 35%,#7cc2f2,#2a6fb4);text-shadow:var(--ts);padding:24px;text-align:center}
 #loading small{font-size:12px;font-weight:600;opacity:.85;letter-spacing:0}
-#loading button{margin-top:16px;font:inherit;font-weight:800;color:var(--txt);background:rgba(143,227,255,.14);border:1px solid var(--cy);padding:10px 24px;cursor:pointer;clip-path:var(--cutS)}
+#loading button{margin-top:16px;font:inherit;font-weight:800;color:#fff;background:rgba(143,227,255,.14);border:1px solid var(--cy);padding:10px 24px;cursor:pointer;clip-path:var(--cutS)}
 #dockSpace{position:absolute;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 82px);visibility:hidden;pointer-events:none}
 /* 調整パネル（?dev=1 のときだけ） */
 #tune{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:7;width:min(calc(100% - 24px),440px);max-height:62%;overflow:auto;background:#fff;padding:12px 14px;box-shadow:0 3px 0 rgba(9,42,72,.28);font:600 14px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink)}
@@ -97,17 +118,17 @@ button.glass{font:inherit;cursor:pointer}
 #tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:var(--ink);color:#fff;cursor:pointer}
 #tune .row button.sub{background:#e3eef7;color:var(--ink)}
 /* 工事の札（建物の上にうかぶ） */
-.tag{position:absolute;left:0;top:0;font-weight:700;font-size:11px;color:var(--txt);text-shadow:var(--ts);background:rgba(44,104,180,.86);border-left:2px solid var(--gold);padding:2px 8px;white-space:nowrap;will-change:transform}
+.tag{position:absolute;left:0;top:0;font-weight:700;font-size:11px;color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border-left:2px solid var(--gold);padding:2px 8px;white-space:nowrap;will-change:transform}
 .tag span{display:inline-flex;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
 .tag span+span{margin-left:7px}
 .tag svg{width:14px;height:14px}
-.tag .lack{color:#ffb3a6}
+.tag .lack{color:var(--danger)}
 /* 建てる（下のまんなか・光る氷の板。うしろに光と、両がわに線とひし形 #bDeco） */
 #buildBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:3;display:flex;align-items:center;gap:8px;height:52px;padding:0 30px 0 22px;font-weight:800;font-size:17px;letter-spacing:.14em;
-  background:linear-gradient(180deg,rgba(150,206,250,.9),rgba(66,136,214,.9)) padding-box,linear-gradient(180deg,#fff,rgba(210,240,255,.55)) border-box}
-#buildBtn svg{width:26px;height:26px;flex:none;filter:drop-shadow(0 1px 1px rgba(12,52,104,.5))}
-#buildBtn svg rect{fill:#fff}
-#buildBtn svg rect:last-child{fill:#d3ecff}
+  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,var(--bBg) padding-box,linear-gradient(180deg,#fff,rgba(210,240,255,.55)) border-box}
+#buildBtn svg{width:26px;height:26px;flex:none}
+#buildBtn svg rect{fill:var(--txt)}
+#buildBtn svg rect:last-child{fill:var(--acc2)}
 #buildBtn:active{transform:translateX(-50%) scale(.97)}
 #buildBtn .nb{display:none;position:absolute;top:3px;right:4px;background:var(--gold);color:#3a2400;text-shadow:none;font-size:9px;font-weight:800;letter-spacing:0;padding:0 5px;clip-path:var(--cutS)}
 #bDeco{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:2;width:300px;height:76px;pointer-events:none;
@@ -115,16 +136,16 @@ button.glass{font:inherit;cursor:pointer}
 #buildBtn[hidden]+#bDeco{display:none}
 #buildBtn.new .nb{display:block}
 /* 下から出る札（なかま・建てる・せってい） */
-.sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;--pG:linear-gradient(180deg,rgba(82,146,214,.95),rgba(38,94,168,.95))}
-.sheet button{font:inherit;font-weight:800;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:0;background:rgba(255,255,255,.12);min-height:40px;padding:0 10px;cursor:pointer;clip-path:var(--cutS)}
-.sheet button.on{background:#fff;color:var(--navy);border-color:#fff;text-shadow:none}
-.sheet button.main{background:linear-gradient(180deg,#fff,#d6efff);color:var(--navy);border-color:#fff;text-shadow:none}
+.sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;--pa:.9}
+.sheet button{font:inherit;font-weight:800;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:0;background:var(--btn);min-height:40px;padding:0 10px;cursor:pointer;clip-path:var(--cutS)}
+.sheet button.on{background:var(--onBg);color:var(--onTx);border-color:var(--onBg);text-shadow:none}
+.sheet button.main{background:var(--mainBg);color:var(--mainTx);border-color:transparent;text-shadow:none}
 .ph{display:flex;align-items:center;gap:8px}
 .ph b{font-size:17px;letter-spacing:.06em}
 .ph span{flex:1;font-size:12px;color:var(--sub)}
 .ph button{min-height:34px;font-size:12px;padding:0 14px}
 .pm{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}
-.pm i{width:90px;height:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.pm i{width:90px;height:6px;background:var(--trk);overflow:hidden}
 .pm i b{display:block;height:100%;background:#5fd47a}
 .pm i b.low{background:#ff8a4a}
 .pr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -138,7 +159,7 @@ button.glass{font:inherit;cursor:pointer}
 .bc .cost span{display:flex;align-items:center;gap:1px}
 .bc svg{width:15px;height:15px}
 .bc small{font-size:10px;font-weight:600;line-height:1.3;color:var(--sub)}
-.bc.on small{color:#0d3352}
+.bc.on small{color:inherit;opacity:.8}
 .bc:disabled{opacity:.45;cursor:default}
 .tbar{display:flex;gap:6px;margin-top:8px}
 .tbar button{flex:1}
@@ -153,12 +174,12 @@ button.glass{font:inherit;cursor:pointer}
 #sMsg{margin:8px 0;font-size:13px;line-height:1.6}
 .sbtns{display:flex;gap:8px}
 .sbtns button{flex:1;min-height:52px}
-#sHold{position:relative;overflow:hidden;background:rgba(255,110,90,.16);color:#ffb3a6;border-color:rgba(255,110,90,.4);-webkit-touch-callout:none;touch-action:none}
+#sHold{position:relative;overflow:hidden;background:rgba(255,110,90,.16);color:var(--danger);border-color:rgba(255,110,90,.4);-webkit-touch-callout:none;touch-action:none}
 #sHold i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:rgba(255,110,90,.45)}
 #sHold span{position:relative}
 #sHold .b,#sHold.on .a{display:none}
 #sHold.on .b{display:inline}
-#sTip{margin:6px 0 0;min-height:1.4em;font-size:12px;color:#ffb3a6;text-align:center}
+#sTip{margin:6px 0 0;min-height:1.4em;font-size:12px;color:var(--danger);text-align:center}
 /* 大きい画面（iPad など）：上の帯・ヒント・お知らせ・建てる・札を ひとまわり大きく */
 @media (min-width:480px) and (min-height:600px){
   .hbar{max-width:560px}

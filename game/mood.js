@@ -81,12 +81,26 @@ export function updMood(dt) {
     mc[j] = a; mc[j + 1] = a * .84; mc[j + 2] = a * .58;
   }
   mo.geometry.attributes.position.needsUpdate = true; mo.geometry.attributes.color.needsUpdate = true;
-  halos(n);
+  halos(n); panels(dt);
   // 画面のあたたかい光（夕方は少し強く・夜は弱く）。0.5秒ごと
   if ((warmT -= dt) <= 0 && moodEl) {
     warmT = .5; const h = G.clock, eve = h > 15.5 && h < 20 ? 1 - Math.abs(h - 17.75) / 2.25 : 0;
     moodEl.style.opacity = (TUNE.warm * (1 + eve * .4) * (1 - n * .7)).toFixed(2);
   }
+}
+
+// 画面の板：とうめい度 TUNE.uiAlpha・字の色 TUNE.uiDark（1 黒・0 白）・ときどき1まいだけ キラッ（TUNE.glint＝回数。0 で なし）
+const app = document.getElementById('app'), root = document.documentElement;
+let glintT = 2.5, pa = -1, dk = -1, nite = null;
+function panels(dt) {
+  if (pa !== TUNE.uiAlpha) { pa = TUNE.uiAlpha; root.style.setProperty('--pa', pa); }
+  if (dk !== TUNE.uiDark) { dk = TUNE.uiDark; app.classList.toggle('wtxt', dk < .5); }
+  const nt = nightK() > .6; if (nt !== nite) { nite = nt; app.classList.toggle('nite', nt); }   // 夜は 板も少し くらく
+  if (!TUNE.glint || (glintT -= dt) > 0) return;
+  glintT = (2.5 + rnd() * 4) / TUNE.glint;
+  const list = [...app.querySelectorAll('.glass,.sheet')].filter(e => e.offsetParent && !e.classList.contains('off') && !e.classList.contains('glint') && (e.id !== 'toast' || e.classList.contains('on')));
+  const el = list[Math.floor(rnd() * list.length)]; if (!el) return;
+  el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 900);
 }
 
 // あかりの まわりの光の輪（昼もうっすら・夜は しっかり）
