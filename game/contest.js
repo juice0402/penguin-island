@@ -16,7 +16,7 @@ let C = null, medals = [];
 export function contestStart(resume) {
   const G = ctx.G; C = { sc: new Map() };
   for (const h of G.helpers) {
-    if (h.cRole) continue; h.cRole = h.role;
+    if ('cRole' in h) continue; h.cRole = h.role;   // もとの係（null でも 大会の間は 持っている＝'cRole' in h）
     if (h.role !== 'fish') { setRole(h, 'fish'); if (!resume) ctx.fx.float('がんばる！', h.pos, 1.3); }
     if (!resume && ['play', 'idle'].includes(h.state) && !h.inside) { endPlay(h); h.state = 'idle'; h.t = ctx.rnd() * .6; }   // あそびを やめて つりへ
   }
@@ -28,7 +28,7 @@ export function contestCatch(e, k) {
 }
 export function contestEnd(resume) {
   const G = ctx.G; if (!C) return;
-  for (const h of G.helpers) if (h.cRole) { setRole(h, h.cRole); delete h.cRole; }
+  for (const h of G.helpers) if ('cRole' in h) { setRole(h, h.cRole); delete h.cRole; }
   const sc = C.sc; C = null; if (resume) return;
   let best = null, bn = 0; for (const [e, n] of sc) if (n > bn && (e === G.player || G.helpers.includes(e))) { bn = n; best = e; }
   if (!best) { ctx.fx.toast('だれも つれなかった…'); return; }
