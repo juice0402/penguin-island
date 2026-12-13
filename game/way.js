@@ -38,6 +38,13 @@ function targets(skip, under) {
     if (isSlide(b.def)) for (const t of slideEnds(b.def, b.x, b.y, b.rot)) out.push([t]);
   }
   for (const o of G.holes) out.push(ring(o.x, o.y, 1, 1));
+  // 氷・木・岩など ほれる物：つながった かたまりごとに、どこか 1つから ほれれば よい（本島は 生えなおさないので とじこめない）
+  const seen = new Set(), gr = G.gr;
+  for (const [k, q] of G.ice) {
+    if (seen.has(k)) continue; seen.add(k); const acc = [], st = [q];
+    while (st.length) { const c = st.pop(); for (const [dx, dy] of D4) { const X = c.x + dx, Y = c.y + dy, kk = gr.key(X, Y), n = G.ice.get(kk); if (!n) acc.push([X, Y]); else if (!seen.has(kk)) { seen.add(kk); st.push(n); } } }
+    out.push(acc);
+  }
   out.push(ring(G.bench.x, G.bench.y, 1, 1));
   for (const e of [G.player, ...G.helpers]) {   // 置く所に 立っている子は 歩いて 出るので 見ない
     if (e.inside) continue; const t = G.gr.walk(...tileOf(e)) || !e.stand ? tileOf(e) : e.stand;
@@ -45,6 +52,8 @@ function targets(skip, under) {
   }
   return out;
 }
+// いま まん中から 歩いて 行ける マス（1 が 行ける・y*W+x）。流氷が くっつく所（drift.js）
+export const reachNow = () => reach(ctx.G.gr.walk);
 // 前（いま）は 行けたのに、あと（walk2）では 行けなくなる所が あるか
 function cuts(after, skip, under) {
   const before = reach(ctx.G.gr.walk);

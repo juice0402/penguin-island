@@ -1,10 +1,12 @@
 // 漂流の表
 // PLANS：時間でくる「材料の漂流」にのってくる物（ランダムに1つ）
+// 本島は 生えなおさないので、氷と木は ここから（ice 氷のかたまり・log 流木＝なかまの ほり係も ほる・生えなおさない）
 export const PLANS = [
-  ['wood', 'fishbox'],
-  ['wood', 'wood'],
-  ['fishbox', 'wood'],
-  ['ore', 'wood'],      // いしの岩（Lv5 から）
+  ['ice', 'ice', 'log', 'log', 'log', 'fishbox'],
+  ['ice', 'log', 'log', 'log', 'log', 'wood'],
+  ['ice', 'ice', 'ice', 'log', 'log', 'wood'],
+  ['ice', 'ice', 'log', 'log', 'log', 'wood'],
+  ['ore', 'ore', 'ice', 'log', 'log', 'log'],      // いしの岩（Lv5 から）
 ];
 // BY_LV：にぎわいの Lv が上がったときにくる流氷（仲間はここでだけくる）。toast：流れてくるときのお知らせ
 export const BY_LV = {
@@ -25,5 +27,7 @@ export const CARGO = {
   bottle: { unlock: 'yaki', big: 'レシピ！', toast: 'やき魚が 作れるように！' },
   frozen: { frozen: true },
   ore: { ore: true },     // いしの岩（ほると いし）
+  ice: { node: 'ice' },   // 氷のかたまり（ほると こおり）
+  log: { node: 'wood' },  // 流木（つつく・きると もくざい）
   treasure: { treasure: true },   // 宝箱（ひろうと data/trade.js の TREASURE）
 };
