@@ -36,7 +36,8 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
     const d = document.createElement('div'), s = document.createElement('span');
     d.className = 'fl' + (cls ? ' ' + cls : ''); s.textContent = text; d.appendChild(s); fxEl.appendChild(d);
     const pop = !cls || cls === 'big';
-    F.floats.push({ d, p: new T.Vector3(pos.x, h || 1, pos.z), life: cls === 'warn' ? 1.8 : 1.2, vy: pop ? 2.4 : .7, vx: pop ? (rnd() - .5) * .9 : 0, pop });
+    F.floats.push({ d, p: new T.Vector3(pos.x, h || 1, pos.z), life: cls === 'warn' ? 1.8 : 1.2, vy: pop ? 2.4 : .7, vx: pop ? (rnd() - .5) * .9 : 0, pop, w: d.offsetWidth, h: d.offsetHeight, off: true });
+    d.style.display = 'none';   // 大きさを はかったら、場所が きまる まで かくす（左上に 一瞬 出ない）
   };
 
   // タップした所に、光の四角がふわっと広がる
@@ -69,12 +70,17 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
       if (m.y < .04 && p.g > 0) { m.y = .04; p.vy *= -.3; p.vx *= .6; p.vz *= .6; }
       p.m.scale.copy(p.base).multiplyScalar(Math.max(.01, Math.min(1, p.life / .3)));
     }
+    const VW = fxEl.clientWidth, VH = fxEl.clientHeight;   // 文字が 画面から はみ出さない（Codex の報告 art-irai#819 の 2）
     for (let i = F.floats.length - 1; i >= 0; i--) {
       const f = F.floats[i]; f.life -= dt;
       if (f.life <= 0) { f.d.remove(); F.floats.splice(i, 1); continue; }
       f.p.y += dt * f.vy; f.p.x += dt * f.vx;
       if (f.pop) { f.vy = Math.max(.15, f.vy - dt * 5.5); f.vx *= Math.max(0, 1 - dt * 3); }
-      const [x, y] = camApi.project(f.p);
+      let [x, y] = camApi.project(f.p);
+      if (VW > 0) {   // 出す所が 画面の外なら 出さない（はしに 寄せると かさなる）・はしに 近ければ 中に おさめる
+        const off = x < 0 || x > VW || y < 0 || y > VH; if (off !== !!f.off) { f.off = off; f.d.style.display = off ? 'none' : ''; }
+        x = Math.min(Math.max(x, f.w / 2 + 4), VW - f.w / 2 - 4); y = Math.min(Math.max(y, f.h + 4), VH - 4);
+      }
       f.d.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
       f.d.style.opacity = Math.min(1, f.life / .35);
     }

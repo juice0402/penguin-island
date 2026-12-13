@@ -12,13 +12,13 @@
 - voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
-- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
+- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
 - audio.js：音 createAudio（BGM のループ music＝クロスフェード・ジングル jingle＝曲を小さく・効果音 play〔同じ音は gap 秒あける・12まで〕・コードの短い音 tone・オンオフ setOn・大きさ setVol）。最初のタッチで resume・うしろに回すと止める・読めない音は鳴らさないだけ
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
-- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
+- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（消えている間は 描かない＝gl.isContextLost()・three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
 - boot.js：よみこみの見はり（ふつうの script・main.js より先）。ファイルが とれない・はじまる前のエラー・45秒たっても はじまらない → 「ひらきなおす」ボタン
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
 - world.js：島づくり buildWorld（歩けるのは 雪 . と 桟橋 P）・ほれる物の種類 FIELD（木・いし・貝・海そう。かたさは data/tools.js の HP）・（地図 rows を 広い海 MAP.size の まん中に置く：mapOrigin〔ox・oy〕・baseRows）・雪のマス landTile・氷と岩 mkIce/removeIce（夜明けに 生えなおすのは G.field の 段階の土地と 植えた木。本島の 氷と木は 5つめ 1 の しるしで 生えなおさない＝TUNE.homeRegrow 0・12/13）・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds（影の範囲 shadowBox も 陸に合わせる）・夜明けに氷が生える regrowAll・ほれる物 mkIce（氷・いしの岩・雪の木〔give 'wood'・G.field に入れて 夜明けに生えなおす〕）・作業台 W（actKind 'bench'・G.bench）・島のかざり（氷の柱）mkDeco：通れない・上に建てると かたづく cutDeco（G.decoCut）
