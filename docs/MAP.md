@@ -12,7 +12,7 @@
 - voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
-- fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect（木や氷などは 物を光らせず 足もとの地面を 大きめに・TUNE.selRim/selGlow）。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
+- fx.js：かけら・湯気・ハート・雪しぶき・しぐさの 絵 emote（SVG・浮かぶ文字と 同じ 動き）・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect（木や氷などは 物を光らせず 足もとの地面を 大きめに・TUNE.selRim/selGlow）。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
 - audio.js：音 createAudio（BGM のループ music＝クロスフェード・ジングル jingle＝曲を小さく・効果音 play〔同じ音は gap 秒あける・12まで〕・コードの短い音 tone・オンオフ setOn・大きさ setVol）。最初のタッチで resume・うしろに回すと止める・読めない音は鳴らさないだけ
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch・つかむ onGrab/onGrabMove/onGrabEnd）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
@@ -27,7 +27,8 @@
 - carry.js：はこぶ仕事（頭に のせて 運ぶのは なかまだけ。リーダーは 工事に 着くと 上の欄＝ためた物から そのまま 入れる build.js の putStock・12/14／工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
 - life.js：時こくと明るさ updClock/setClock（6時に events.js の newDay）（SKY の表・光る物 glows は昼も TUNE.dayGlow だけ うっすら・夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・ふぶきは集まる（lifeThink）・あそぶ goPlay/goPlayAt/updPlay（warm＝ふぶき・sky＝オーロラ・bath＝温泉〔yuge.js の updBath・TUNE.bathSec〕）。あそびを やめるのは yuge.js の endPlay（温泉の中なら ふちへ もどす）
 - mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（ぜんぶで 1つの InstancedMesh＝カメラに向けた板・こさは 色）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。画面の板 panels：とうめい度 --pa（uiAlpha）・字の色（uiDark）・夜（.nite）・ときどき1まいに .glint（glint）・お知らせと ヒントの帯は bands（出たとき toastGlint の わりあい・ヒントは hintGlint 秒ごと・12/14）。乱数はゲームとべつ。まるい光 DOT と 星 STAR の絵は dust.js も使う
-- talk.js：ペンギンの ひとこと（12/14）。助けられた あいさつ greet（jobs.js の rescue から・ぶるるっ → たすかった〜 →〔はじめは リーダー・あとは そばの なかま〕ようこそ！ → よろしく！・h.t で 立ちどまる）・手を ふったとき waveTalk（penguins.js）・ときどきの ひとりごとと 2人の おしゃべり updTalk（画面の中の なかまだけ・TUNE.talkGap 秒に だいたい1つ・していることで data/talk.js の 行を えらぶ・乱数は ゲームと べつ）
+- talk.js：ペンギンの ひとこと（12/14）。助けられた あいさつ greet（jobs.js の rescue から・ぶるるっ → たすかった〜 →〔はじめは リーダーが うなずく・あとは そばの なかまが ようこそ！〕 → よろしく！・h.t で 立ちどまる）・手を ふったとき waveTalk（penguins.js）・ときどきの ひとりごとと 2人の おしゃべり updTalk（画面の中の なかまだけ・TUNE.talkGap 秒に だいたい1つ・していることで data/talk.js の 行を えらぶ・ときどき 言葉の かわりに 絵 EMO_OF・乱数は ゲームと べつ）
+- emote.js：しぐさ（12/14）。キャラクターから 出る 絵 emote(e, 種類)〔data/emotes.js・engine の fx.emote〕・リーダーの うなずき nod（e.nod・penguins.js で 頭を 2回）・うれしくて はねる hop（joy＋キラッ）。リーダーは しゃべらない（12/14 しょーくん）＝かたい→あせ・入れた→うなずく・ごちそうさま→うなずいて ハート・食べた→数と ハート・道具／Lv／宝箱→はねる
 - kitchen.js：次の料理 nextRecipe（値＋いろいろ食べる。G.ate＝さいきん 食べた皿の形・taste）・食べると いろいろ +TUNE.varietyBonus・同じ物 TUNE.sameMax 回で -1。料理の条件 canCook（auto＝材料が そろえば・oven＝石のかまどの あと・はじめて作ると「新しい 料理！」）。調理台とテーブルは 建てる物（はじめは G.kitchen.built・G.table.built が false。G.kitchen.stock は いつも ためた物）。できたとき setupKitchen（なべなどを建物の模型に のせる）・setupTable。なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
 - logistics.js：みんなの まん中 hub（調理台が できるまでは作業台）・運びこむ所 dropPoints（作業台はいつも・調理台はできてから）/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
 - build.js：建物（建てられないわけ lockText〔Lv・大工事の段階 big・段階 stage・need のアイテムか道具・after・max〕・工事中の見た目 siteLook〔ふつうは下から のびる・大工事は 運んだ材料で 土台→骨組み・できたら完成〕・大工事は 木・氷・岩の上にも置ける〔かたづく〕・できたら stageUp・リーダーが ためた物から 入れる putStock（12/14）・置けるか whyNot〔shore＝海の となり・on 'sea'＝岸の前の海〕・桟橋 pierRot（うしろが岸・前が海の向き）/pierFront（沖づりの的）/pierOn（できたら マスが P・マスと 前の海は G.reserved）・置く place・できあがり finish・かたづける removeB（返す材料は 上限まで・多い分は 調理台の そば）・移す moveB（あそんでいる子は おしまい）・しかけ網の 魚は ためた物へ netFish・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
@@ -74,6 +75,7 @@
 - trade.js：行商の こうかん OFFERS（give・get）・1回の数 TRADE_N・めずらしい かざり RARE と その値 RARE_PRICE・宝箱の 中身 TREASURE
 - drift.js：時間でくる材料の流氷 PLANS（本島が 生えなおさないので 氷と木は ここから・1まいに 5〜6こ）・Lv のごほうびの流氷 BY_LV（仲間は ここと はじめての なかま FIRST だけ・Lv2 は なかま なし・Lv5 は大きな新しい土地）・流氷の形 SHAPES・ひろうとどうなるか CARGO（node：くっつくと ほれる物）
 - talk.js：ペンギンの ひとことの 表 TALK（あいさつ thaw/thanks/hello/welcome・wave・ひとりごと morning/night/idle/ice/fish/cook/craft/carry/build/play/storm・2人 pair〔[言う, こたえる]〕）。ふやすときは 行に 足すだけ
+- emotes.js：しぐさの 絵 EMOTES（note ♪・spark キラッ・heart・sweat あせ・lines びっくり。コードの SVG と 動き o）・ひとりごと → 絵 EMO_OF
 - levels.js：にぎわいの Lv の線 LV
 - colors.js：色（雪・海・木 pine・氷の柱 ice2/iceHi・あかりの光 glow）
 - sfx.js：音のまぜかた（大きさ・間 gap・高さのゆれ・画面の外の far・コードの音 tone）

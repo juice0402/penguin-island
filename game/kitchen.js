@@ -12,6 +12,7 @@ import { mixChunks, kitchenParts } from './models/stalls.js';
 import { allEnts } from './penguins.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
+import { emote, hop as joyHop } from './emote.js';
 
 const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テーブルの皿の場所
 const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
@@ -184,7 +185,8 @@ export function eatDish(d, e) {
   const G = ctx.G, T2 = G.table, i = T2.dishes.indexOf(d); if (i < 0) return;
   T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position); sfx('eat', d.m.position, e === G.player ? 1 : .6);
   const list = ate(), [v, note] = taste(list, d.kind, d.val); list.push(d.kind); if (list.length > TUNE.varietyN) list.splice(0, list.length - TUNE.varietyN);
-  ctx.fx.float((note || 'おいしい！') + ' +' + v, e ? e.pos : d.m.position, 1.3); addNigi(v);
+  if (e === G.player) { ctx.fx.float('+' + v, e.pos, 1.3); emote(e, 'heart'); } else { ctx.fx.float((note || 'おいしい！') + ' +' + v, e ? e.pos : d.m.position, 1.3); if (e && Math.random() < .3) emote(e, 'heart'); }   // リーダーは しゃべらない
+  addNigi(v);
   if (e === G.player && !G.unlock.has('ate')) { G.unlock.add('ate'); hint(); }   // はじめて食べたら「料理を タップ」の ヒントは おしまい
 }
 
@@ -201,7 +203,7 @@ export function addNigi(n) {
 function levelUp() {
   const G = ctx.G;
   if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
-  jingle('lvup');
+  jingle('lvup'); joyHop(G.player);   // うれしくて はねる
   const nb = Object.values(BUILDINGS).filter(b => b.lv === G.lv && (!b.need || G.unlock.has(b.need))).map(b => b.name);
   ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' 新しい建物' : ''));
   if (nb.length) document.getElementById('buildBtn').classList.add('new');

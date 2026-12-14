@@ -19,6 +19,7 @@ import { evNow } from './events.js';
 import { sapDrop } from './plant.js';
 import { contestCatch, contestOn } from './contest.js';
 import { greet } from './talk.js';
+import { emote } from './emote.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -111,7 +112,7 @@ export function hitIce(b, e) {
   const pw = power(b.give) * (b.give === 'ice' && evNow() === 'dust' ? TUNE.dustIce : 1); if (!pw) return false;   // ダイヤモンドダストの朝は 氷が ほりやすい
   b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood || b.give === 'berry') fx.chips(b.g.position, 0xffffff, 3, .7);
   const k = e === G.player ? 1 : .6; sfx(hitS, b.g.position, k);
-  if ((b.give === 'stone' || b.give === 'glacier') && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
+  if ((b.give === 'stone' || b.give === 'glacier') && pw < 1 && e === G.player && !b.told) { b.told = true; emote(e, 'sweat'); }   // かたい（リーダーは しゃべらない）
   if (b.hp > .01) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
   removeIce(b); sfx(endS, b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
   if (wood && !G.unlock.has('wood')) { G.unlock.add('wood'); updHud(); }

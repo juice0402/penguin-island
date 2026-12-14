@@ -59,7 +59,7 @@ export function animEnt(e, dt) {
     e.waveCd -= dt; const pl = G.player.pos;
     if (e.waveCd <= 0 && (st === 'idle' || st === 'walk') && Math.hypot(pl.x - e.pos.x, pl.z - e.pos.z) < 1.8) { e.wave = 1.3; e.waveCd = 14 + ctx.rnd() * 8; waveTalk(e); }
   }
-  if (e.wave > 0) e.wave -= dt; if (e.joy > 0) e.joy -= dt; if (e.throwT > 0) e.throwT -= dt;
+  if (e.wave > 0) e.wave -= dt; if (e.joy > 0) e.joy -= dt; if (e.nod > 0) e.nod -= dt; if (e.throwT > 0) e.throwT -= dt;
 
   let ax = 0, az = 0, alx = 0, al = 0, lx = 0, py = 0, hx = 0, hy = 0, hz = 0, sy = 1 + Math.sin(tt * 2.2) * .012;
   const holding = e.carry.length || e.dish;
@@ -105,6 +105,7 @@ export function animEnt(e, dt) {
   } else if (st === 'idle' && !holding) { hy = Math.sin(tt * .7) * .45 * (Math.sin(tt * .23) > 0 ? 1 : 0); }
   if (e.wave > 0) { az = 2.5 + Math.sin(tt * 16) * .35; hz = .12; }
   if (e.joy > 0) { py = Math.max(py, Math.sin(Math.min(1, e.joy) * Math.PI) * .35); az = 2.6; al = -2.6; }
+  if (e.nod > 0) hx = Math.max(0, Math.sin((1 - e.nod / .8) * Math.PI * 4)) * .5;   // うなずく（2回・emote.js の nod）
   if (e.slide) { ax = 0; az = 1.35; al = -1.35; lx = 1.45; }
 
   lerp(P.ar.rotation, 'x', ax, k); lerp(P.ar.rotation, 'z', az, k); lerp(P.al.rotation, 'x', alx, k); lerp(P.al.rotation, 'z', al, k);

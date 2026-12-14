@@ -119,6 +119,7 @@ button.glass{font:inherit;cursor:pointer}
 .fl.warn{font-size:calc(12px * var(--fz,1));font-weight:800;padding:3px 10px;border-radius:999px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border:1px solid #ffe0bd;text-shadow:none}
 .fl.zz{font-size:calc(13px * var(--fz,1));color:#d6ecff}
 .fl.warn span,.fl.zz span{animation:none}
+.fl.emo svg{display:block;width:calc(20px * var(--fz,1));height:auto;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(0,40,80,.3))}   /* しぐさの 絵（data/emotes.js） */
 #stick,#ghost{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:2;pointer-events:none}
 #stick{border:2px solid rgba(255,255,255,.9);background:rgba(9,42,72,.2)}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(9,42,72,.3)}

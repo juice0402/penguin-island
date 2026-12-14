@@ -16,6 +16,7 @@ import { goNear } from './jobs.js';
 import { openCraft, closeCraft, craftMode } from './craft.js';
 import { sfx, jingle } from './sound.js';
 import { updHud } from './hud.js';
+import { hop } from './emote.js';
 
 const iname = k => ITEMS[k]?.name || k;
 // ためた物に 入れる（はじめての物は 上の帯にも）。入った数
@@ -119,7 +120,7 @@ export function openChest(P) {
   const G = ctx.G, r = ctx.rnd, left = rareLeft(), pick = TREASURE[Math.floor(r() * TREASURE.length)];
   sfx('chest', P.pos); jingle('friend'); ctx.fx.hearts(P.pos); ctx.fx.chips(P.pos, 0xffd04a, 14, 1.4);
   const got = Object.entries(pick).map(([k, n]) => iname(k) + '+' + gain(k, n));
-  ctx.fx.float('宝箱！', P.pos, 1.4, 'big'); setTimeout(() => ctx.fx.float(got.join(' '), P.pos, 1.8), 500);
+  ctx.fx.float('宝箱！', P.pos, 1.4, 'big'); hop(P); setTimeout(() => ctx.fx.float(got.join(' '), P.pos, 1.8), 500);
   if (left.length) giveRare(left[Math.floor(r() * left.length)]); else addNigi(1);
   updStock(); updHud(); ctx.saveSoon?.();
 }

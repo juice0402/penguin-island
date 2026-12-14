@@ -40,6 +40,14 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
     d.style.display = 'none';   // 大きさを はかったら、場所が きまる まで かくす（左上に 一瞬 出ない）
   };
 
+  // しぐさの 絵（♪・キラッ・あせ など）。html は 小さな SVG。o：{ h 高さ, life 秒, vy 上へ, vx 横へ, dx 横に ずらす, pop ポロっと }。動きと 消え方は 浮かぶ文字と 同じ
+  F.emote = (html, pos, o = {}) => {
+    const d = document.createElement('div'), s = document.createElement('span');
+    d.className = 'fl emo'; s.innerHTML = html; d.appendChild(s); fxEl.appendChild(d);
+    F.floats.push({ d, p: new T.Vector3(pos.x + (o.dx || 0), o.h || 1.2, pos.z), life: o.life || 1.2, vy: o.vy ?? 1.2, vx: o.vx ?? (rnd() - .5) * .7, pop: !!o.pop, w: d.offsetWidth, h: d.offsetHeight, off: true });
+    d.style.display = 'none';
+  };
+
   // タップした所に、光の四角がふわっと広がる
   F.mark = (X, Z) => {
     if (F.marker) F.marker.m.parent?.remove(F.marker.m);

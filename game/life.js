@@ -15,6 +15,7 @@ import { whalePos } from './whale.js';
 import { goBigSlide, updBigSlide } from './meisho.js';
 import { matsuriThink } from './matsuri.js';
 import { slideEnds } from './way.js';
+import { emote } from './emote.js';
 
 // ---------- 時こく ----------
 export const isNight = h => h >= 21 || h < 5.5;
@@ -240,7 +241,7 @@ export function updPlay(h, dt, think) {
   }
   if (h.t >= (p.type === 'bath' ? TUNE.bathSec : p.type === 'sit' ? TUNE.sitSec : TUNE.playSec)) {
     h.pos.y = 0; h.sliding = h.climb = false;
-    if (p.b && p.b.def.play && !p.full) { addNigi(TUNE.playNigi); ctx.fx.float((p.type === 'bath' ? 'ぽかぽか +' : p.type === 'sit' ? 'ほっと ひといき +' : 'たのしい！ +') + TUNE.playNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }
+    if (p.b && p.b.def.play && !p.full) { addNigi(TUNE.playNigi); ctx.fx.float((p.type === 'bath' ? 'ぽかぽか +' : p.type === 'sit' ? 'ほっと ひといき +' : 'たのしい！ +') + TUNE.playNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); emote(h, 'note'); }
     if (p.type === 'sky') { addNigi(TUNE.skyNigi); ctx.fx.float('きれい… +' + TUNE.skyNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }   // オーロラ
     if (p.type === 'whale') { addNigi(TUNE.whaleNigi); ctx.fx.float('すごい… +' + TUNE.whaleNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }   // クジラ
     if ((p.type === 'slide' || p.type === 'bigslide') && p.b) { const [tx, ty] = G.gr.tileAt(h.pos.x, h.pos.z); if (!G.gr.walk(tx, ty)) { h.pos.x = p.x0; h.pos.z = p.z0; } h.stand = G.gr.tileAt(h.pos.x, h.pos.z); }
