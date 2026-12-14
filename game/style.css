@@ -104,10 +104,10 @@ button.glass{font:inherit;cursor:pointer}
 .mitems b{margin-left:auto;font-variant-numeric:tabular-nums}
 /* お知らせ・ヒント（はしの 丸い帯・12/14） */
 #toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;z-index:4;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 28px;max-width:calc(100% - 32px);width:max-content;white-space:nowrap;text-align:center;line-height:1.45;pointer-events:none;
-  border-radius:999px}
+  border-radius:8px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:3;width:max-content;max-width:min(calc(100% - 32px),420px);padding:7px 14px 7px 12px;font-size:12.5px;line-height:1.45;text-align:center;pointer-events:none;
-  border-radius:999px}
+  border-radius:8px}
 #hint.off{visibility:hidden}
 #hint.warn{color:#4a1d00;font-weight:800;border-color:#ffd9b0;text-shadow:0 0 2px rgba(255,236,210,.9);background:linear-gradient(90deg,rgba(255,150,50,.9),rgba(255,184,104,.72)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
 /* ペンギンの言葉：ふきだしなし。体から ポロっと とび出す（.big は金の大きい字・.warn は だいじな知らせの札・.zz は ねごと） */
