@@ -5,7 +5,8 @@
 import { makeRnd } from '../engine/core.js';
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
-import { ACTS, SOLO, COLD, AFTER, QUICK, LEAD } from './data/acts.js';
+import { ACTS, SOLO, COLD, AFTER, FULL, QUICK, LEAD } from './data/acts.js';
+import { leaderObj } from './objact.js';
 import { setExpr } from './face.js';
 import { emote } from './emote.js';
 import { speak } from './talk.js';
@@ -51,7 +52,7 @@ export function actPose(e, tt, dt) {
 
 // あいている なかま（しごと・食事・ねる・運ぶ・交流の とちゅう でない）
 export function free(o) {
-  if (!o?.P.root.visible || o.soc || o.carry?.length || o.dish || o.nap > 0 || o.dance > 0 || o.trip > 0 || o.pop > 0) return false;
+  if (!o?.P.root.visible || o.soc || o.objA || o.carry?.length || o.dish || o.nap > 0 || o.dance > 0 || o.trip > 0 || o.pop > 0) return false;
   if (o === ctx.G.player) return o.state === 'idle' && !o.moving && (o.idleT || 0) > 1.5;
   return o.state === 'idle' || (o.state === 'walk' && o.target?.kind === 'walk');
 }
@@ -59,9 +60,12 @@ export function free(o) {
 // なかまが ひとりで しぐさ（whim.js）：手を 止めて その場で
 export function soloAct(h) {
   const G = ctx.G, c = G.clock, cold = evNow() === 'storm' || c >= 19 || c < 8;
-  const k = cold && rnd() < .4 ? one(COLD) : h.hunger > .8 && rnd() < .5 ? 'rub' : h.workedAt && ctx.t - h.workedAt < 8 && rnd() < .4 ? one(AFTER) : pickW(SOLO);
-  h.state = 'idle'; h.path = []; h.t = ACTS[k].sec + .4; startAct(h, k);
+  const k = cold && rnd() < .4 ? one(COLD) : h.hunger > .8 && rnd() < .5 ? 'rub' : h.hunger < .15 && rnd() < .25 ? one(FULL)
+    : h.workedAt && ctx.t - h.workedAt < 8 && rnd() < .4 ? one(AFTER) : pickW(SOLO);
+  h.state = 'idle'; h.path = []; h.t = ACTS[k].sec + linger(); startAct(h, k);
 }
+// きまぐれの あとの ひと息（12/14（6）しょーくん「もう少し ゆったり」）
+export const linger = () => .4 + rnd() * TUNE.whimLinger;
 // 歩いて ついた とき（jobs.js の arriveH）：ちょっとした しぐさ
 export function quickAct(h) { const k = one(QUICK); h.t = Math.max(h.t, ACTS[k].sec + .2); startAct(h, k); }
 
@@ -93,7 +97,8 @@ export function updActs(dt) {
   P.idleT = (P.idleT || 0) + dt;
   if (!TUNE.leaderIdle || P.act) return;
   P.nextAct ||= TUNE.leaderIdle;
-  if (P.idleT < P.nextAct) return;
+  if (P.idleT < P.nextAct || P.objA) return;
+  if (rnd() < TUNE.leaderObj && leaderObj(P)) { P.nextAct = P.idleT + 9 + rnd() * 6; return; }   // となりの 物に しぐさ（objact.js）
   const c = G.clock, k = P.idleT > 40 && rnd() < .5 ? 'doze' : (c >= 19 || c < 8) && rnd() < .3 ? one(COLD) : one(LEAD);
   startAct(P, k); P.nextAct = P.idleT + ACTS[k].sec + 4 + rnd() * 6;
   // そばの なかまが まねを する

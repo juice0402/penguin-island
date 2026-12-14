@@ -18,7 +18,7 @@ import { updClock, setClock } from './life.js';
 import { updBuild } from './build.js';
 import { mountBuildUi, buildTap, grabGhost, grabMove, grabEnd, updBuildUi } from './buildui.js';
 import { animEnt } from './penguins.js';
-import { buildHud, updHud, hint, updPanel } from './hud.js';
+import { buildHud, updHud, hint, updPanel, closePops } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
 import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave } from './save.js';
 import { mountSettings } from './settings.js';
@@ -27,6 +27,7 @@ import { updMood } from './mood.js';
 import { updTalk } from './talk.js';
 import { updActs } from './acts.js';
 import { updSocial } from './social.js';
+import { updObjs } from './objact.js';
 import { mountCraft } from './craft.js';
 import { updStage } from './stage.js';
 import { updMeisho } from './meisho.js';
@@ -45,7 +46,7 @@ Object.assign(ctx, { stage, scene: stage.scene, camApi, rnd: makeRnd(13), mode: 
 ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi, onToast: toastSound });
 ctx.input = createInput({
   stage: stageEl, stickEl: $('stick'), knob: $('knob'), ghost: $('ghost'),
-  onTap: (x, y) => { sfx('tapWorld'); return ctx.mode === 'build' ? buildTap(x, y) : onTapWorld(x, y); },
+  onTap: (x, y) => { sfx('tapWorld'); if (ctx.mode !== 'build' && closePops()) return; return ctx.mode === 'build' ? buildTap(x, y) : onTapWorld(x, y); },   // もちものが ひらいていたら とじるだけ
   onDrag: (dx, dy) => camApi.pan(dx, dy), onPinch: r => camApi.zoomBy(r),
   onGrab: (x, y) => ctx.mode === 'build' && grabGhost(x, y), onGrabMove: grabMove, onGrabEnd: grabEnd,   // 建てる見本を ひっぱる
 });
@@ -93,7 +94,7 @@ function tick(dt) {
   if (G) {
     updClock(dt); updEvents(dt);   // できごとは 空の色の あと
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
-    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updTalk(dt); updActs(dt); updSocial(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
+    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updTalk(dt); updActs(dt); updSocial(dt); updObjs(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     ctx.fx.update(dt); updMood(dt); updPanel(dt); updBuildUi(); autoSave(dt); updSound();

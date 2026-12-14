@@ -44,10 +44,16 @@ function toggleMore(on = $('more').hidden) {
   $('more').hidden = !on; $('pill').setAttribute('aria-expanded', on); moreT = on ? 8 : 0;
   if (on) { toggleBag(false); updHud(); }
 }
-// もちもの（ひらいたら そのまま・ボタンか 札を タップで とじる）
+// もちもの（ひらいたら そのまま・ボタンか 札か 島を タップで とじる）
 function toggleBag(on = $('bag').hidden) {
   $('bag').hidden = !on; $('bagBtn').setAttribute('aria-expanded', on);
   if (on) { toggleMore(false); bagNew = false; updHud(); }
+}
+// 島を タップしたら もちものと くわしくを とじる（12/14 しょーくん）。ひらいていたら true＝その タップは とじるだけ
+export function closePops() {
+  const open = !$('bag').hidden || !$('more').hidden;
+  if (open) { toggleBag(false); toggleMore(false); }
+  return open;
 }
 
 // 手に入れた物は ぜんぶ もちものに 出す（前の「えらんで 出す」G.bar は 使わない）

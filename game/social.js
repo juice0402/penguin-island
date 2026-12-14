@@ -6,7 +6,7 @@ import { makeRnd } from '../engine/core.js';
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { SOCIAL } from './data/social.js';
-import { startAct, doEv, free, dist, lookAt, one } from './acts.js';
+import { startAct, doEv, free, dist, lookAt, one, linger } from './acts.js';
 import { goAdj, goTo } from './jobs.js';
 import { tileOf } from './penguins.js';
 import { speak, speakLater } from './talk.js';
@@ -15,20 +15,21 @@ const rnd = makeRnd(19), ON = [];   // ON：進んでいる 交流
 const isP = e => e === ctx.G.player;
 const WALK = { meet: 1, chase: 1, follow: 1 };
 const pickW = list => { let n = rnd() * list.reduce((s, [, d]) => s + d.w, 0); for (const [k, d] of list) if ((n -= d.w) <= 0) return k; return list[0]?.[0]; };
-const kinds = (lead, group, cold) => Object.entries(SOCIAL).filter(([, d]) => d.w && (!lead || d.lead) && !!d.group === group && (!d.cold || cold));
+const kinds = (lead, group, c) => Object.entries(SOCIAL).filter(([, d]) => d.w && (!lead || d.lead) && !!d.group === group && (!d.cold || c >= 18 || c < 8.5)
+  && (!d.morn || (c >= 6 && c < 9.5)) && (!d.nite || c >= 18.5 || c < 5));
 const hold = e => { if (!isP(e)) { e.state = 'idle'; e.path = []; e.t = 99; } };
 
 // さそう（whim.js）。あいてが いなければ false
 export function trySocial(h) {
-  const G = ctx.G, P = G.player, c = G.clock, cold = c >= 18 || c < 8.5;
+  const G = ctx.G, P = G.player, c = G.clock;
   if (P.moving && dist(h, P) < 5 && rnd() < .25) return follow(h);
   const hs = G.helpers.filter(o => o !== h && free(o) && dist(o, h) < 4.5).sort((a, b) => dist(a, h) - dist(b, h));
-  if (hs.length >= 2 && rnd() < .3) { const k = pickW(kinds(false, true, cold)); if (k && meet(h, k, hs.slice(0, 4))) return true; }
+  if (hs.length >= 2 && rnd() < .3) { const k = pickW(kinds(false, true, c)); if (k && meet(h, k, hs.slice(0, 4))) return true; }
   // リーダーは ときどき（12秒に 1回まで・ずっと 来ると うるさい）
   const lead = free(P) && dist(P, h) < 4.5 && ctx.t - (P.socAt ?? -99) > 12 && rnd() < (hs.length ? .25 : .5);
   const b = lead ? P : hs[0]; if (!b) return false;
   if (lead) P.socAt = ctx.t;
-  const k = pickW(kinds(lead, false, cold));
+  const k = pickW(kinds(lead, false, c));
   return !!k && meet(h, k, [b]);
 }
 
@@ -70,7 +71,7 @@ function step(s, [, who, v]) {
   list.forEach((e, n) => {
     if (e.soc !== s) return;
     if (v.look) lookAt(e, e === s.a ? s.ms[0] : s.a);
-    if (v.act) startAct(e, v.act, true);
+    if (v.act) startAct(e, v.act === 'same' ? s.pk : Array.isArray(v.act) ? (s.pk ??= one(v.act)) : v.act, true);
     if (v.nap && !isP(e)) { e.soc = null; e.nap = TUNE.napSec * (.8 + rnd() * .4); e.t = e.nap; e.zzT = .8; e.rested = true; return; }
     doEv(e, { ...v, w: null });
     if (v.w && !isP(e)) { if (n === 0) speak(e, one(v.w)); else speakLater(n * .45, e, one(v.w)); }
@@ -117,7 +118,7 @@ function end(s, abort) {
     if (e.act?.keep) { e.act.keep = false; e.act.st = e.state; }
     if (isP(e)) continue;
     if (e.state === 'walk' && WALK[e.target?.kind]) { e.path = []; e.state = 'idle'; }
-    if (e.state === 'idle') e.t = abort ? .3 : .4 + rnd() * .5;
+    if (e.state === 'idle') e.t = abort ? .3 : linger();   // ひと息（ゆったり）
     e.rested = true;
   }
 }
