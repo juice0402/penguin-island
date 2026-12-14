@@ -1,6 +1,7 @@
 // ペンギン島：はじまり（エンジンの部品をつないで、毎こま動かす）
 import { createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
+import { createPace } from '../engine/pace.js';
 import { createCamera } from '../engine/camera.js';
 import { createFx } from '../engine/fx.js';
 import { createInput } from '../engine/input.js';
@@ -70,7 +71,8 @@ function layout() {
   camApi.zoomTiles(TUNE.viewTiles, 11.5); camApi.follow(ctx.G.player.pos, 1);
 }
 
-let last = 0;
+// こまの 早さ：60こま まで・重い 端末では 画の こまかさを 下げる（場面の 確かめでは 下げない＝スクショを そろえる）
+const pace = createPace(stage.renderer, { adapt: !sceneName });
 // こまの中で エラーが出ても 描くのは止めない。120こま続いたら 開き直す（1分の間に2回目なら セーブを よけて 最初から）
 let errN = 0;
 const gl = stage.renderer.getContext();
@@ -83,8 +85,8 @@ function crashed() {
 setTimeout(() => { try { sessionStorage.removeItem('pi-crash'); } catch (e) { /* なにもしない */ } }, 60000);
 function frame(now) {
   requestAnimationFrame(frame);
-  try { tick(Math.min(.05, Math.max(0, (now - last) / 1000))); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) crashed(); }
-  last = now;
+  const dt = pace.step(now); if (dt < 0) return;   // 1秒に 60こま まで（12/14）
+  try { tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) crashed(); }
   if (lostSec >= 0 || gl.isContextLost()) return;   // WebGL が 消えている間は 描かない（消えた すぐあとは 知らせが まだで、three.js が シェーダーを 作ろうとして エラーに なる）
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
 }
@@ -117,5 +119,5 @@ let lostSec = -1;
 stage.renderer.domElement.addEventListener('webglcontextlost', () => { lostSec = 0; });
 stage.renderer.domElement.addEventListener('webglcontextrestored', () => { lostSec = -1; layout(); });
 setInterval(() => { if (lostSec >= 0 && !document.hidden && ++lostSec >= 3) { saveGame(); location.reload(); } }, 1000);
-if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__saveNow = () => saveGame(true); window.__vox = vox; window.__snap = snapshot; }   // 確かめ用（?dev=1 のときだけ）
+if (isDev) { window.__ctx = ctx; window.__step = (n, dt = .05) => { for (let i = 0; i < n; i++) tick(dt); }; window.__saveNow = () => saveGame(true); window.__vox = vox; window.__snap = snapshot; window.__pace = pace; }   // 確かめ用（?dev=1 のときだけ）
 requestAnimationFrame(frame);

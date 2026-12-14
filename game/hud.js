@@ -10,6 +10,8 @@ import { stockCapOf } from './kitchen.js';
 import { hasTool, craftTick, openCraft } from './craft.js';
 
 const $ = id => document.getElementById(id);
+const tx = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };   // 同じなら 書かない（0.5秒ごとの 書きなおしで 画面を 描きなおさない・12/14）
+const sw = (el, v) => { if (el._w !== v) { el._w = v; el.style.width = v; } };
 const DISH = '<svg viewBox="0 0 18 18"><rect x="2" y="12" width="14" height="3" rx="1" fill="#c9d6e2"/><rect x="5" y="7" width="8" height="5" rx="1" fill="#ff8a6a"/><rect x="10" y="5" width="2" height="2" fill="#63c04a"/></svg>';
 
 // アイテムの表から、上の表示を作る。手に入れた物は「もちもの」の ボタンに まとめて、タップで ひらく（12/14 しょーくん「上の 行が ふえる → 所持アイテムの ボタンに まとめて 展開」）
@@ -81,7 +83,7 @@ export function updHud() {
   const s = G.kitchen.stock, cap = stockCapOf(), open = !$('bag').hidden;
   let full = false, nSeen = 0;
   for (const k in ITEMS) {
-    const n = s[k] || 0, el = $('s_' + k), sh = seen(k); el.textContent = n; el.classList.toggle('full', n >= cap);
+    const n = s[k] || 0, el = $('s_' + k), sh = seen(k); tx(el, n); el.classList.toggle('full', n >= cap);
     $('st_' + k).hidden = !sh;
     if (sh) { nSeen++; if (n >= cap) full = true; }
     if (open && sh && n > (lastN[k] ?? n)) bump($('st_' + k));
@@ -91,19 +93,20 @@ export function updHud() {
   if (lastSeen !== null && nSeen > lastSeen && !open) bagNew = true;
   lastSeen = nSeen;
   const dot = $('bagDot'); dot.hidden = !full && !bagNew; dot.classList.toggle('full', full);
-  $('bagCap').textContent = cap;
+  tx($('bagCap'), cap);
   $('crewBtn').hidden = !G.helpers.length;
-  $('s_dish').textContent = G.table.dishes.length;
-  $('mn_home').textContent = G.helpers.filter(h => h.home).length + '/' + G.helpers.length;
-  $('s_made').textContent = G.made; $('s_peng').textContent = G.helpers.length + '/' + MAP.cap;
+  tx($('s_dish'), G.table.dishes.length);
+  tx($('mn_home'), G.helpers.filter(h => h.home).length + '/' + G.helpers.length);
+  tx($('s_made'), G.made); tx($('s_peng'), G.helpers.length + '/' + MAP.cap);
   // にぎわいの Lv：上の輪（ふえると ぽよん）と、くわしくの棒
   const a = LV[G.lv], b = LV[Math.min(LV.length - 1, G.lv + 1)], p = b > a ? Math.max(0, Math.min(1, (G.nigi - a) / (b - a))) : 1;
   if (lastLv && G.lv > lastLv) { const pl = $('pill'); pl.classList.remove('up'); void pl.offsetWidth; pl.classList.add('up'); }
   lastLv = G.lv;
-  $('lvNum').textContent = G.lv; $('lv').textContent = 'にぎわい Lv' + G.lv;
-  $('stg').textContent = $('pStg').textContent = STAGES[G.stage || 1]?.name || '';   // 島の段階（上の帯にも）
-  $('lvArc').style.strokeDasharray = (p * 100).toFixed(1) + ' 100'; $('barFill').style.width = $('pFill').style.width = p * 100 + '%';
-  $('nigiNext').textContent = b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX';
+  tx($('lvNum'), G.lv); tx($('lv'), 'にぎわい Lv' + G.lv);
+  const sn = STAGES[G.stage || 1]?.name || ''; tx($('stg'), sn); tx($('pStg'), sn);   // 島の段階（上の帯にも）
+  const da = (p * 100).toFixed(1) + ' 100', arc = $('lvArc'); if (arc._w !== da) { arc._w = da; arc.style.strokeDasharray = da; }
+  const pw = (p * 100).toFixed(2) + '%'; sw($('barFill'), pw); sw($('pFill'), pw);
+  tx($('nigiNext'), b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX');
   const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv && (!d.need || G.unlock.has(d.need)));   // はじめは ピッケルが できてから
   if (any && $('buildBtn').hidden && ctx.mode !== 'build' && $('craft').hidden) { $('buildBtn').hidden = false; $('buildBtn').classList.add('new'); }
 }
@@ -144,7 +147,7 @@ export function drawPanel() {
   const h = panelH; if (!h) return;
   $('pName').textContent = h.name; $('pDo').textContent = doing(h);
   $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
-  $('pHunger').style.width = Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)) + '%';
+  sw($('pHunger'), Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)).toFixed(1) + '%');
   $('pHunger').classList.toggle('low', h.hunger >= 1);
   const rs = ROLES.filter(r => !ROLE[r].shop || h.role === r || ctx.G.blds.some(b => b.def.work && !b.site));   // しょくにん係は 工房が できてから
   $('pRoles').style.setProperty('--n', rs.length + 1 > 5 ? 3 : rs.length + 1);
@@ -164,4 +167,4 @@ function drawCrew(all) {
 let pt = 0, ht = 0;
 export function updPanel(dt) {
   if ((ht -= dt) <= 0) { ht = .5; updHud(); craftTick(); if (moreT > 0 && (moreT -= .5) <= 0) toggleMore(false); if (!$('crew').hidden) drawCrew(); }
-  if (!panelH) return; pt -= dt; if (pt <= 0) { pt = .5; $('pDo').textContent = doing(panelH); $('pHunger').style.width = Math.max(4, (1 - Math.min(1, panelH.hunger)) * 100) + '%'; } }
+  if (!panelH) return; pt -= dt; if (pt <= 0) { pt = .5; tx($('pDo'), doing(panelH)); sw($('pHunger'), Math.max(4, (1 - Math.min(1, panelH.hunger)) * 100).toFixed(1) + '%'); } }
