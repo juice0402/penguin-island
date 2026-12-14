@@ -4,6 +4,7 @@ import { NAMES } from './data/items.js';
 import { peng, setRoleLook } from './models/penguin.js';
 import { item } from './models/items.js';
 import { hasTool } from './craft.js';
+import { waveTalk } from './talk.js';
 
 export const allEnts = () => [ctx.G.player, ...ctx.G.helpers];
 export const tileOf = e => ctx.G.gr.tileAt(e.pos.x, e.pos.z);
@@ -56,7 +57,7 @@ export function animEnt(e, dt) {
   // なかまは、リーダーが近くを通ると 手をふる
   if (!isP) {
     e.waveCd -= dt; const pl = G.player.pos;
-    if (e.waveCd <= 0 && (st === 'idle' || st === 'walk') && Math.hypot(pl.x - e.pos.x, pl.z - e.pos.z) < 1.8) { e.wave = 1.3; e.waveCd = 14 + ctx.rnd() * 8; }
+    if (e.waveCd <= 0 && (st === 'idle' || st === 'walk') && Math.hypot(pl.x - e.pos.x, pl.z - e.pos.z) < 1.8) { e.wave = 1.3; e.waveCd = 14 + ctx.rnd() * 8; waveTalk(e); }
   }
   if (e.wave > 0) e.wave -= dt; if (e.joy > 0) e.joy -= dt; if (e.throwT > 0) e.throwT -= dt;
 

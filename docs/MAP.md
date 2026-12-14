@@ -27,6 +27,7 @@
 - carry.js：はこぶ仕事（頭に のせて 運ぶのは なかまだけ。リーダーは 工事に 着くと 上の欄＝ためた物から そのまま 入れる build.js の putStock・12/14／工事の材料 siteFor/siteWork・しかけ網・すべり台のはし・料理をテーブルへ serveWork）と着いたとき arriveCarry・トントン workBuild
 - life.js：時こくと明るさ updClock/setClock（6時に events.js の newDay）（SKY の表・光る物 glows は昼も TUNE.dayGlow だけ うっすら・夜は早い・おひる／ばんごはんで集まる）・おうち assignHomes/kickOut・食べる・ねる（イグルーの中／外）・ふぶきは集まる（lifeThink）・あそぶ goPlay/goPlayAt/updPlay（warm＝ふぶき・sky＝オーロラ・bath＝温泉〔yuge.js の updBath・TUNE.bathSec〕）。あそびを やめるのは yuge.js の endPlay（温泉の中なら ふちへ もどす）
 - mood.js：雰囲気 updMood（毎こま）。あかりの光の輪（ぜんぶで 1つの InstancedMesh＝カメラに向けた板・こさは 色）・雪と海のキラキラ（Points・星）・ふわふわ光るつぶ（リーダーのまわり）・画面のあたたかい光 #mood（0.5秒ごとに opacity）。強さは TUNE の halo・sparkles・motes・warm。画面の板 panels：とうめい度 --pa（uiAlpha）・字の色（uiDark）・夜（.nite）・ときどき1まいに .glint（glint）・お知らせと ヒントの帯は bands（出たとき toastGlint の わりあい・ヒントは hintGlint 秒ごと・12/14）。乱数はゲームとべつ。まるい光 DOT と 星 STAR の絵は dust.js も使う
+- talk.js：ペンギンの ひとこと（12/14）。助けられた あいさつ greet（jobs.js の rescue から・ぶるるっ → たすかった〜 →〔はじめは リーダー・あとは そばの なかま〕ようこそ！ → よろしく！・h.t で 立ちどまる）・手を ふったとき waveTalk（penguins.js）・ときどきの ひとりごとと 2人の おしゃべり updTalk（画面の中の なかまだけ・TUNE.talkGap 秒に だいたい1つ・していることで data/talk.js の 行を えらぶ・乱数は ゲームと べつ）
 - kitchen.js：次の料理 nextRecipe（値＋いろいろ食べる。G.ate＝さいきん 食べた皿の形・taste）・食べると いろいろ +TUNE.varietyBonus・同じ物 TUNE.sameMax 回で -1。料理の条件 canCook（auto＝材料が そろえば・oven＝石のかまどの あと・はじめて作ると「新しい 料理！」）。調理台とテーブルは 建てる物（はじめは G.kitchen.built・G.table.built が false。G.kitchen.stock は いつも ためた物）。できたとき setupKitchen（なべなどを建物の模型に のせる）・setupTable。なべ（材料がとんで入る・まぜる・できた料理を台に）updKitchen・ためる addStock/stockFull/stockCapOf・いっぱいのときの置き場 addOver・テーブル serve/claimDish/eatDish・にぎわいと Lv addNigi
 - logistics.js：みんなの まん中 hub（調理台が できるまでは作業台）・運びこむ所 dropPoints（作業台はいつも・調理台はできてから）/nearestDrop・氷のすべり台 updChutes（つながりの先 leads）・しかけ網 updNets
 - build.js：建物（建てられないわけ lockText〔Lv・大工事の段階 big・段階 stage・need のアイテムか道具・after・max〕・工事中の見た目 siteLook〔ふつうは下から のびる・大工事は 運んだ材料で 土台→骨組み・できたら完成〕・大工事は 木・氷・岩の上にも置ける〔かたづく〕・できたら stageUp・リーダーが ためた物から 入れる putStock（12/14）・置けるか whyNot〔shore＝海の となり・on 'sea'＝岸の前の海〕・桟橋 pierRot（うしろが岸・前が海の向き）/pierFront（沖づりの的）/pierOn（できたら マスが P・マスと 前の海は G.reserved）・置く place・できあがり finish・かたづける removeB（返す材料は 上限まで・多い分は 調理台の そば）・移す moveB（あそんでいる子は おしまい）・しかけ網の 魚は ためた物へ netFish・工事 stillNeed/putIn/hammer・入口 doorOf・工事の札 updBuild）
@@ -72,6 +73,7 @@
 - works.js：工房の表 WORKS（in・out・time・こなの色・音・auto・sun・smoke）。石切り台 cutter（いし2 → 石レンガ1）・塩田 salt（ひるに 22秒で しお1）・干し台 dry（さかな1＋しお1 → 干物1）・製材台 saw（もくざい2 → 板1）・燻製小屋 smoke（さかな1＋もくざい1 → 燻製1）・温室 green（湯1 → やさい1・ベリー1・auto・いつも・湯気）
 - trade.js：行商の こうかん OFFERS（give・get）・1回の数 TRADE_N・めずらしい かざり RARE と その値 RARE_PRICE・宝箱の 中身 TREASURE
 - drift.js：時間でくる材料の流氷 PLANS（本島が 生えなおさないので 氷と木は ここから・1まいに 5〜6こ）・Lv のごほうびの流氷 BY_LV（仲間は ここと はじめての なかま FIRST だけ・Lv2 は なかま なし・Lv5 は大きな新しい土地）・流氷の形 SHAPES・ひろうとどうなるか CARGO（node：くっつくと ほれる物）
+- talk.js：ペンギンの ひとことの 表 TALK（あいさつ thaw/thanks/hello/welcome・wave・ひとりごと morning/night/idle/ice/fish/cook/craft/carry/build/play/storm・2人 pair〔[言う, こたえる]〕）。ふやすときは 行に 足すだけ
 - levels.js：にぎわいの Lv の線 LV
 - colors.js：色（雪・海・木 pine・氷の柱 ice2/iceHi・あかりの光 glow）
 - sfx.js：音のまぜかた（大きさ・間 gap・高さのゆれ・画面の外の far・コードの音 tone）

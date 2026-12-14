@@ -18,6 +18,7 @@ import { power, hasTool } from './craft.js';
 import { evNow } from './events.js';
 import { sapDrop } from './plant.js';
 import { contestCatch, contestOn } from './contest.js';
+import { greet } from './talk.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -98,7 +99,7 @@ export function pickRole(self) {
   };
   let best = ROLES[0], bs = -1e9; const anyShop = handShops().length;
   for (const r of ROLES) { if (ROLE[r].shop && !anyShop) continue; const sc = (need[r] || 0) - n[r] * (r === 'cook' ? 6 : 3); if (sc > bs) { bs = sc; best = r; } }
-  return best;
+  return bs <= 0 && self ? self.role : best;   // どこも いらないときは 係は そのまま（つりざおの前に「つり係に チェンジ」しない・12/14）
 }
 
 // 氷・岩を1回たたく。こわれたら true
@@ -133,7 +134,7 @@ function rescue(b) {
   if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！');
   else ctx.fx.toast(h.name + 'が なかまに！');
   if (G.lv >= 2 && !G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');   // イグルーは Lv2 から
-  assignHomes(); updHud(); hint();
+  assignHomes(); updHud(); hint(); greet(h);   // ぶるるっ → たすかった〜 → ようこそ！ → よろしく！（talk.js）
 }
 
 // 釣れた（k：'fish' か 桟橋の 'bigfish'）。大漁の日は さかなが TUNE.bigCatch 倍（頭に のるだけ）

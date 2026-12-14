@@ -24,6 +24,7 @@ import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, 
 import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
 import { updMood } from './mood.js';
+import { updTalk } from './talk.js';
 import { mountCraft } from './craft.js';
 import { updStage } from './stage.js';
 import { updMeisho } from './meisho.js';
@@ -90,7 +91,7 @@ function tick(dt) {
   if (G) {
     updClock(dt); updEvents(dt);   // できごとは 空の色の あと
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
-    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
+    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updTalk(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     ctx.fx.update(dt); updMood(dt); updPanel(dt); updBuildUi(); autoSave(dt); updSound();
