@@ -1,6 +1,7 @@
 // 模型：地面にある物（岩・つり穴・調理台・テーブル）。add(w,h,d,x,y,z,色) は動かない箱のまとめ描きへ
 import { T, bx } from '../../engine/core.js';
 import { C } from '../data/colors.js';
+import { ITEMS } from '../data/items.js';
 
 export function rock(add, X, Z) {
   add(.72, .46, .62, X, .23, Z, C.rock); add(.42, .3, .4, X + .24, .15, Z + .22, C.rock2); add(.4, .09, .34, X - .06, .5, Z - .04, C.snow);
@@ -42,9 +43,8 @@ export function kitchenParts(X, Z) {
 // なべの具（材料ごとの色の小さな箱）
 export function mixChunks(group, kinds) {
   group.clear();
-  const col = { fish: [0xff8a6a, 0xffffff], ice: [0xe6fbff, 0x9fe3f7], wood: [0xb86a32, 0xffb04a], stone: [0x8c99a8, 0xb0b8c2] };
   let i = 0;
-  for (const k of kinds) for (const c of col[k] || [0xffffff]) {
+  for (const k of kinds) for (const c of ITEMS[k]?.mix || [0xffffff]) {
     const a = i * 1.6; bx(group, .075, .06, .075, Math.cos(a) * .08, .012 * (i % 2), Math.sin(a) * .08, c); i++;
   }
 }

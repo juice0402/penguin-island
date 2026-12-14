@@ -79,7 +79,7 @@ export function animEnt(e, dt) {
     else if (ph === 'mix') { ax = -1.15 + Math.sin(tt * 6) * .28; az = .25 + Math.cos(tt * 6) * .28; hz = Math.sin(tt * 3) * .06; }  // ぐるぐる
     else if (ph === 'taste') { ax = -2.5; az = .55; hx = -.1; hz = .22 + Math.sin(tt * 8) * .06; }   // あじみ
     else { hy = Math.sin(tt * .9) * .4; hx = 0; }
-  } else if (wk === 'build') { ax = -1.6 - Math.sin(tt * 12) * .9; lx = .1 + Math.sin(tt * 12) * .06; hx = .2; }
+  } else if (wk === 'build' || wk === 'craft') { ax = -1.6 - Math.sin(tt * 12) * .9; lx = .1 + Math.sin(tt * 12) * .06; hx = .2; }
   else if (st === 'eat' || wk === 'table') { hx = .35 + Math.sin(tt * 10) * .22; az = .45 + Math.sin(tt * 10) * .2; al = -az; }  // もぐもぐ
   else if (st === 'sleep') {
     lx = 1.45; py = .2; az = .3; al = -.3; hx = -.4;
@@ -103,8 +103,8 @@ export function animEnt(e, dt) {
   lerp(P.piv.scale, 'y', sy, k);
   P.piv.position.y = e.pop > 0 ? Math.sin((1 - e.pop / .7) * Math.PI) * .6 : P.piv.position.y + ((e.slide ? .2 : py) - P.piv.position.y) * Math.min(1, dt * 18);
   // 持つ道具
-  const pickT = hasTool('spick') ? 'spick' : hasTool('pick') ? 'ice' : null, role = e.role === 'ice' ? pickT : e.role === 'fish' && !hasTool('rod') ? null : e.role;
-  const tool = wk === 'build' ? 'build' : wk === 'ice' ? (peck ? null : wood ? 'axe' : pickT) : wk === 'fish' ? 'fish' : wk === 'cook' || wk === 'kitchen' ? 'cook'
+  const pickT = hasTool('spick') ? 'spick' : hasTool('pick') ? 'ice' : null, role = e.role === 'ice' ? pickT : e.role === 'fish' && !hasTool('rod') ? null : e.role === 'craft' ? 'build' : e.role;
+  const tool = wk === 'build' || wk === 'craft' ? 'build' : wk === 'ice' ? (peck ? null : wood ? 'axe' : pickT) : wk === 'fish' ? 'fish' : wk === 'cook' || wk === 'kitchen' ? 'cook'
     : !isP && !holding && (st === 'walk' || st === 'idle') ? role : null;
   for (const n in P.tools) P.tools[n].visible = n === tool;
 }

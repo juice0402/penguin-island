@@ -1,0 +1,6 @@
+// 工房の表。建物の表（buildings.js）の work に この名前を書くと、その建物が工房になる
+// しょくにん係の なかまか、タップした リーダーが そばで 働くと動く。材料は ためた物から・できた物も ためた物へ
+// in：1回で使う物  out：1回で できる物  time：1回の秒（1人で。2人なら 早い）  chip：けずる こなの色  sfx：たたく音（data/sfx.js）
+export const WORKS = {
+  cutter: { in: { stone: 2 }, out: { brick: 1 }, time: 6, chip: 0xb0b8c2, sfx: 'rock' },
+};

@@ -87,6 +87,13 @@ const MODELS = {
     bx(g, .12, .34, .12, .22, .8, -.2, 0x6f7d8d, null, true);
     const f = glowBox(g, .3, .2, .02, 0, .2, .43, 0x3a2a20, 0xff7a1a); f.material.emissiveIntensity = .9; f.userData.keep = true;
   },
+  // 石切り台（工房）：石の台に 切りかけの いし・のみ・できた レンガ
+  cutter(g) {
+    bx(g, .8, .42, .7, 0, .21, 0, C.rock2, null, true); bx(g, .84, .08, .74, 0, .46, 0, C.rock, null, true);
+    bx(g, .34, .22, .3, -.15, .61, -.06, 0x8c99a8, null, true); bx(g, .01, .22, .31, -.03, .61, -.06, 0xdfe6ec);
+    for (let i = 0; i < 2; i++) { bx(g, .24, .1, .15, .22, .55 + i * .11, .14, 0xa9b4c0, null, true); bx(g, .24, .015, .15, .22, .6 + i * .11, .14, 0xdfe6ec); }
+    bx(g, .04, .04, .26, .26, .52, -.18, C.wood2); bx(g, .06, .05, .08, .26, .52, -.34, C.grey);
+  },
   road(g) {
     bx(g, .98, .04, .98, 0, .02, 0, 0xa7aaa3);
     for (const [x, z] of [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]]) bx(g, .44, .012, .44, x, .045, z, 0xb9bcb5);

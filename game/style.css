@@ -81,7 +81,8 @@ button.glass{font:inherit;cursor:pointer}
 .bar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
 .mbar small{font-size:11px;white-space:nowrap;opacity:.8}
 .mitems{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:9px;font-size:12px}
-.mitems span{display:flex;align-items:center;gap:4px}
+.mitems span{display:flex;align-items:center;gap:4px;padding:1px 4px 1px 2px;border-left:3px solid transparent}
+.mitems span.on{background:var(--chip);border-left-color:var(--acc2)}
 .mitems svg{width:20px;height:20px;flex:none}
 .mitems b{margin-left:auto;font-variant-numeric:tabular-nums}
 /* お知らせ（両はしが とがった帯）・ヒント */
@@ -154,7 +155,7 @@ button.glass{font:inherit;cursor:pointer}
 .pm i{width:90px;height:6px;background:var(--trk);overflow:hidden}
 .pm i b{display:block;height:100%;background:#5fd47a}
 .pm i b.low{background:#ff8a4a}
-.pr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.pr{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
 .pr button{font-size:12px;padding:0 4px;line-height:1.2;min-height:44px}
 .pr small{display:block;font-size:9px;opacity:.7}
 #tMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
@@ -170,6 +171,10 @@ button.glass{font:inherit;cursor:pointer}
 .bc .cost .lack{color:var(--danger)}
 .bc.done{opacity:.75}
 .bc.done small::after{content:' ✓';color:var(--acc2);font-weight:800}
+/* 建てるの タブ（くらし・工房・かざり・大工事）。ひし形は まだ 建てていない 新しい物 */
+.tabs{display:flex;gap:4px;margin-bottom:7px}
+.tabs button{flex:1;min-height:32px!important;font-size:12px;padding:0 4px!important;white-space:nowrap}
+.tabs i{display:inline-block;width:7px;height:7px;margin-left:3px;vertical-align:1px;background:var(--gold);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .tbar{display:flex;gap:6px;margin-top:8px}
 .tbar button{flex:1}
 #tray .pl,#craft .pl{display:none}

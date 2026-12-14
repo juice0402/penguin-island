@@ -6,18 +6,20 @@ import { C } from './data/colors.js';
 import { MAP } from './data/maps.js';
 import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
+import { blankStock } from './data/items.js';
 import { rock, hole, kitchenStatic, kitchenParts, table, bench } from './models/stalls.js';
 import { iceModel, oreModel } from './models/items.js';
 import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
 import { updStock, serve } from './kitchen.js';
 
-// 地図のまわりに海を足す
-export function padRows(rows, p) {
-  const w = rows[0].length + p * 2, line = '~'.repeat(w), pd = '~'.repeat(p), out = [];
-  for (let i = 0; i < p; i++) out.push(line);
-  for (const q of rows) out.push(pd + q + pd);
-  for (let i = 0; i < p; i++) out.push(line);
+// 地図（rows）を 広い海（MAP.size）の まん中に置く。ox,oy：rows の左上が 海の どのマスか
+export function mapOrigin() {
+  const [W, H] = MAP.size; return { W, H, ox: (W - MAP.rows[0].length) >> 1, oy: (H - MAP.rows.length) >> 1 };
+}
+export function baseRows() {
+  const { W, H, ox, oy } = mapOrigin(), line = '~'.repeat(W), out = [];
+  for (let y = 0; y < H; y++) { const q = MAP.rows[y - oy]; out.push(q ? '~'.repeat(ox) + q + '~'.repeat(W - ox - q.length) : line); }
   return out;
 }
 
@@ -51,7 +53,7 @@ export function actKind(x, y) {
 export function buildWorld() {
   const { scene, rnd } = ctx;
   if (ctx.G) { scene.remove(ctx.G.world); ctx.G.world.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ctx.fx.clear(); }
-  const R = padRows(MAP.rows, MAP.pad);
+  const R = baseRows(), O = mapOrigin();
   const G = ctx.G = {
     W: R[0].length, H: R.length, grid: [], ice: new Map(), built: new Set(), field: [], holes: [], pick: [], helpers: [],
     anims: [], floes: [], flags: [], cargo: new Map(), drifts: [], reserved: new Set(),
@@ -61,7 +63,7 @@ export function buildWorld() {
     nigi: 0, lv: 1, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
   };
   // 調理台とテーブルは 建てる物（はじめは まだない・地図に K・T があれば そこにある）。G.kitchen.stock が ためた物
-  G.kitchen = { built: false, x: -99, y: -99, stock: { fish: 0, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };
+  G.kitchen = { built: false, x: -99, y: -99, stock: blankStock(), t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };
   G.table = { built: false, x: -99, y: -99, dishes: [] };
   const gr = G.gr = createGrid(G.W, G.H, walk), world = G.world;
   scene.add(world); rnd.reset(13);
@@ -86,7 +88,7 @@ export function buildWorld() {
       if (ch === 'F') { hole(add, X, Z); G.holes.push({ x, y }); G.pick.push(pickBox(world, 1, .4, 1, X, .2, Z, { kind: 'tile', x, y })); }
       if (ch === 'K') {
         kitchenStatic(add, X, Z); const kp = kitchenParts(X, Z); world.add(kp.g);
-        G.kitchen = { x, y, stock: { fish: 2, ice: 0, wood: 0, stone: 0 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp, built: true };
+        G.kitchen = { x, y, stock: { ...blankStock(), fish: 2 }, t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [], ...kp, built: true };
         G.pick.push(pickBox(world, 1, 1.3, 1, X, .65, Z, { kind: 'tile', x, y }));
       }
       if (ch === 'W') { bench(add, X, Z); G.bench = { x, y }; G.pick.push(pickBox(world, 1, .9, 1, X, .45, Z, { kind: 'tile', x, y })); }
@@ -96,11 +98,10 @@ export function buildWorld() {
   batch(S, world);
   G.deco = new Map(); G.decoCut = new Set();
   for (const [type, x0, y0] of MAP.deco || []) {
-    const x = x0 + MAP.pad, y = y0 + MAP.pad; if (G.grid[y][x] !== '.') continue;
+    const x = x0 + O.ox, y = y0 + O.oy; if (G.grid[y][x] !== '.') continue;
     if (type === 'tree') G.field.push([x, y, false, 'wood']); else mkDeco(type, x, y);
   }
   floes(R);
-  ctx.stage.shadowBox(Math.max(G.W, G.H) / 2 + 2);
   for (const [x, y, p, kind] of G.field) mkIce(x, y, p, false, kind);
   G.player = mkEnt('player', start[0], start[1]); G.player.P.root.scale.setScalar(1.22);
   for (let i = 0; i < (MAP.startHelpers || 0); i++) mkHelper(start[0] + 1, start[1], 'fish');
@@ -118,9 +119,9 @@ export function landTile(add, X, Z, snowTop, southShore, bumps, col) {
 
 // 海にうかぶ小さな氷（かざり）
 function floes(R) {
-  const G = ctx.G, rnd = ctx.rnd;
+  const G = ctx.G, rnd = ctx.rnd, { ox, oy } = mapOrigin(), w = MAP.rows[0].length + 12, h = MAP.rows.length + 12;   // 島のまわり6マスの海に
   for (let i = 0, n = 0; i < 60 && n < 8; i++) {
-    const x = Math.floor(rnd() * (G.W + 4)) - 2, y = Math.floor(rnd() * (G.H + 4)) - 2; let near = false;
+    const x = ox - 6 + Math.floor(rnd() * w), y = oy - 6 + Math.floor(rnd() * h); let near = false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const c2 = (R[y + dy] || '')[x + dx]; if (c2 && c2 !== '~') near = true; }
     if (near || (R[y] && R[y][x] && R[y][x] !== '~')) continue;
     G.floes.push({ m: bx(G.world, .5 + rnd() * .4, .12, .4 + rnd() * .3, G.gr.wx(x), -.52, G.gr.wz(y), C.snow2), ph: rnd() * 6 }); n++;
@@ -148,6 +149,8 @@ export function landBounds() {
   }
   const m = 1.4, { wx, wz } = G.gr;
   ctx.camApi.setBounds(wx(x0) - .5 - m, wx(x1) + .5 + m, wz(y0) - .5 - m, wz(y1) + .5 + m);
+  // 影をつける範囲も 陸に合わせる（広い海ぜんぶに つけると 影が あらくなる）
+  ctx.stage.shadowBox(Math.max(-wx(x0), wx(x1), -wz(y0), wz(y1)) + 7);
 }
 
 // ペンギンが立っている・これから通るマス

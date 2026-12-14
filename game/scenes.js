@@ -1,12 +1,12 @@
-// ペンギン島：場面の呼び出し（?scene=名前・start と craft のほかは 道具ぜんぶ あり）。遊んで待たずに確かめるため
+// ペンギン島：場面の呼び出し（?scene=名前・start と craft のほかは 道具ぜんぶ あり・work は 工房）。遊んで待たずに確かめるため
 import { ctx } from './state.js';
 import { LV } from './data/levels.js';
 import { BY_LV } from './data/drift.js';
-import { mkHelper, faceTo } from './penguins.js';
+import { mkHelper, faceTo, setRole } from './penguins.js';
 import { mkIce } from './world.js';
 import { spawnDrift } from './drift.js';
 import { autoAct } from './player.js';
-import { pickRole } from './jobs.js';
+import { pickRole, think } from './jobs.js';
 import { updStock, stockCapOf } from './kitchen.js';
 import { place, whyNot } from './build.js';
 import { assignHomes, setClock, sleepNow, goPlay } from './life.js';
@@ -87,6 +87,13 @@ const SCENES = {
   },
   // 建てるモード：イグルーの見本
   build() { village(10); openBuild(); pickType('igloo'); },
+  // 工房：石切り台で しょくにん係が いしを レンガに（リーダーは となり）
+  work() {
+    village(10); const G = ctx.G, K = G.kitchen, b = put('cutter', K.x + 2, K.y - 2); if (!b) return;
+    G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; K.stock.stone = 8;
+    const h = G.helpers[1]; setRole(h, 'craft'); h.auto = false; think(h);
+    stand(G.player, b.x - 1, b.y + 1, 0); updStock(); updHud();
+  },
   // 作業台：もくざい5で、つりざおが作れる
   craft() {
     const G = ctx.G, B = G.bench; G.kitchen.stock.wood = 5; G.unlock.add('wood');

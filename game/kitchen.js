@@ -15,7 +15,6 @@ import { sfx, jingle } from './sound.js';
 
 const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テーブルの皿の場所
 const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
-const SOUP = { sashimi: 0x6fc0e4, yaki: 0xd9944f };
 const flies = [];   // 放物線で飛んでいる物（材料→なべ・料理→テーブル）
 
 const canCook = (K, r) => K.built && ctx.G.unlock.has(r.id) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
@@ -48,7 +47,7 @@ export function updKitchen(dt) {
         const m = item(k); m.scale.setScalar(.8);
         fly(m, { x: X + .3, y: .6, z: Z - .1 }, { x: X + P.x, y: .74, z: Z + P.z }, .45 + i * .12, .55, () => fx.chips({ x: X + P.x, z: Z + P.z }, 0xbfe6f5, 3, .5));
       }
-      mixChunks(K.mix, Object.keys(r.need)); K.mix.visible = true; K.soup.material.color.setHex(SOUP[r.id] || 0x9fd8ef);
+      mixChunks(K.mix, Object.keys(r.need)); K.mix.visible = true; K.soup.material.color.setHex(r.soup || 0x9fd8ef);
     }
   }
   const C = K.cooking;
