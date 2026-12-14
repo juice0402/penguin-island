@@ -35,7 +35,13 @@ export function goNear(e, tiles, x, y, kind, wide) {
   const G = ctx.G, gr = G.gr; tiles = tiles.filter(([a, b]) => gr.walk(a, b)); if (!tiles.length) return false;
   const taken = new Set(); for (const o of allEnts()) if (o !== e && o.stand) taken.add(gr.key(o.stand[0], o.stand[1]));
   let goals = new Set(tiles.filter(c => !taken.has(gr.key(c[0], c[1]))).map(c => gr.key(c[0], c[1])));
-  if (!goals.size && wide) for (const [a, b] of tiles) for (const [c, d] of gr.adj(a, b)) { const k = gr.key(c, d); if (!taken.has(k) && (!G.bmap.has(k) || G.roads.has(k))) goals.add(k); }   // まわりが うまっていたら 1つ 外に ならぶ（かさならない）
+  if (!goals.size && wide) {   // まわりが うまっていたら 外に ならぶ（3マスまで・かさならない）
+    const seen = new Set(tiles.map(([a, b]) => gr.key(a, b))); let front = tiles;
+    for (let n = 0; n < 3 && !goals.size; n++) {
+      const nx = []; for (const [a, b] of front) for (const [c, d] of gr.adj(a, b)) { const k = gr.key(c, d); if (seen.has(k)) continue; seen.add(k); nx.push([c, d]); if (!taken.has(k) && (!G.bmap.has(k) || G.roads.has(k))) goals.add(k); }
+      front = nx;
+    }
+  }
   if (!goals.size) goals = new Set(tiles.map(c => gr.key(c[0], c[1])));
   if (kind !== 'cook' && G.kitchen.built && goals.size > 1) goals.delete(gr.key(G.kitchen.x, G.kitchen.y - 1));
   const [sx, sy] = tileOf(e), p = gr.bfs(sx, sy, goals); if (!p) return false;

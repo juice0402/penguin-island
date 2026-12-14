@@ -2,11 +2,14 @@
 import { T, bx } from '../../engine/core.js';
 import { C } from '../data/colors.js';
 import { item, iceModel, oreModel } from './items.js';
+import { decorModel } from './decor.js';
 
-// 流氷にのってくる物（wood・bottle・fishbox・frozen・ore・treasure）
+// 流氷にのってくる物（wood・bottle・fishbox・frozen・ore・ice・log・treasure）
 export function cargoModel(k) {
   if (k === 'frozen') return iceModel(true);
   if (k === 'ore') return oreModel();
+  if (k === 'ice') return iceModel(false);
+  if (k === 'log') return decorModel('tree', () => .5);   // 流木（島の 木と 同じ・ほり係も きる）
   const g = new T.Group();
   if (k === 'wood') {
     bx(g, .56, .14, .14, 0, .07, -.08, C.wood2, null, true); bx(g, .02, .12, .12, .28, .07, -.08, C.woodL);

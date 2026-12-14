@@ -14,18 +14,20 @@ import { updHud, hint } from './hud.js';
 import { sfx } from './sound.js';
 import { spawnLand, dockLand } from './lands.js';
 import { openChest } from './visits.js';
+import { reachNow } from './way.js';
 
 // opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
   const G = ctx.G, gr = G.gr, rnd = ctx.rnd, W = G.W, H = G.H;
   const [w, h] = opts.shape || SHAPES[Math.floor(rnd() * SHAPES.length)];
-  const land = (x, y) => gr.inside(x, y) && G.grid[y][x] !== '~', cands = [];
+  const land = (x, y) => gr.inside(x, y) && G.grid[y][x] !== '~', cands = [], R = reachNow();
+  const ok2 = (x, y) => gr.inside(x, y) && R[y * W + x];   // 歩いて 行ける マス（岩・つり穴・建物だけに くっつくと 行けない）
   for (let y = 1; y + h < H; y++) for (let x = 1; x + w < W; x++) {
     let ok = true, touch = 0;
     for (let j = 0; j < h && ok; j++) for (let i = 0; i < w; i++) {
       const X = x + i, Y = y + j;
       if (G.grid[Y][X] !== '~' || G.reserved.has(gr.key(X, Y))) { ok = false; break; }
-      for (const [dx, dy] of D4) if (land(X + dx, Y + dy)) touch++;
+      for (const [dx, dy] of D4) if (ok2(X + dx, Y + dy)) touch++;
     }
     if (ok && touch) cands.push([x, y]);
   }
@@ -66,7 +68,8 @@ function dock(d) {
   const G = ctx.G, gr = G.gr; d.g.position.set(0, 0, 0);
   for (const [x, y] of d.tiles) { G.grid[y][x] = '.'; G.reserved.delete(gr.key(x, y)); }
   for (const c of d.cargo) {
-    if (CARGO[c.kind].frozen || CARGO[c.kind].ore) { d.g.remove(c.m); mkIce(c.x, c.y, !!CARGO[c.kind].frozen, false, !!CARGO[c.kind].ore); }
+    const cg = CARGO[c.kind];
+    if (cg.frozen || cg.ore || cg.node) { d.g.remove(c.m); mkIce(c.x, c.y, !!cg.frozen, false, cg.node === 'ice' ? false : cg.node || !!cg.ore); }   // 生えなおさない（G.field に 入れない）
     else G.cargo.set(gr.key(c.x, c.y), c);
   }
   const ct = d.tiles[0]; ctx.fx.chips({ x: gr.wx(ct[0]), z: gr.wz(ct[1]) }, 0xffffff, 10, 1.4);

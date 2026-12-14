@@ -95,7 +95,8 @@ export function loadGame() {
   const s = readSave(), G = ctx.G; if (!s) return false;
   if (s.W !== G.W || s.H !== G.H) { console.warn('ペンギン島：地図の大きさが変わったので、セーブを使わない'); return false; }
   const gr = G.gr, rnd = ctx.rnd, K = G.kitchen, P = G.player;
-  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: s.g.regrowQ, decoCut: G.decoCut });
+  const home = new Set(G.field.filter(f => f[4]).map(f => f[0] + ',' + f[1]));
+  Object.assign(G, { ...s.g, unlock: new Set(s.g.unlock), regrowQ: (s.g.regrowQ || []).filter(q => TUNE.homeRegrow || !home.has(q[0] + ',' + q[1])), decoCut: G.decoCut });
   // craftV：1 作業台と道具（12/12）・2 調理台とテーブルが 建てる物に（12/12）
   // 作業台より前のセーブ（craftV なし）：つりざおと木のピッケルは もう あることに（いしが ほれていたら 石のピッケルも）。木は そのまま
   if (!s.g.craftV) { G.unlock.add('t_rod'); G.unlock.add('t_pick'); if (G.unlock.has('stone')) G.unlock.add('t_spick'); }

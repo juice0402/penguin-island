@@ -87,7 +87,7 @@ export function buildWorld() {
       }
       G.grid[y].push('Sipd'.includes(ch) ? '.' : ch);
       if (ch === 'S') start = [x, y];
-      if (ch === 'i' || ch === 'p') G.field.push([x, y, ch === 'p']);
+      if (ch === 'i' || ch === 'p') G.field.push([x, y, ch === 'p', undefined, 1]);   // 5つめ 1＝本島（生えなおさない）
       landTile(add, X, Z, ch !== 'F', (R[y + 1] || '')[x] === '~', ch === '.');
       if (ch === 'R') rock(add, X, Z);
       if (ch === 'F') { hole(add, X, Z); G.holes.push({ x, y }); G.pick.push(pickBox(world, 1, .4, 1, X, .2, Z, { kind: 'tile', x, y })); }
@@ -104,7 +104,7 @@ export function buildWorld() {
   G.deco = new Map(); G.decoCut = new Set();
   for (const [type, x0, y0] of MAP.deco || []) {
     const x = x0 + O.ox, y = y0 + O.oy; if (G.grid[y][x] !== '.') continue;
-    if (type === 'tree') G.field.push([x, y, false, 'wood']); else mkDeco(type, x, y);
+    if (type === 'tree') G.field.push([x, y, false, 'wood', 1]); else mkDeco(type, x, y);
   }
   floes(R);
   for (const [x, y, p, kind] of G.field) mkIce(x, y, p, false, kind);
@@ -177,7 +177,7 @@ export function occupied() {
 
 // 夜が明けたら、ほった所に氷が また生える（1つずつ にょきっ）
 export function regrowAll() {
-  const G = ctx.G; G.regrowQ = G.field.filter(([x, y]) => !G.ice.has(G.gr.key(x, y))).sort(() => ctx.rnd() - .5);
+  const G = ctx.G; G.regrowQ = G.field.filter(([x, y, , , home]) => (!home || TUNE.homeRegrow) && !G.ice.has(G.gr.key(x, y))).sort(() => ctx.rnd() - .5);   // 本島は 整地したら そのまま（12/13）
   return G.regrowQ.length;
 }
 function regrowOne() {
