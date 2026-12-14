@@ -98,9 +98,9 @@ function zoomFx() {
   const r = Math.max(.6, Math.min(1.15, C.s * TUNE.viewTiles / C.v.w)) * TUNE.fxScale; fxEl.style.setProperty('--fz', r.toFixed(3));
 }
 
-// 画面の板：とうめい度 TUNE.uiAlpha・字の色 TUNE.uiDark（1 黒・0 白）・ときどき1まいだけ キラッ（TUNE.glint＝回数。0 で なし）
+// 画面の板：とうめい度 TUNE.uiAlpha・ときどき1まいだけ キラッ（TUNE.glint＝回数。0 で なし）
 const app = document.getElementById('app'), root = document.documentElement;
-let glintT = 2.5, pa = -1, dk = -1, nite = null;
+let glintT = 2.5, pa = -1, nite = null;
 const toastEl = document.getElementById('toast'), hintEl = document.getElementById('hint');
 let tOn = false, hintT = 8;
 function shine(el) {
@@ -118,7 +118,6 @@ function bands(dt) {
 }
 function panels(dt) {
   if (pa !== TUNE.uiAlpha) { pa = TUNE.uiAlpha; root.style.setProperty('--pa', pa); }
-  if (dk !== TUNE.uiDark) { dk = TUNE.uiDark; app.classList.toggle('wtxt', dk < .5); }
   const nt = nightK() > .6; if (nt !== nite) { nite = nt; app.classList.toggle('nite', nt); }   // 夜は 板も少し くらく
   bands(dt);
   if (!TUNE.glint || (glintT -= dt) > 0) return;
