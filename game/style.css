@@ -194,6 +194,11 @@ button.glass{font:inherit;cursor:pointer}
 .bc.wc{width:176px}
 .wc b{display:flex;align-items:center;gap:6px}
 .wc b svg{flex:none;width:28px;height:28px}
+.wc b img{flex:none;width:28px;height:28px}
+.wc b{min-height:28px}
+.bc .cost{min-height:18px}
+.bc img{filter:var(--icoF)}
+#cCards{min-height:92px}
 
 /* 下から出る札（なかま・建てる・せってい） */
 .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;border-radius:22px;--pa:.9}

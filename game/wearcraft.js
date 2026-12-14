@@ -29,7 +29,12 @@ export function dyeRows() {
   }
   return out.sort((a, b) => rank(a) - rank(b));
 }
-export const showDye = () => WEAR.some(w => hasWear(w.id));
+// まだ 作れない 物の うち いちばん 近い 物の 条件（「Lv3で」・「島が 大きくなったら」）。ぜんぶ 作れるなら ''
+export function wearWait() {
+  const ws = WMAKE.filter(w => !wReady(w)); if (!ws.length) return '';
+  const lvs = ws.filter(w => w.lv && lv() < w.lv).map(w => w.lv);
+  return lvs.length ? 'Lv' + Math.min(...lvs) + 'で' : '島が 大きくなったら';
+}
 export const wearCan = () => WMAKE.some(w => wReady(w) && !hasWear(w.id) && pay(w.cost));
 // タブの ひし形：作れるように なって まだ 見ていない きせかえ（きせかえの タブから はなれると 消える・G.unlock の 'v_w_' + id）
 export const wearFresh = () => WMAKE.some(w => wReady(w) && !hasWear(w.id) && !ctx.G.unlock.has('v_w_' + w.id));

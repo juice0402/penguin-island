@@ -36,17 +36,9 @@ export function peng(kind) {
   // きせかえ（12/15・data/wear.js）：頭と 目もとは 頭の 中・首は 体の 中
   P.wear = { head: new T.Group(), eye: new T.Group(), neck: new T.Group() }; H.add(P.wear.head, P.wear.eye); piv.add(P.wear.neck);
   P.stack = new T.Group(); P.stack.position.y = .9; piv.add(P.stack);
-  // 道具（右のつばさに持つ）
+  // 道具（右のつばさに持つ・形は 下の TOOLM）
   const tl = P.tools = {};
-  tl.ice = new T.Group(); bx(tl.ice, .04, .04, .34, 0, 0, .14, C.wood2); bx(tl.ice, .05, .22, .06, 0, 0, .3, C.woodL);      // 木のピッケル
-  tl.spick = new T.Group(); bx(tl.spick, .04, .04, .34, 0, 0, .14, C.wood2); bx(tl.spick, .06, .24, .07, 0, 0, .3, 0x9aa5b1); // 石のピッケル
-  tl.axe = new T.Group(); bx(tl.axe, .04, .04, .36, 0, 0, .14, C.wood2); bx(tl.axe, .05, .16, .11, 0, .05, .29, 0x9aa5b1);     // おの
-  tl.fish = new T.Group(); bx(tl.fish, .03, .03, .7, 0, 0, .32, C.wood); bx(tl.fish, .05, .05, .05, 0, 0, .68, C.red); tl.fish.rotation.x = -.5;
-  tl.orod = new T.Group(); bx(tl.orod, .04, .04, .95, 0, 0, .44, C.wood2); bx(tl.orod, .08, .08, .06, 0, -.05, .08, C.grey); bx(tl.orod, .05, .05, .05, 0, 0, .93, C.yellow); tl.orod.rotation.x = -.7;   // 沖づりの竿
-  tl.tamo = new T.Group(); bx(tl.tamo, .03, .03, .42, 0, 0, .18, C.wood); for (const [w, d, x, z] of [[.24, .03, 0, .38], [.24, .03, 0, .6], [.03, .24, -.12, .49], [.03, .24, .12, .49]]) bx(tl.tamo, w, .03, d, x, 0, z, C.wood2); bx(tl.tamo, .2, .02, .2, 0, -.05, .49, 0xe9f1f5);   // たも網
-  tl.oke = new T.Group(); bx(tl.oke, .03, .03, .2, 0, 0, .08, C.wood2); bx(tl.oke, .2, .14, .2, 0, -.02, .24, C.woodL); bx(tl.oke, .16, .02, .16, 0, .05, .24, 0x9fe3f7);   // おけ
-  tl.cook = new T.Group(); bx(tl.cook, .03, .03, .28, 0, 0, .12, 0xb8c2cc); bx(tl.cook, .11, .06, .11, 0, -.02, .28, 0xb8c2cc);
-  tl.build = new T.Group(); bx(tl.build, .04, .04, .3, 0, 0, .12, C.wood); bx(tl.build, .07, .12, .1, 0, 0, .28, 0x6f7a86);
+  for (const k in TOOLM) tl[k] = toolModel(k);
   for (const k in tl) { tl[k].position.set(0, -.27, .04); tl[k].visible = false; P.ar.add(tl[k]); }
   if (kind === 'player') { P.scarf = new T.Group(); piv.add(P.scarf); bx(P.scarf, .5, .08, .44, 0, .475, 0, C.red); bx(P.scarf, .1, .2, .05, .15, .37, -.22, C.red); }   // リーダーの 赤い マフラー（首の きせかえで かくれる）
   if (kind === 'frozen') { P.root.scale.setScalar(.62); P.al.rotation.z = -2.3; P.ar.rotation.z = 2.3; }
@@ -74,3 +66,17 @@ export function setWear(P, slot, w, c) {
   if (slot === 'neck' && P.scarf) P.scarf.visible = !w;
   if (slot === 'head') { P.headTop = w ? w.top || .96 : 0; P.hat.visible = !w; P.stack.position.y = stackY(P); }
 }
+
+// 持つ道具の 形（12/15〜 作業台の 小さな絵 modelicon.js も 使う）
+const TOOLM = {
+  ice(g) { bx(g, .04, .04, .34, 0, 0, .14, C.wood2); bx(g, .05, .22, .06, 0, 0, .3, C.woodL); },   // 木のピッケル
+  spick(g) { bx(g, .04, .04, .34, 0, 0, .14, C.wood2); bx(g, .06, .24, .07, 0, 0, .3, 0x9aa5b1); },   // 石のピッケル
+  axe(g) { bx(g, .04, .04, .36, 0, 0, .14, C.wood2); bx(g, .05, .16, .11, 0, .05, .29, 0x9aa5b1); },   // おの
+  fish(g) { bx(g, .03, .03, .7, 0, 0, .32, C.wood); bx(g, .05, .05, .05, 0, 0, .68, C.red); g.rotation.x = -.5; },
+  orod(g) { bx(g, .04, .04, .95, 0, 0, .44, C.wood2); bx(g, .08, .08, .06, 0, -.05, .08, C.grey); bx(g, .05, .05, .05, 0, 0, .93, C.yellow); g.rotation.x = -.7; },   // 沖づりの竿
+  tamo(g) { bx(g, .03, .03, .42, 0, 0, .18, C.wood); for (const [w, d, x, z] of [[.24, .03, 0, .38], [.24, .03, 0, .6], [.03, .24, -.12, .49], [.03, .24, .12, .49]]) bx(g, w, .03, d, x, 0, z, C.wood2); bx(g, .2, .02, .2, 0, -.05, .49, 0xe9f1f5); },   // たも網
+  oke(g) { bx(g, .03, .03, .2, 0, 0, .08, C.wood2); bx(g, .2, .14, .2, 0, -.02, .24, C.woodL); bx(g, .16, .02, .16, 0, .05, .24, 0x9fe3f7); },   // おけ
+  cook(g) { bx(g, .03, .03, .28, 0, 0, .12, 0xb8c2cc); bx(g, .11, .06, .11, 0, -.02, .28, 0xb8c2cc); },
+  build(g) { bx(g, .04, .04, .3, 0, 0, .12, C.wood); bx(g, .07, .12, .1, 0, 0, .28, 0x6f7a86); },
+};
+export function toolModel(k) { const g = new T.Group(); TOOLM[k](g); return g; }

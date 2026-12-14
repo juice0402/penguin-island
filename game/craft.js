@@ -8,7 +8,8 @@ import { updHud, hint, closePanel, closeCrew } from './hud.js';
 import { sfx } from './sound.js';
 import { tradeCards, doTrade } from './visits.js';
 import { hop } from './emote.js';
-import { WMAKE, wReady, wearRows, dyeRows, showDye, wearCan, wearFresh, seeWear as seeW, makeWear } from './wearcraft.js';
+import { WMAKE, wReady, wearRows, dyeRows, wearCan, wearFresh, wearWait, seeWear as seeW, makeWear } from './wearcraft.js';
+import { iconImg } from './modelicon.js';
 
 const $ = id => document.getElementById(id);
 export const hasTool = id => !!ctx.G && ctx.G.unlock.has('t_' + id);
@@ -23,9 +24,9 @@ export const canCraft = () => { const t = nextTool(); return !!t && canPay(t); }
 
 let wasBuildHidden = true, pickId = null, mode = 'tool', tab = 'tool';   // mode：tool 作業台・trade 行商の こうかん（visits.js）  tab：tool 道具・wear きせかえ・dye そめる（12/15・wearcraft.js）
 const TABS = [['tool', '道具'], ['wear', 'きせかえ'], ['dye', 'そめる']];
-const tabOk = t => t === 'tool' || (t === 'wear' ? WMAKE.some(wReady) : showDye());
-const showTabs = () => mode === 'tool' && WMAKE.some(wReady);
-const rows = () => !showTabs() || tab === 'tool' ? TOOLS.map(t => ({ id: t.id, name: t.name, cost: t.cost, desc: t.desc, made: hasTool(t.id), locked: !need(t), lockTx: 'まだ ひみつ' }))
+// タブは はじめから 3つとも 出す（12/15 しょーくん「あとで 表示が ズレるのが いや」・まだの 間は 上の ひとことで 進み方を）
+const showTabs = () => mode === 'tool';
+const rows = () => !showTabs() || tab === 'tool' ? TOOLS.map(t => ({ id: t.id, name: t.name, cost: t.cost, desc: t.desc, made: hasTool(t.id), locked: !need(t), lockTx: 'まだ ひみつ', icon: iconImg('t:' + t.id) }))
   : tab === 'wear' ? wearRows() : dyeRows();
 function seeWear() { if (tab === 'wear') seeW(); }
 export const craftOpen = () => !$('craft').hidden;
@@ -67,9 +68,9 @@ export function craftTick() { if (craftOpen() && view() !== sig) draw(); }
 function draw() {
   sig = view();
   if (mode === 'trade') return drawTrade();
-  const tabs = showTabs(); if (!tabs || !tabOk(tab)) tab = 'tool';
+  const tabs = showTabs(); if (!tabs) tab = 'tool';
   const list = rows(); $('cTabs').hidden = !tabs;
-  if (tabs) $('cTabs').innerHTML = TABS.filter(([k]) => tabOk(k)).map(([k, n]) => `<button type="button" data-t="${k}"${k === tab ? ' class="on"' : ''}>${n}${k === 'wear' && tab !== 'wear' && wearFresh() ? '<i></i>' : ''}</button>`).join('');
+  if (tabs) $('cTabs').innerHTML = TABS.map(([k, n]) => `<button type="button" data-t="${k}"${k === tab ? ' class="on"' : ''}>${n}${k === 'wear' && tab !== 'wear' && wearFresh() ? '<i></i>' : ''}</button>`).join('');
   if (pickId && !list.some(t => t.id === pickId && !t.made && !t.locked && canPay(t))) pickId = null;   // 材料が たりなくなった
   const s = ctx.G.kitchen.stock;
   $('cCards').innerHTML = list.map(t => {
@@ -82,7 +83,7 @@ function draw() {
   const p = list.find(t => t.id === pickId);
   $('craft').classList.toggle('picking', !!p);
   $('cMsg').textContent = p ? (tab === 'dye' ? p.name.split('（')[0] + 'を ' + p.desc + '？' : p.name + 'を 作る？') : tab === 'dye' ? (!list.length ? 'きせかえを 手に入れたら そめられるよ' : list.every(t => t.made) ? 'ぜんぶ そめた！' : 'どれを そめる？')
-    : tab === 'wear' ? (list.every(t => t.made) ? 'ぜんぶ できた！' : wearCan() ? 'なにを 作る？' : '材料を あつめよう')
+    : tab === 'wear' ? (!WMAKE.some(wReady) ? wearWait() + ' 作れるよ' : list.every(t => t.made || t.locked) ? (wearWait() ? wearWait() + ' ふえるよ' : 'ぜんぶ できた！') : wearCan() ? 'なにを 作る？' : '材料を あつめよう')
     : TOOLS.every(t => hasTool(t.id)) ? 'ぜんぶ できた！' : !nextTool() ? '建てると ふえるよ' : canCraft() ? 'なにを 作る？' : '材料を あつめよう';
 }
 
