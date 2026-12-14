@@ -14,7 +14,7 @@ import { startEv } from './events.js';
 import { spawnLand, dockLand } from './lands.js';
 import { assignHomes, setClock, sleepNow, goPlay } from './life.js';
 import { openBuild, pickType } from './buildui.js';
-import { updHud, clockHud } from './hud.js';
+import { updHud } from './hud.js';
 import { TOOLS } from './data/tools.js';
 import { giveTool, openCraft } from './craft.js';
 import { treasurePlan, starNow } from './visits.js';
@@ -57,7 +57,7 @@ export function village(hour) {
   G.helpers[2].auto = true;
   assignHomes(); stand(P, K.x + 1, K.y + 2, Math.PI);
   spawnDrift({ ...BY_LV[5], dur: .05 }); ctx.fx.toastClear();
-  setClock(hour); updStock(); updHud(); clockHud();
+  setClock(hour); updStock(); updHud();
 }
 
 // 上から おりてこないで その場に

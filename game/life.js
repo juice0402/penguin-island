@@ -8,7 +8,6 @@ import { claimDish, eatDish, addNigi } from './kitchen.js';
 import { updBath, endPlay } from './yuge.js';
 import { updSit } from './sit.js';
 import { doorOf, doorTiles, center } from './build.js';
-import { clockHud } from './hud.js';
 import { regrowAll } from './world.js';
 import { newDay, shelter, storming } from './events.js';
 import { growSaplings } from './plant.js';
@@ -41,7 +40,7 @@ function sky() {
   cA.setHex(a[4]).lerp(cB.setHex(b[4]), k); st.sun.color.copy(cA);
   st.sun.position.x = -7 + (h - 12) * .5;
 }
-export function setClock(h) { ctx.G.clock = h; sky(); glows(); clockHud(); }
+export function setClock(h) { ctx.G.clock = h; sky(); glows(); }
 
 // 光る物（昼も TUNE.dayGlow だけ うっすら・夜は しっかり。イグルーの入口は、中にだれかいると明るい）。まわりの光の輪は mood.js
 function glows() {
@@ -62,7 +61,7 @@ export function updClock(dt) {
   for (const [hr, txt] of [[12, 'おひるごはん！'], [18, 'ばんごはん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
     ctx.fx.toast(txt); for (const h of G.helpers) if (h.state !== 'sleep') h.hunger = Math.max(h.hunger, 1);
   }
-  sky(); glows(); if (Math.floor(was) !== Math.floor(G.clock)) clockHud();
+  sky(); glows();
 }
 
 // ---------- おうち ----------

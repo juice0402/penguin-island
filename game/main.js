@@ -18,7 +18,7 @@ import { updClock, setClock } from './life.js';
 import { updBuild } from './build.js';
 import { mountBuildUi, buildTap, grabGhost, grabMove, grabEnd, updBuildUi } from './buildui.js';
 import { animEnt } from './penguins.js';
-import { buildHud, updHud, hint, clockHud, updPanel } from './hud.js';
+import { buildHud, updHud, hint, updPanel } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
 import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave } from './save.js';
 import { mountSettings } from './settings.js';
@@ -98,7 +98,7 @@ function tick(dt) {
 }
 
 ctx.input.setMode('tap');
-buildHud(); mountBuildUi(); mountCraft(); mountSettings(); mountSound(); buildWorld(); updHud(); clockHud(); hint(); layout();
+buildHud(); mountBuildUi(); mountCraft(); mountSettings(); mountSound(); buildWorld(); updHud(); hint(); layout();
 new ResizeObserver(layout).observe(stageEl);
 new ResizeObserver(layout).observe($('hud'));   // 上の帯の 行が ふえたとき（12/14）
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);

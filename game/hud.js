@@ -45,7 +45,7 @@ export function buildHud() {
 let lastLv = 0, moreT = 0;
 function toggleMore(on = $('more').hidden) {
   $('more').hidden = !on; $('pill').setAttribute('aria-expanded', on); moreT = on ? 8 : 0;
-  if (on) { updHud(); clockHud(); }
+  if (on) updHud();
 }
 
 // 上の帯には 手に入れた物を ぜんぶ 出す（12/14〜。前の「えらんで 出す」G.bar は 使わない）
@@ -91,14 +91,6 @@ export function updHud() {
   $('nigiNext').textContent = b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX';
   const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv && (!d.need || G.unlock.has(d.need)));   // はじめは ピッケルが できてから
   if (any && $('buildBtn').hidden && ctx.mode !== 'build' && $('craft').hidden) { $('buildBtn').hidden = false; $('buildBtn').classList.add('new'); }
-}
-
-// 時こく（何日め・何時・あさ／ひる／ゆうがた／よる）
-export function clockHud() {
-  const G = ctx.G; if (!G) return; const h = Math.floor(G.clock);
-  const ph = h >= 21 || h < 5 ? 'よる' : h < 10 ? 'あさ' : h < 16 ? 'ひる' : h < 19 ? 'ゆうがた' : 'よる';
-  $('clock').innerHTML = `<b>${G.day}日め</b> ${h}時 <i>${ph}</i>`;
-  $('clock').classList.toggle('night', ph === 'よる');
 }
 
 // はじめの ヒント（12/12）：木を つつく → 木のピッケル → 氷 → 調理台 → つりざお → テーブル → 料理。'' は ふつうの ヒントへ

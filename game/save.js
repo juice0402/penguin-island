@@ -13,7 +13,7 @@ import { place, siteLook } from './build.js';
 import { landKeys, rebuildLands } from './lands.js';
 import { updStock, stockCapOf, addOver, serve, addStock } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
-import { updHud, clockHud, hint } from './hud.js';
+import { updHud, hint } from './hud.js';
 import { sproutSize, plantedField } from './plant.js';
 
 const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
@@ -134,7 +134,7 @@ export function loadGame() {
   }
   G.named = s.g.named;
   standAt(P, near(s.p[0], s.p[1])); P.face = s.p[2]; P.carry = []; for (const k of s.p[3] || []) addStock(k, 1); restack(P);   // 12/14〜 リーダーは 運ばない（前の セーブの 頭の物は 上の欄へ）
-  assignHomes(); setClock(G.clock); updStock(); landBounds(); updHud(); clockHud(); hint();
+  assignHomes(); setClock(G.clock); updStock(); landBounds(); updHud(); hint();
   ctx.fx.toast('おかえり！ ' + G.day + '日め');
   return true;
 }
