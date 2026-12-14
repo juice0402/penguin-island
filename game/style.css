@@ -153,10 +153,9 @@ button.glass{font:inherit;cursor:pointer}
 /* 下の ボタン（12/14 しょーくん）：作る・建てる・なかま・⚙（右はし）を 同じ高さ・同じ すき間で 1列に そろえる。札が ひらいている間は かくす */
 #dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 #dock>button{pointer-events:auto;flex:none}
-/* 下の 帯は 上の 帯と 同じ はば（12/15 しょーくん「作る〜建てるが 上の ヘッダと 同じ 幅に」）：作る・建てると もちものを 1：1.5：1 で わける */
+/* 下の 帯は 上の 帯と 同じ はば（12/15 しょーくん「作る〜建てるが 上の ヘッダと 同じ 幅に」）：作る・もちもの・建てるは 同じ はば（12/15 しょーくん「均等幅に」） */
 #dock{max-width:464px;margin:0 auto}
 #dock>button.rnd{flex:1 1 0;width:auto;min-width:0}
-#dock>#bagBtn{flex-grow:1.5}   /* 12/15 しょーくん「もちものを もう少し せまく・作ると 建てるを 広く」 */
 #app:has(#tray:not([hidden])) #dock,#app:has(#tray:not([hidden])) #bag,#app:has(#craft:not([hidden])) #dock,#app:has(#craft:not([hidden])) #bag,#app:has(#crew:not([hidden])) #dock,#app:has(#crew:not([hidden])) #bag,#app:has(#panel:not([hidden])) #dock,#app:has(#panel:not([hidden])) #bag,#app:has(#wear:not([hidden])) #dock,#app:has(#wear:not([hidden])) #bag{visibility:hidden}
 #app:has(#bag:not([hidden])) #hint{visibility:hidden}
 .rnd{width:54px;height:54px;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;gap:1px;font:inherit;font-weight:800;font-size:10px;line-height:1;letter-spacing:.04em;cursor:pointer}
