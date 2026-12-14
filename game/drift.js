@@ -9,8 +9,9 @@ import { ITEMS } from './data/items.js';
 import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
-import { tileOf, restack } from './penguins.js';
-import { updHud, hint } from './hud.js';
+import { tileOf } from './penguins.js';
+import { updHud, flyBar, fullHint } from './hud.js';
+import { addStock, stockFull, updStock } from './kitchen.js';
 import { sfx } from './sound.js';
 import { spawnLand, dockLand } from './lands.js';
 import { openChest } from './visits.js';
@@ -93,13 +94,14 @@ export function updDrift(dt) {
 export function pickupAt(P) {
   const G = ctx.G, gr = G.gr, [x, y] = tileOf(P), k = gr.key(x, y), c = G.cargo.get(k); if (!c) return;
   const def = CARGO[c.kind], give = def.give || [];
-  if (give.length && P.carry.length >= TUNE.pcap) {
-    if (!c.warned) { c.warned = true; hint('いっぱい！ 先に キッチンへ', true); }
+  // リーダーは 上の欄へ すぐ入る（12/14）。ぜんぶ いっぱいなら ひろわない
+  if (give.length && give.every(a => stockFull(a))) {
+    if (!c.warned) { c.warned = true; fullHint(); }
     return;
   }
   G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
-  const got = {}; for (const a of give) if (P.carry.length < TUNE.pcap) { P.carry.push(a); got[a] = (got[a] || 0) + 1; }
-  if (give.length) { restack(P); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
+  const got = {}; for (const a of give) if (addStock(a, 1)) got[a] = (got[a] || 0) + 1;
+  if (give.length) { updStock(); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
   if (def.treasure) openChest(P);   // 宝箱
   if (def.unlock && !G.unlock.has(def.unlock)) {
     G.unlock.add(def.unlock);
@@ -107,4 +109,5 @@ export function pickupAt(P) {
     if (def.toast) ctx.fx.toast(def.toast);
     updHud();
   }
+  for (const a in got) flyBar(a, P.pos);
 }

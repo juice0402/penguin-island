@@ -6,7 +6,7 @@ import { TUNE } from './data/tune.js';
 import { addStock, updStock } from './kitchen.js';
 import { mkIce } from './world.js';
 import { removeB } from './build.js';
-import { updHud } from './hud.js';
+import { updHud, flyBar } from './hud.js';
 import { sfx } from './sound.js';
 
 // 木を切った（jobs.js の hitIce）：ときどき 苗木を ためた物へ
@@ -16,6 +16,7 @@ export function sapDrop(e) {
   ctx.fx.float('苗木+1', e.pos, 1.6);
   if (!G.unlock.has('sapling')) { G.unlock.add('sapling'); ctx.fx.toast('苗木 ゲット！ 植えられるよ'); document.getElementById('buildBtn')?.classList.add('new'); }
   updStock(); updHud();
+  if (e === G.player) flyBar('sapling', e.pos);
 }
 
 // 苗木の 芽の 大きさ（植えた日から）

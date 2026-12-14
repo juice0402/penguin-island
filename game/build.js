@@ -235,6 +235,13 @@ export function stillNeed(b) {
 }
 export const ready = b => Object.entries(b.def.cost).every(([k, n]) => (b.have[k] || 0) >= n);
 
+// リーダー：上の欄（ためた物）から そのまま 工事に 入れる（12/14 しょーくん）。入れた物 {k: 数}
+export function putStock(b) {
+  const s = ctx.G.kitchen.stock, got = {};
+  for (const [k, n] of Object.entries(stillNeed(b))) { const m = Math.min(n, s[k] || 0); if (m) { s[k] -= m; b.have[k] = (b.have[k] || 0) + m; got[k] = m; } }
+  if (Object.keys(got).length) { ctx.fx.chips(b.g.position, 0xd9b98a, 6, 1); siteLook(b); updStock(); updHud(); }
+  return got;
+}
 // 運んできた物を工事に入れる。入れた数
 export function putIn(b, e) {
   let n = 0;

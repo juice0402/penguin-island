@@ -1,13 +1,10 @@
-/* ぺたぺたアイランドの画面（3D は全面・上に島のようす・下に建てる）
-   形は「氷のカット」：角を斜めに切る（clip-path）。色は「光る氷」：すきとおった空色の板・白く光るふち・白い字（12/11）。半丸の形と、うしろのぼかし（backdrop-filter・スマホで重い）は使わない */
+/* ぺたぺたアイランドの画面（3D は全面・上に 手に入れた物 ぜんぶ・下に 作る／建てる／なかま と 右下に ⚙）
+   形は 丸み（12/14 しょーくんの イメージ画：丸い板・まるい ボタン・はしの 丸い帯）。色は「光る氷」：すきとおった空色の板・白く光るふち。
+   うしろのぼかし（backdrop-filter・スマホで重い）は 使わない（すけ感は 半とうめいの色で） */
 :root{color-scheme:light;--ink:#0f3556;--pa:.55;--sea:#2a82c4;--acc:#ff9a3c;--or:#ffc46b;--gold:#ffd36b;--cy:#c4f1ff;--navy:#14467e;
   --ln:rgba(255,255,255,.95);
-  --band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ecf9ff' stop-opacity='.76'/%3E%3Cstop offset='1' stop-color='%23a6daf8' stop-opacity='.76'/%3E%3C/linearGradient%3E%3Cpath d='M14.5 1H25.5L38.6 20 25.5 39H14.5L1.4 20Z' fill='url(%23g)' stroke='%23fff' stroke-opacity='.95' stroke-width='1.5'/%3E%3C/svg%3E");
   --star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0L11.6 8.4 20 10 11.6 11.6 10 20 8.4 11.6 0 10 8.4 8.4z' fill='%23fff' stroke='%2378c8ff' stroke-width='.7'/%3E%3C/svg%3E");
-  --deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Crect y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='58' y='1.5' width='5' height='5' transform='rotate(45 60.5 4)' fill='%23fff'/%3E%3C/svg%3E");
-  --decoR:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='8'%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/linearGradient%3E%3Crect x='11' y='3.5' width='55' height='1' fill='url(%23g)'/%3E%3Crect x='3' y='1.5' width='5' height='5' transform='rotate(45 5.5 4)' fill='%23fff'/%3E%3C/svg%3E");
   --shine:inset 0 9px 12px -8px rgba(255,255,255,.55),inset 0 -8px 14px -10px rgba(190,236,255,.6);
-  --cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);--cutS:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
   --out:1px 1px 0 var(--navy),-1px 1px 0 var(--navy),1px -1px 0 var(--navy),-1px -1px 0 var(--navy),0 2px 0 var(--navy),0 3px 6px rgba(6,34,59,.45)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -47,7 +44,7 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
   --pT:84,150,222;--pB:34,92,172;--edge:rgba(200,236,255,.4);--facet:rgba(255,255,255,.16);--icoF:drop-shadow(0 0 1.2px #fff) drop-shadow(0 1px 1px rgba(8,40,90,.65));
   --btn:rgba(255,255,255,.12);--onBg:#fff;--onTx:#14467e;--mainBg:linear-gradient(180deg,#fff,#d6efff);--mainTx:#14467e;--tagBg:rgba(44,104,180,.86);--bBg:linear-gradient(180deg,rgba(150,206,250,.9),rgba(66,136,214,.9));--tBg:linear-gradient(180deg,rgba(78,140,210,.88),rgba(40,96,172,.88))}
 /* 板（.glass・.sheet）：半とうめいの氷に白く光るふち（ふちは border。border-box の背景は うしろが すけなくなるので使わない）。左上に氷の切り口の光（--facet）。角は左上と右下を切る */
-.glass,.sheet{border:1.5px solid var(--ln);border-bottom-color:var(--edge);border-radius:0;color:var(--txt);clip-path:var(--cut);text-shadow:var(--ts);box-shadow:var(--shine);
+.glass,.sheet{border:1.5px solid var(--ln);border-bottom-color:var(--edge);border-radius:18px;color:var(--txt);text-shadow:var(--ts);box-shadow:var(--shine),0 4px 16px rgba(18,70,130,.16);
   background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa))) padding-box}
 .glass{position:relative}
 .glass,.sheet{overflow:hidden}
@@ -56,7 +53,6 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 .glass::after,.sheet::after{content:'';position:absolute;top:-6px;bottom:-6px;left:0;width:30px;pointer-events:none;opacity:0;
   background:linear-gradient(90deg,rgba(255,255,255,0),rgba(235,250,255,.75) 32%,#fff 50%,rgba(235,250,255,.75) 68%,rgba(255,255,255,0))}
 .glass::before,.sheet::before{content:'';position:absolute;right:7px;top:2px;width:15px;height:15px;z-index:1;pointer-events:none;opacity:0;background:var(--star) center/contain no-repeat}
-#buildBtn::before{right:auto;left:12px}
 #toast::before{right:22px;top:4px}
 .glint::after{animation:glint .8s cubic-bezier(.35,.1,.35,1)}
 .glint::before{animation:star .9s ease-out .25s}
@@ -67,7 +63,7 @@ button.glass{font:inherit;cursor:pointer}
 /* 上：島のようす（Lv の輪・ためた物）と ⚙。タップで くわしく */
 #hud{position:absolute;top:0;left:0;right:0;z-index:3;padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 .hbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:440px;margin:0 auto;filter:drop-shadow(0 0 5px rgba(200,240,255,.55)) drop-shadow(0 3px 6px rgba(12,52,104,.3))}
-#pill{pointer-events:auto;display:flex;align-items:center;gap:4px;height:44px;padding:0 12px 0 6px}
+#pill{pointer-events:auto;flex:1;display:flex;align-items:center;gap:6px;min-height:46px;padding:4px 10px 4px 5px;border-radius:24px;font:inherit;text-align:left;cursor:pointer}
 .ring{position:relative;flex:none;width:36px;height:36px;display:grid;place-content:center;justify-items:center;line-height:1}
 .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:3;stroke:var(--trk)}
@@ -76,28 +72,32 @@ button.glass{font:inherit;cursor:pointer}
 .ring b{font-size:15px;font-weight:800}
 #pill.up .ring{animation:lvup 1.2s ease}
 @keyframes lvup{30%{transform:scale(1.28)}60%{transform:scale(.94)}}
-.stats{display:flex;align-items:center}
-.st{display:flex;align-items:center;gap:3px;padding:0 6px;white-space:nowrap}
-.st+.st{border-left:1px solid var(--lnS)}
+.sw{flex:1;overflow:hidden}
+/* 手に入れた物は ぜんぶ ならべる（12/14）。たての 線は 左の はしだけ かくす（margin-left -1px を .sw が 切る） */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));row-gap:3px;margin-left:-1px}
+.st{display:flex;align-items:center;justify-content:center;gap:3px;padding:1px 3px;white-space:nowrap;border-left:1px solid var(--lnS)}
+.st.got svg{animation:got .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes got{40%{transform:scale(1.4)}}
+/* リーダーが 手に入れた物：体から 上の帯へ とぶ（hud.js の flyBar） */
+.fly{position:absolute;left:-11px;top:-11px;width:22px;height:22px;z-index:5;pointer-events:none;transition:transform .55s cubic-bezier(.45,-.3,.6,1);will-change:transform}
+.fly svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 1px 2px rgba(16,50,79,.4))}
 /* 上の帯の絵は 白い小さな札の上に（すける板でも 見えるように） */
-.st svg,.mitems svg{padding:2px;background:rgba(255,255,255,.92);clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
+.st svg,.mitems svg{filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 1.2px rgba(16,50,79,.4))}
 .st svg{width:22px;height:22px;flex:none}
 .tag svg,.bc svg{filter:var(--icoF)}
 .st b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
 .st b.full{color:var(--full)}
-#setBtn{pointer-events:auto;flex:none;width:44px;height:44px;padding:11px;clip-path:var(--cutS)}
-#setBtn svg{display:block;width:100%;height:100%}
-#tuneBtn{pointer-events:auto;position:absolute;right:0;top:52px;font-weight:800;font-size:12px;padding:0 12px;min-height:30px;clip-path:var(--cutS)}
+#tuneBtn{pointer-events:auto;position:absolute;right:0;top:calc(100% + 6px);font-weight:800;font-size:12px;padding:0 12px;min-height:30px;border-radius:999px}
 #more{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);width:min(calc(100% - 24px),360px);padding:10px 14px 11px;font-size:13px;cursor:pointer}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
 .mrow.sub{font-weight:600;font-size:12px;margin-top:9px;padding-top:8px;border-top:1px solid var(--lnS)}
 .mrow b{font-weight:800;font-variant-numeric:tabular-nums}
 .mrow.stg{margin-top:6px;font-weight:600;font-size:12px}
-.clock{font-size:12px;white-space:nowrap;background:var(--chip);color:var(--txt);padding:2px 8px}
+.clock{font-size:12px;white-space:nowrap;background:var(--chip);color:var(--txt);padding:2px 9px;border-radius:999px}
 .clock i{font-style:normal;color:#e07a20}
 .clock.night{background:rgba(10,30,70,.4);color:#fff;text-shadow:none}
 .mbar{display:flex;align-items:center;gap:8px;margin-top:6px}
-.bar{flex:1;height:6px;background:var(--trk);overflow:hidden}
+.bar{flex:1;height:6px;background:var(--trk);overflow:hidden;border-radius:999px}
 .bar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
 .mbar small{font-size:11px;white-space:nowrap;opacity:.8}
 .mitems{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:9px;font-size:12px}
@@ -105,23 +105,21 @@ button.glass{font:inherit;cursor:pointer}
 .mitems span.on{background:var(--chip);border-left-color:var(--acc2)}
 .mitems svg{width:20px;height:20px;flex:none}
 .mitems b{margin-left:auto;font-variant-numeric:tabular-nums}
-/* お知らせ（両はしが とがった帯）・ヒント */
+/* お知らせ・ヒント（はしの 丸い帯・12/14） */
 #toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;z-index:4;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 28px;max-width:calc(100% - 32px);width:max-content;white-space:nowrap;text-align:center;line-height:1.45;pointer-events:none;
-  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);border:0 solid transparent;box-shadow:none;
-  background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%);border-image:var(--band) 0 16 fill/0 16px stretch}
+  border-radius:999px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:3;width:max-content;max-width:min(calc(100% - 32px),420px);padding:7px 14px 7px 12px;font-size:12.5px;line-height:1.45;text-align:center;pointer-events:none;
-  clip-path:none;border:0;border-left:3px solid var(--acc2)}
-#app:has(#buildBtn[hidden]) #hint{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  border-radius:999px}
 #hint.off{visibility:hidden}
-#hint.warn{color:#4a1d00;font-weight:800;border-left-color:#d9620a;text-shadow:0 0 2px rgba(255,236,210,.9);background:linear-gradient(90deg,rgba(255,150,50,.9),rgba(255,184,104,.72)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
+#hint.warn{color:#4a1d00;font-weight:800;border-color:#ffd9b0;text-shadow:0 0 2px rgba(255,236,210,.9);background:linear-gradient(90deg,rgba(255,150,50,.9),rgba(255,184,104,.72)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
 /* ペンギンの言葉：ふきだしなし。体から ポロっと とび出す（.big は金の大きい字・.warn は だいじな知らせの札・.zz は ねごと） */
 #fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .fl{position:absolute;left:0;top:0;font-weight:800;font-size:calc(14px * var(--fz,1));color:#fff;white-space:nowrap;will-change:transform;text-shadow:var(--out)}
 .fl span{display:inline-block;transform-origin:50% 100%;animation:flpop .34s cubic-bezier(.2,1.7,.45,1) both}
 @keyframes flpop{from{transform:scale(.15) translateY(40%)}to{transform:scale(1)}}
 .fl.big{font-size:calc(24px * var(--fz,1));color:var(--gold);text-shadow:var(--out),0 0 12px rgba(255,186,60,.7)}
-.fl.warn{font-size:calc(12px * var(--fz,1));font-weight:800;padding:3px 9px 3px 7px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border-left:3px solid #d9620a;text-shadow:none}
+.fl.warn{font-size:calc(12px * var(--fz,1));font-weight:800;padding:3px 10px;border-radius:999px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border:1px solid #ffe0bd;text-shadow:none}
 .fl.zz{font-size:calc(13px * var(--fz,1));color:#d6ecff}
 .fl.warn span,.fl.zz span{animation:none}
 #stick,#ghost{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:2;pointer-events:none}
@@ -130,7 +128,7 @@ button.glass{font:inherit;cursor:pointer}
 #ghost{border:2px dashed rgba(255,255,255,.8);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;text-align:center;line-height:1.3;text-shadow:0 1px 0 rgba(9,42,72,.6)}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;letter-spacing:.08em;z-index:5;background:radial-gradient(circle at 50% 35%,#7cc2f2,#2a6fb4);text-shadow:var(--ts);padding:24px;text-align:center}
 #loading small{font-size:12px;font-weight:600;opacity:.85;letter-spacing:0}
-#loading button{margin-top:16px;font:inherit;font-weight:800;color:#fff;background:rgba(143,227,255,.14);border:1px solid var(--cy);padding:10px 24px;cursor:pointer;clip-path:var(--cutS)}
+#loading button{margin-top:16px;font:inherit;font-weight:800;color:#fff;background:rgba(143,227,255,.14);border:1px solid var(--cy);padding:10px 24px;cursor:pointer;border-radius:999px}
 #dockSpace{position:absolute;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 82px);visibility:hidden;pointer-events:none}
 /* 調整パネル（?dev=1 のときだけ） */
 #tune{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:7;width:min(calc(100% - 24px),440px);max-height:62%;overflow:auto;background:#fff;padding:12px 14px;box-shadow:0 3px 0 rgba(9,42,72,.28);font:600 14px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink)}
@@ -145,26 +143,41 @@ button.glass{font:inherit;cursor:pointer}
 #tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:var(--ink);color:#fff;cursor:pointer}
 #tune .row button.sub{background:#e3eef7;color:var(--ink)}
 /* 工事の札（建物の上にうかぶ） */
-.tag{position:absolute;left:0;top:0;font-weight:700;font-size:calc(11px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border-left:2px solid var(--gold);padding:2px 8px;white-space:nowrap;will-change:transform}
+.tag{position:absolute;left:0;top:0;font-weight:700;font-size:calc(11px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:2px 9px;white-space:nowrap;will-change:transform}
 .tag span{display:inline-flex;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
 .tag span+span{margin-left:7px}
 .tag svg{width:1.27em;height:1.27em}
 .tag .lack{color:var(--danger)}
-/* 建てる（下のまんなか・光る氷の板。うしろに光と、両がわに線とひし形 #bDeco） */
-#buildBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:3;display:flex;align-items:center;gap:8px;height:52px;padding:0 30px 0 22px;font-weight:800;font-size:17px;letter-spacing:.14em;
+/* 下の ボタン（12/14 しょーくん）：作る・建てる・なかま・⚙（右はし）を 同じ高さ・同じ すき間で 1列に そろえる。札が ひらいている間は かくす */
+#dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
+#dock>button{pointer-events:auto;flex:none}
+#app:has(#tray:not([hidden])) #dock,#app:has(#craft:not([hidden])) #dock,#app:has(#crew:not([hidden])) #dock,#app:has(#panel:not([hidden])) #dock{visibility:hidden}
+.rnd{width:54px;height:54px;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;gap:1px;font:inherit;font-weight:800;font-size:10px;line-height:1;letter-spacing:.04em;cursor:pointer}
+.rnd svg{display:block;width:24px;height:24px}
+.rnd span{white-space:nowrap}
+#setBtn svg{width:26px;height:26px}
+.rnd:active{transform:scale(.94)}
+.rnd::before{display:none}
+/* 建てる（光る氷の まるい帯） */
+#buildBtn{position:relative;display:flex;align-items:center;gap:8px;height:54px;padding:0 26px 0 20px;border-radius:999px;font:inherit;font-weight:800;font-size:17px;letter-spacing:.14em;cursor:pointer;
+  box-shadow:var(--shine),0 0 22px rgba(215,244,255,.75),0 4px 14px rgba(18,70,130,.2);
   background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,var(--bBg) padding-box}
+#buildBtn::before{right:auto;left:24px}
 #buildBtn svg{width:26px;height:26px;flex:none}
 #buildBtn svg rect{fill:var(--txt)}
 #buildBtn svg rect:last-child{fill:var(--acc2)}
-#buildBtn:active{transform:translateX(-50%) scale(.97)}
-#buildBtn .nb{display:none;position:absolute;top:3px;right:4px;background:var(--gold);color:#3a2400;text-shadow:none;font-size:9px;font-weight:800;letter-spacing:0;padding:0 5px;clip-path:var(--cutS)}
-#bDeco{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:2;width:300px;height:76px;pointer-events:none;
-  background:var(--deco) left center/66px 8px no-repeat,var(--decoR) right center/66px 8px no-repeat,radial-gradient(closest-side,rgba(215,244,255,.6),rgba(215,244,255,0)) center/180px 76px no-repeat}
-#buildBtn[hidden]+#bDeco{display:none}
+#buildBtn:active{transform:scale(.97)}
+#buildBtn .nb{display:none;position:absolute;top:2px;right:14px;background:var(--gold);color:#3a2400;text-shadow:none;font-size:9px;font-weight:800;letter-spacing:0;padding:0 6px;border-radius:999px}
 #buildBtn.new .nb{display:block}
 /* 下から出る札（なかま・建てる・せってい） */
-.sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;--pa:.9}
-.sheet button{font:inherit;font-weight:800;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:0;background:var(--btn);min-height:40px;padding:0 10px;cursor:pointer;clip-path:var(--cutS)}
+.sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;border-radius:22px;--pa:.9}
+/* なかまの一覧（下の「なかま」） */
+.crew{display:grid;gap:6px;margin-top:10px;max-height:46vh;overflow:auto}
+.crew button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:left;min-height:46px;padding:0 14px}
+.crew b{font-size:14px}
+.crew span{font-size:12px;color:var(--sub)}
+.crew small{font-size:12px;font-weight:700}
+.sheet button{font:inherit;font-weight:800;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:12px;background:var(--btn);min-height:40px;padding:0 10px;cursor:pointer}
 .sheet button.on{background:var(--onBg);color:var(--onTx);border-color:var(--onBg);text-shadow:none}
 .sheet button.main{background:var(--mainBg);color:var(--mainTx);border-color:transparent;text-shadow:none}
 .ph{display:flex;align-items:center;gap:8px}
@@ -172,7 +185,7 @@ button.glass{font:inherit;cursor:pointer}
 .ph span{flex:1;font-size:12px;color:var(--sub)}
 .ph button{min-height:34px;font-size:12px;padding:0 14px}
 .pm{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}
-.pm i{width:90px;height:6px;background:var(--trk);overflow:hidden}
+.pm i{width:90px;height:6px;background:var(--trk);overflow:hidden;border-radius:999px}
 .pm i b{display:block;height:100%;background:#5fd47a}
 .pm i b.low{background:#ff8a4a}
 .pr{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
@@ -181,7 +194,7 @@ button.glass{font:inherit;cursor:pointer}
 #tMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
 .cards{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
 /* 建てる カード（12/14 しょーくん「改行や 小さい字が 気になる」）：名前も 文も 1行・字は 12px 以上。大工事は 横長 */
-.bc{flex:none;width:150px;scroll-snap-align:start;display:grid;gap:4px;text-align:left;padding:8px 9px!important;min-height:84px!important;align-content:start;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)!important}
+.bc{flex:none;width:150px;scroll-snap-align:start;display:grid;gap:4px;text-align:left;padding:8px 9px!important;min-height:84px!important;align-content:start;border-radius:14px!important}
 .bc b{font-size:14px;line-height:1.25;white-space:nowrap}
 .bc .cost{display:flex;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
 .bc .cost span{display:flex;align-items:center;gap:2px}
@@ -214,7 +227,7 @@ button.glass{font:inherit;cursor:pointer}
 #bAsk{position:absolute;left:0;top:0;z-index:3;padding:8px;--pa:.9;will-change:transform}
 #bAsk p{margin:0 2px 6px;font-size:13px;font-weight:800;white-space:nowrap}
 #bAsk div{display:flex;gap:6px}
-#bAsk button{font:inherit;font-weight:800;font-size:13px;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:0;background:var(--btn);min-height:44px;min-width:56px;padding:0 10px;cursor:pointer;clip-path:var(--cutS)}
+#bAsk button{font:inherit;font-weight:800;font-size:13px;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:12px;background:var(--btn);min-height:44px;min-width:56px;padding:0 10px;cursor:pointer}
 #bAsk button.main{background:var(--mainBg);color:var(--mainTx);border-color:transparent;text-shadow:none}
 #bAsk button:disabled{opacity:.45;cursor:default}
 /* せってい（⚙）：まわりを くらくして、島は さわれない。「最初から」は たしかめ＋ながおし */
@@ -232,23 +245,29 @@ button.glass{font:inherit;cursor:pointer}
 #sHold.on .b{display:inline}
 #sTip{margin:6px 0 0;min-height:1.4em;font-size:12px;color:var(--danger);text-align:center}
 /* 大きい画面（iPad など）：上の帯・ヒント・お知らせ・建てる・札を ひとまわり大きく */
+/* せまい 画面（320px など）：下の ボタンを 少し 小さく */
+@media (max-width:359px){
+  #dock{gap:7px}
+  .rnd{width:48px;height:48px;font-size:9px;letter-spacing:0}
+  #buildBtn{height:48px;padding:0 16px 0 12px;font-size:15px;letter-spacing:.06em}
+}
 @media (min-width:480px) and (min-height:600px){
   .hbar{max-width:560px}
-  #pill{height:52px;gap:6px;padding:0 14px 0 8px}
+  #pill{min-height:56px;gap:8px;padding:5px 14px 5px 7px;border-radius:30px}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
   .ring{width:42px;height:42px}
   .ring b{font-size:18px}
   .ring small{font-size:9px}
   .st{gap:4px;padding:0 8px}
-  .st svg{width:27px;height:27px;padding:3px}
+  .st svg{width:26px;height:26px}
   .st b{font-size:19px}
-  #setBtn{width:52px;height:52px;padding:13px}
-  #tuneBtn{top:60px}
+  .rnd{width:62px;height:62px;font-size:11px}
+  .rnd svg{width:28px;height:28px}
   #hint{font-size:14.5px;padding:8px 16px 8px 14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   #toast{font-size:16px;padding:10px 32px}
-  #buildBtn{height:58px;font-size:19px;padding:0 34px 0 26px}
+  #buildBtn{height:62px;font-size:19px;padding:0 34px 0 26px}
   #buildBtn svg{width:30px;height:30px}
-  #bDeco{width:340px;height:86px}
-  #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 92px)}
+  #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 94px)}
   .tag{font-size:calc(12.5px * var(--fz,1));padding:3px 9px}
   .tag svg{width:1.36em;height:1.36em}
 }

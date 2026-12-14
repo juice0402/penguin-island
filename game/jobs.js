@@ -12,7 +12,7 @@ import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
 import { sites, bAt, pierFront } from './build.js';
 import { handShops, canWork, workTick } from './works.js';
-import { updHud, hint } from './hud.js';
+import { updHud, hint, flyBar } from './hud.js';
 import { sfx, jingle } from './sound.js';
 import { power, hasTool } from './craft.js';
 import { evNow } from './events.js';
@@ -116,11 +116,13 @@ export function hitIce(b, e) {
   if (wood && !G.unlock.has('wood')) { G.unlock.add('wood'); updHud(); }
   if (wood) sapDrop(e);   // 木を切ると ときどき 苗木（plant.js）
   if (e === G.player) setTimeout(() => hint(), 0);
-  const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
-  for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
+  // リーダーは 上の欄（ためた物）へ すぐ入る・なかまは 頭に のせて 運ぶ（12/14 しょーくん）
+  const me = e === G.player, n = me ? addStock(b.give, 2) : Math.max(0, Math.min(2, TUNE.helperCap - e.carry.length));
+  if (me) updStock(); else { for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e); }
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
   if ((soft || b.give === 'glacier') && !G.unlock.has(b.give)) { G.unlock.add(b.give); fx.toast(iname(b.give) + ' ゲット！'); updHud(); }
   if (b.give === 'stone' && !G.unlock.has('stone')) { G.unlock.add('stone'); fx.toast('いし ゲット！'); document.getElementById('buildBtn').classList.add('new'); updHud(); }
+  if (me && n) flyBar(b.give, e.pos);
   if (b.p) rescue(b);
   return true;
 }
@@ -136,15 +138,17 @@ function rescue(b) {
 
 // 釣れた（k：'fish' か 桟橋の 'bigfish'）。大漁の日は さかなが TUNE.bigCatch 倍（頭に のるだけ）
 export function catchFish(e, tg, k = 'fish') {
-  const G = ctx.G, gr = G.gr, fx = ctx.fx, big = k !== 'fish', cap = e === G.player ? TUNE.pcap : TUNE.helperCap;
-  const n = !big && evNow() === 'bigcatch' ? Math.max(1, Math.min(TUNE.bigCatch, cap - e.carry.length)) : 1;   // 大漁の日
-  for (let i = 0; i < n; i++) e.carry.push(k); restack(e);
+  const G = ctx.G, gr = G.gr, fx = ctx.fx, big = k !== 'fish', me = e === G.player;
+  const n = !big && evNow() === 'bigcatch' ? (me ? TUNE.bigCatch : Math.max(1, Math.min(TUNE.bigCatch, TUNE.helperCap - e.carry.length))) : 1;   // 大漁の日
+  const got = me ? addStock(k, n) : n;   // リーダーは 上の欄へ すぐ（12/14）
+  if (me) updStock(); else { for (let i = 0; i < n; i++) e.carry.push(k); restack(e); }
   const hx = gr.wx(tg.x), hz = gr.wz(tg.y);
   fx.chips({ x: hx, z: hz }, 0x9fd8ff, big ? 12 : 6, big ? 1.6 : 1.2); sfx('fish', { x: hx, z: hz }, e === G.player ? 1 : .6);
   const f = item(k); f.position.set(hx, .1, hz); G.world.add(f); fx.part(f, (e.pos.x - hx) * 1.6, 4, (e.pos.z - hz) * 1.6, .55, 12, 9);
   const sc = contestCatch(e, k);   // 釣り大会の間は つった数
-  fx.float(sc ? sc + 'ひき' : iname(k) + '+' + n, e.pos, 1.3, big || n > 1 ? 'big' : undefined); e.joy = big ? .7 : .35;
+  fx.float(sc ? sc + 'ひき' : iname(k) + '+' + got, e.pos, 1.3, big || n > 1 ? 'big' : undefined); e.joy = big ? .7 : .35;
   if (big && !G.unlock.has(k)) { G.unlock.add(k); fx.toast(iname(k) + ' ゲット！'); updHud(); }
+  if (me && got) flyBar(k, e.pos);
 }
 // 桟橋（できている・前が 海）。沖づりの竿が あって 大きな魚が いっぱいでない とき
 const piers = () => hasTool('orod') && !stockFull('bigfish') ? ctx.G.blds.filter(b => b.def.pier && !b.site) : [];
