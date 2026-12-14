@@ -30,6 +30,7 @@ import { updActs } from './acts.js';
 import { updSocial } from './social.js';
 import { updObjs } from './objact.js';
 import { mountCraft } from './craft.js';
+import { mountWear, updWear, wearOpen } from './wear.js';
 import { updStage } from './stage.js';
 import { updMeisho } from './meisho.js';
 import { newRndKey } from './rndland.js';
@@ -98,13 +99,14 @@ function tick(dt) {
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updTalk(dt); updActs(dt); updSocial(dt); updObjs(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
-    if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
+    if (ctx.mode !== 'build' && G.player.moving && !wearOpen()) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
+    updWear(dt);   // きせかえの 札の 子に ついていく（12/15）
     ctx.fx.update(dt); updMood(dt); updPanel(dt); updBuildUi(); autoSave(dt); updSound();
   }
 }
 
 ctx.input.setMode('tap');
-buildHud(); mountBuildUi(); mountCraft(); mountSettings(); mountSound(); buildWorld(); updHud(); hint(); layout();
+buildHud(); mountBuildUi(); mountCraft(); mountWear(); mountSettings(); mountSound(); buildWorld(); updHud(); hint(); layout();
 new ResizeObserver(layout).observe(stageEl);
 new ResizeObserver(layout).observe($('hud'));   // 上の帯の 行が ふえたとき（12/14）
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);

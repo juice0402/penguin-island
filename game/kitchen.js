@@ -6,6 +6,7 @@ import { RECIPES } from './data/recipes.js';
 import { LV } from './data/levels.js';
 import { BY_LV } from './data/drift.js';
 import { BUILDINGS } from './data/buildings.js';
+import { WEAR } from './data/wear.js';
 import { ITEMS } from './data/items.js';
 import { item } from './models/items.js';
 import { mixChunks, kitchenParts } from './models/stalls.js';
@@ -206,8 +207,10 @@ function levelUp() {
   if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
   jingle('lvup'); joyHop(G.player); cheer(G.player.pos, 8);   // うれしくて はねる・そばの なかまも
   const nb = Object.values(BUILDINGS).filter(b => b.lv === G.lv && (!b.need || G.unlock.has(b.need))).map(b => b.name);
-  ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' 新しい建物' : ''));
+  const nw = WEAR.some(w => w.cost && w.lv === G.lv && (!w.stage || (G.stage || 1) >= w.stage));   // 新しい きせかえ（12/15・作るの てん）
+  ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' 新しい建物' : nw ? ' 新しい きせかえ' : ''));
   if (nb.length) document.getElementById('buildBtn').classList.add('new');
+  if (nw) document.getElementById('craftBtn').classList.add('new');
   for (const e of allEnts()) e.joy = 1;
 }
 

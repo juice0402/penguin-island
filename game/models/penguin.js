@@ -32,6 +32,8 @@ export function peng(kind) {
   P.al = new T.Group(); P.al.position.set(-.245, .46, 0); piv.add(P.al); bx(P.al, .06, .3, .22, 0, -.15, 0, C.black);
   P.ar = new T.Group(); P.ar.position.set(.245, .46, 0); piv.add(P.ar); bx(P.ar, .06, .3, .22, 0, -.15, 0, C.black);
   P.hat = new T.Group(); H.add(P.hat);
+  // きせかえ（12/15・data/wear.js）：頭と 目もとは 頭の 中・首は 体の 中
+  P.wear = { head: new T.Group(), eye: new T.Group(), neck: new T.Group() }; H.add(P.wear.head, P.wear.eye); piv.add(P.wear.neck);
   P.stack = new T.Group(); P.stack.position.y = .9; piv.add(P.stack);
   // 道具（右のつばさに持つ）
   const tl = P.tools = {};
@@ -45,7 +47,7 @@ export function peng(kind) {
   tl.cook = new T.Group(); bx(tl.cook, .03, .03, .28, 0, 0, .12, 0xb8c2cc); bx(tl.cook, .11, .06, .11, 0, -.02, .28, 0xb8c2cc);
   tl.build = new T.Group(); bx(tl.build, .04, .04, .3, 0, 0, .12, C.wood); bx(tl.build, .07, .12, .1, 0, 0, .28, 0x6f7a86);
   for (const k in tl) { tl[k].position.set(0, -.27, .04); tl[k].visible = false; P.ar.add(tl[k]); }
-  if (kind === 'player') { bx(piv, .5, .08, .44, 0, .475, 0, C.red); bx(piv, .1, .2, .05, .15, .37, -.22, C.red); }
+  if (kind === 'player') { P.scarf = new T.Group(); piv.add(P.scarf); bx(P.scarf, .5, .08, .44, 0, .475, 0, C.red); bx(P.scarf, .1, .2, .05, .15, .37, -.22, C.red); }   // リーダーの 赤い マフラー（首の きせかえで かくれる）
   if (kind === 'frozen') { P.root.scale.setScalar(.62); P.al.rotation.z = -2.3; P.ar.rotation.z = 2.3; }
   return P;
 }
@@ -59,5 +61,15 @@ export function setRoleLook(P, r) {
   else if (r === 'craft') { bx(P.hat, .44, .08, .4, 0, .31, 0, C.orange); bx(P.hat, .1, .08, .06, -.1, .29, -.22, C.orange); bx(P.hat, .44, .02, .41, 0, .35, 0, 0xffd36b); }
   else if (r === 'carry') { bx(P.hat, .42, .07, .38, 0, .32, 0, 0x3fae6a); bx(P.hat, .12, .1, .06, 0, .29, -.21, 0x3fae6a); }
   for (const k in P.tools) P.tools[k].visible = false;   // 持つ道具は 毎こま animEnt が決める（作った道具だけ）
-  P.stack.position.y = r === 'cook' ? 1.1 : r ? .96 : .9;
+  P.role = r; P.hat.visible = !P.headTop;   // 頭の きせかえを 着ていたら 係の ぼうしは かくす
+  P.stack.position.y = stackY(P);
+}
+const stackY = P => P.headTop || (P.role === 'cook' ? 1.1 : P.role ? .96 : .9);   // 頭の 荷物の 高さ
+
+// きせかえ（data/wear.js の 1行・null で ぬぐ）
+export function setWear(P, slot, w) {
+  const g = P.wear[slot]; g.clear();
+  if (w) for (const [a, b, c, x, y, z, col, rz] of w.box) { const m = bx(g, a, b, c, x, y, z, col); if (rz) m.rotation.z = rz; }
+  if (slot === 'neck' && P.scarf) P.scarf.visible = !w;
+  if (slot === 'head') { P.headTop = w ? w.top || .96 : 0; P.hat.visible = !w; P.stack.position.y = stackY(P); }
 }
