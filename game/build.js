@@ -6,7 +6,7 @@ import { BUILDINGS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { buildingModel, siteModel } from './models/buildings.js';
 import { DIRS, addChute, removeChute, addNet, removeNet } from './logistics.js';
-import { updStock, setupKitchen, setupTable, addNigi } from './kitchen.js';
+import { updStock, setupKitchen, setupTable, addNigi, addStock, addOver } from './kitchen.js';
 import { TOOLS } from './data/tools.js';
 import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
@@ -183,10 +183,10 @@ export function finish(b, quiet) {
 
 // かたづける（材料はもどる・noBack：もどさない〔苗木が 木に なった〕）
 export function removeB(b, noBack) {
-  const G = ctx.G, s = G.kitchen.stock, back = noBack ? {} : b.site ? b.have : b.def.cost; ctx.saveSoon?.();
-  for (const [k, n] of Object.entries(back)) s[k] = (s[k] || 0) + n;
+  const G = ctx.G, back = noBack ? {} : b.site ? b.have : b.def.cost; ctx.saveSoon?.();
+  for (const [k, n] of Object.entries(back)) { const c = addStock(k, n); for (let i = c; i < n && addOver(k); i++); }   // 上限より 多い分は 調理台の そばへ
   if (b.def.chute) removeChute(b);
-  if (b.def.on === 'F') removeNet(b);
+  if (b.def.on === 'F') { netFish(b); removeNet(b); }
   if (b.def.pier) { pierOn(b, false); pierOff(b); }
   kickOut(b); mark(b, false);
   G.world.remove(b.g); G.blds.splice(G.blds.indexOf(b), 1);
@@ -197,11 +197,15 @@ export function removeB(b, noBack) {
   if (!noBack) ctx.fx.chips(b.g.position, 0xffffff, 10, 1.2); updStock(); updHud();
 }
 
+// しかけ網に たまった魚は ためた物へ（こわす・移す）
+function netFish(b) { const n = ctx.G.nets.get(ctx.G.gr.key(b.x, b.y)); if (n?.fish) { addStock('fish', n.fish); n.fish = 0; b.m.userData.basket?.clear(); updStock(); } }
+
 // 移す（工事のとちゅうでも、そのまま）
 export function moveB(b, x, y, rot) {
   kickOut(b); ctx.saveSoon?.();
+  for (const e of allEnts()) if (e.play?.b === b && e.state === 'play') { e.play.full = true; e.t = 1e9; }   // あそんでいる子は おしまい（にぎわいは なし）
   if (b.def.chute && !b.site) removeChute(b);
-  if (b.def.on === 'F' && !b.site) removeNet(b);
+  if (b.def.on === 'F' && !b.site) { netFish(b); removeNet(b); }
   if (b.def.pier) { pierOn(b, false); pierOff(b); rot = Math.max(0, pierRot(x, y)); }
   mark(b, false);
   const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h, b.def.big); if (b.def.pier) pierOn(b, true);

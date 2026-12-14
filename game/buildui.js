@@ -6,6 +6,7 @@ import { buildingModel, ghostModel } from './models/buildings.js';
 import { DIRS } from './logistics.js';
 import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt, pierRot } from './build.js';
 import { closePanel, hint } from './hud.js';
+import { wayNot } from './way.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -70,10 +71,11 @@ export function pickType(t) {
   const r = ctx.stage.renderer.domElement.getBoundingClientRect(), pk = ctx.camApi.pick(ctx.stage.renderer.domElement, [], r.left + r.width / 2, r.top + r.height * .45);
   makeGhost(); at(pk ? pk.x : 0, pk ? pk.z : 0);
   // 置けなければ、近くの置ける所へ
-  if (whyNot(U.type, U.x, U.y, U.rot)) {
+  const bad = (x, y) => whyNot(U.type, x, y, U.rot) || wayNot(U.type, x, y, U.rot);
+  if (bad(U.x, U.y)) {
     const x0 = U.x, y0 = U.y;
     search: for (let r = 1; r < 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !whyNot(U.type, x0 + dx, y0 + dy, U.rot)) { setAnchor(x0 + dx, y0 + dy); break search; }
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !bad(x0 + dx, y0 + dy)) { setAnchor(x0 + dx, y0 + dy); break search; }
     }
   }
   drawCards();
@@ -99,7 +101,7 @@ function setAnchor(x, y) {
   const G = ctx.G, gr = G.gr, [w, h] = dims(BUILDINGS[U.type], U.rot); U.x = x; U.y = y;
   U.ghost.position.set(gr.wx(x) + (w - 1) / 2, 0, gr.wz(y) + (h - 1) / 2);
   if (BUILDINGS[U.type].pier) { const r = pierRot(x, y); if (r >= 0) { U.rot = r; U.ghost.userData.m.rotation.y = r * Math.PI / 2; } }   // 桟橋は 沖を 向く
-  const why = whyNot(U.type, x, y, U.rot, U.moving); U.ghost.userData.setOk(!why);
+  const why = whyNot(U.type, x, y, U.rot, U.moving) || wayNot(U.type, x, y, U.rot, U.moving); U.ghost.userData.setOk(!why);
   const d = BUILDINGS[U.type], lk = d.instant && !U.moving ? lack(d) : [];
   msg(why || (lk.length ? lk.join('・') + 'が たりないよ' : U.moving ? 'ここに 移す？' : d.instant ? 'ここに 置く？' : 'ここに 建てる？'));
 }
@@ -111,7 +113,7 @@ function rotate() {
 
 function confirm() {
   if (!U.ghost) return;
-  const d = BUILDINGS[U.type], why = whyNot(U.type, U.x, U.y, U.rot, U.moving);
+  const d = BUILDINGS[U.type], why = whyNot(U.type, U.x, U.y, U.rot, U.moving) || wayNot(U.type, U.x, U.y, U.rot, U.moving);
   if (why) { msg(why); return; }
   if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot); sfx('place'); U.moving = null; setTool(null); msg('移したよ'); return; }
   if (d.instant) {

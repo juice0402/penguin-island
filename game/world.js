@@ -16,6 +16,7 @@ import { HP } from './data/tools.js';
 import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
 import { updStock, serve } from './kitchen.js';
+import { regrowCuts } from './way.js';
 
 // 地図（rows）を 広い海（MAP.size）の まん中に置く。ox,oy：rows の左上が 海の どのマスか
 export function mapOrigin() {
@@ -184,6 +185,7 @@ function regrowOne() {
   while (G.regrowQ.length) {
     const [x, y, , kind] = G.regrowQ.shift(), k = gr.key(x, y);
     if (!walk(x, y) || occ.has(k) || G.bmap.has(k) || G.cargo.has(k)) continue;
+    if (regrowCuts(x, y)) continue;   // 生えると 道が ふさがる所は、つぎの 夜明けまで まつ
     let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
     mkIce(x, y, !kind && G.helpers.length + frozen < MAP.cap && ctx.rnd() < TUNE.frozenChance, true, kind); return;
   }

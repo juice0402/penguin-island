@@ -10,7 +10,8 @@ const SIT = -.12, v = new T.Vector3();
 
 // あそびを やめる（温泉の中・ベンチの上なら もとの マスへ もどす）。夜・ふぶき・タップで
 export function endPlay(e) {
-  const p = e.play; if ((p?.type === 'bath' || p?.type === 'sit') && p.x0 != null) { e.pos.x = p.x0; e.pos.z = p.z0; }
+  const p = e.play, gr = ctx.G.gr;   // すべり台の とちゅうで やめたときも、歩けない所（すべり台の上・海）なら もとの マスへ
+  if (p?.x0 != null && (p.type === 'bath' || p.type === 'sit' || !gr.walk(...gr.tileAt(e.pos.x, e.pos.z)))) { e.pos.x = p.x0; e.pos.z = p.z0; e.stand = gr.tileAt(e.pos.x, e.pos.z); }
   e.play = null; e.pos.y = 0; e.sliding = e.climb = false;
 }
 
