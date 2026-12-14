@@ -10,7 +10,7 @@ import { addNigi } from './kitchen.js';
 import { sfx, jingle } from './sound.js';
 import { updHud } from './hud.js';
 import { endPlay } from './yuge.js';
-import { giveWear } from './wear.js';
+import { giveWear, wearLeft } from './wear.js';
 
 let C = null, medals = [];
 
@@ -38,7 +38,7 @@ export function contestEnd(resume) {
   best.joy = 1; ctx.fx.float('優勝！', best.pos, 1.6, 'big'); ctx.fx.hearts(best.pos);
   medals.push({ e: best, g: medal(best.P) }); addNigi(TUNE.contestNigi);
   if (!G.unlock.has('r_trophy')) { G.unlock.add('r_trophy'); ctx.fx.toast(BUILDINGS.trophy.name + 'を 手に入れた！'); document.getElementById('buildBtn')?.classList.add('new'); }
-  giveWear('straw');   // むぎわらぼうし（12/15・もう あれば なにもしない）
+  const wl = wearLeft('contest', true); if (wl) giveWear(wl);   // 優勝の きせかえ（表の 上から 順に・12/15）
   updHud(); ctx.saveSoon?.();
 }
 // メダルは 次の朝 はずす（events.js の newDay）・島が かわったら すてる

@@ -2,6 +2,7 @@
 // 頭は P.head（首でまわる）・目は P.eyes（まばたき）・つばさは P.al / P.ar・足は P.fl / P.fr
 import { T, bx } from '../../engine/core.js';
 import { C } from '../data/colors.js';
+import { tone } from '../data/wear.js';
 
 export function peng(kind) {
   const root = new T.Group(), piv = new T.Group(); root.add(piv);
@@ -66,10 +67,10 @@ export function setRoleLook(P, r) {
 }
 const stackY = P => P.headTop || (P.role === 'cook' ? 1.1 : P.role ? .96 : .9);   // 頭の 荷物の 高さ
 
-// きせかえ（data/wear.js の 1行・null で ぬぐ）
-export function setWear(P, slot, w) {
-  const g = P.wear[slot]; g.clear();
-  if (w) for (const [a, b, c, x, y, z, col, rz] of w.box) { const m = bx(g, a, b, c, x, y, z, col); if (rz) m.rotation.z = rz; }
+// きせかえ（data/wear.js の 1行・null で ぬぐ）。c：そめた 色（なければ その物の 色）。色の 0・1・2 は その色・こい・うすい
+export function setWear(P, slot, w, c) {
+  const g = P.wear[slot]; g.clear(); const m0 = c ?? w?.c;
+  if (w) for (const [a, b, d, x, y, z, col, rz] of w.box) { const m = bx(g, a, b, d, x, y, z, col === 0 ? m0 : col < 3 ? tone(m0, col) : col); if (rz) m.rotation.z = rz; }
   if (slot === 'neck' && P.scarf) P.scarf.visible = !w;
   if (slot === 'head') { P.headTop = w ? w.top || .96 : 0; P.hat.visible = !w; P.stack.position.y = stackY(P); }
 }
