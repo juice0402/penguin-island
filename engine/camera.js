@@ -2,6 +2,7 @@
 import { T } from './core.js';
 
 const v3 = new T.Vector3(), ndc = new T.Vector2(), ray = new T.Raycaster();
+ray.layers.enableAll();   // まとめ描きの 箱は 描く カメラから 外してある（voxbatch.js の HIDE_LAYER）が、タップは 当てる
 const ground = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3();
 
 export function createCamera(cam) {

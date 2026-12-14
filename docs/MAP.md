@@ -9,16 +9,17 @@
 
 ## engine/（ほかのボクセルゲームでも使う。ゲームの直しでは読まない）
 - core.js：レンダラー・光・海（createStage）・箱 bx・動かない箱の まとめ描き batch・色の材料 mat（MAT_INFO に登録）・タップ用の見えない箱 pickBox・乱数 makeRnd・ease/bounce
-- voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
-- camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
+- voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true。（12/14 軽くする）まとめた 箱は layers を HIDE_LAYER（31）に＝描く カメラと 影が 見ない・行列は 前と ちがう 所だけ 書いて その はんいだけ GPU へ（addUpdateRange）・新しい 箱さがし（scene ぜんぶ）は どこかで add が あった こまと 30こまに 1回（T.Object3D.prototype.add を 見はる）・scene.matrixWorldAutoUpdate は false（sync で 1回だけ 計算）
+- camera.js：正射影カメラ（タップの Raycaster は layers ぜんぶを 見る＝まとめ描きの 箱にも 当たる）。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
 - fx.js：かけら・湯気・ハート・雪しぶき・しぐさの 絵 emote（SVG・arc で 山なり）・擬音 float(…, 'sfx') は 体から ちょこんと 出て 少しだけ 山なり arcOut（12/14・ちぢんで 消える・セリフは 上へ）・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect（木や氷などは 物を光らせず 足もとの地面を 大きめに・TUNE.selRim/selGlow）。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
 - audio.js：音 createAudio（BGM のループ music＝クロスフェード・ジングル jingle＝曲を小さく・効果音 play〔同じ音は gap 秒あける・12まで〕・コードの短い音 tone・オンオフ setOn・大きさ setVol）。最初のタッチで resume・うしろに回すと止める・読めない音は鳴らさないだけ
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch・つかむ onGrab/onGrabMove/onGrabEnd）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
+- pace.js：こまの 早さ createPace（12/14）。描くのは 1秒に 60こま まで（90Hz・120Hz でも）・adapt のとき 重い 端末で ずっと おそい（42こま／秒 より 下が 3秒）なら pixel ratio を 1段 下げる（2 → 1.6 → 1.3）・20秒 速ければ 1段 もどす・もどして また おそい 段へは もどさない。main.js は ?scene= の ときは adapt しない（スクショを そろえる）・?dev=1 で window.__pace
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
-- main.js：つなぐ・1こまの動き tick・画面合わせ layout・WebGL が消えたとき（消えている間は 描かない＝gl.isContextLost()・three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
+- main.js：つなぐ・1こまの動き tick（pace.js の step が -1 の こまは 動かさず 描かない）・画面合わせ layout・WebGL が消えたとき（消えている間は 描かない＝gl.isContextLost()・three.js が描きなおす。見えているのに3秒もどらなければ セーブして開き直す）・?dev=1 のとき window.__ctx と早送り window.__step(こま数)。こまの中の エラーでも 描くのは止めない（120こま続いたら 開き直す・1分の間に2回目なら セーブを よけて最初から）。こわれたセーブ（loadGame がエラー）は よけて 最初から
 - boot.js：よみこみの見はり（ふつうの script・main.js より先）。ファイルが とれない・はじまる前のエラー・45秒たっても はじまらない → 「ひらきなおす」ボタン
 - state.js：ctx（ctx.G がいまの島・ctx.mode が 'build' のとき建てるモード）
 - world.js：島づくり buildWorld（歩けるのは 雪 . と 桟橋 P）・ほれる物の種類 FIELD（木・いし・貝・海そう。かたさは data/tools.js の HP）・（地図 rows を 広い海 MAP.size の まん中に置く：mapOrigin〔ox・oy〕・baseRows）・雪のマス landTile・氷と岩 mkIce/removeIce（夜明けに 生えなおすのは G.field の 段階の土地と 植えた木。本島の 氷と木は 5つめ 1 の しるしで 生えなおさない＝TUNE.homeRegrow 0・12/13）・歩けるか walk・そのマスでできること actKind・カメラの範囲 landBounds（影の範囲 shadowBox も 陸に合わせる）・夜明けに氷が生える regrowAll・ほれる物 mkIce（氷・いしの岩・雪の木〔give 'wood'・G.field に入れて 夜明けに生えなおす〕）・作業台 W（actKind 'bench'・G.bench）・島のかざり（氷の柱）mkDeco：通れない・上に建てると かたづく cutDeco（G.decoCut）・こおった なかまの 氷は たまに ガタッ（updWorld・b.gata／b.hop・TUNE.gataSec・見た目だけ Math.random）
@@ -46,7 +47,7 @@
 - buildui.js：建てるモード（タブ #tTabs〔data/buildings.js の CATS・中身のない タブは出さない・まだ建てていない新しい物は ひし形・ひらくと 新しい物の タブから〕・カードを 上へ ひっぱって 島に 置く〔cardMove/cardUp・横は スクロール・札の上に もどすと やめる・タップだけは「島へ ひっぱってね」〕・うすい見本・見本の上の札 #bAsk「ここに 建てる？」〔回す・やめる・建てる・毎こま updBuildUi〕・見本は つかんで ひっぱる〔grabGhost・島の タップでは 動かない〕・移す・こわす）buildTap
 - player.js：リーダー updPlayer（12/14〜 リーダーは 運ばない：ほった物・つった物・ひろった物は jobs.js の hitIce/catchFish と drift.js の pickupAt が すぐ ためた物へ・上の欄が いっぱいの物は ほらない〔氷づけの なかまは 助ける・釣り大会は つる〕）・タップの行き先 onTapWorld（桟橋→沖づり ofish〔沖づりの竿〕・行商の舟→こうかん・塩田→ようす・なかま→札・テーブル→食べる・工事→材料を運んでトントン・工房→そばで働く〔材料が なくなるまで〕・あそび場→あそぶ）
 - drift.js：漂流 spawnDrift（形 shape も・くっつくのは まん中から 歩いて 行ける マスの となりだけ＝way.js の reachNow）/updDrift（灯台〔drift〕が あると 間が TUNE.lightDrift 倍）・氷のかたまり ice と 流木 log は くっつくと ほれる物に（なかまの ほり係も ほる・生えなおさない）・ひろう pickupAt（リーダーは ためた物へ すぐ・宝箱は visits.js の openChest）・はじめての なかま firstFriend（木のピッケル t_pick で FIRST を driftQ の 先頭へ・G.unlock の f1・場面では 来ない）・ついたら カメラを リーダーと なかまの まん中へ すーっと（look）
-- hud.js：島を タップしたら もちものと くわしくを とじる closePops（main.js の onTap・ひらいていたら その タップは とじるだけ・12/14（6））。はじめの ヒント startTip（木 → ピッケル →「こおった なかまを ほろう」。なかまが いたら ヒントは出さない・できごとの知らせだけ・12/14）・上の表示（上の帯は いつも 1行：左に なかま #crewBtn・まん中に Lv の輪・島の段階の名前 #pStg と にぎわいの棒 #pFill・右に ⚙ #setBtn〔12/14 しょーくん〕。下は 作る・もちもの #bagBtn・建てる〔同じ 大きさの 角丸の 板〕。もちもの #bag は タップで 下の ボタンの 上に ひらく／とじる〔手に入れた物 ぜんぶ・テーブルの料理・1つの 上限〕・新しい物が 入ると ボタンに 青い てん・いっぱいの 物が あると オレンジの てん #bagDot。リーダーが 手に入れた物は 絵が もちもの〔ひらいていれば その物〕へ とぶ flyBar・ぽよん bump・いっぱい fullHint。Lv の輪を タップで くわしく #more＝にぎわいの棒・島の名前・なかま・おうち・作った料理〔日と時こくは 出さない〕。8秒で とじる。前の G.bar〔えらんで 出す〕は 使わない）・下の ボタン #dock（作る craftBtn＝その場で 作業台の札・もちもの・建てる。札が ひらいている間は CSS で かくす）・なかま crewBtn＝一覧 #crew〔openCrew/drawCrew・タップで その子へ カメラ＋札〕・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
+- hud.js：0.5秒ごとの 書きかえは 同じなら 書かない（tx・sw・12/14）。島を タップしたら もちものと くわしくを とじる closePops（main.js の onTap・ひらいていたら その タップは とじるだけ・12/14（6））。はじめの ヒント startTip（木 → ピッケル →「こおった なかまを ほろう」。なかまが いたら ヒントは出さない・できごとの知らせだけ・12/14）・上の表示（上の帯は いつも 1行：左に なかま #crewBtn・まん中に Lv の輪・島の段階の名前 #pStg と にぎわいの棒 #pFill・右に ⚙ #setBtn〔12/14 しょーくん〕。下は 作る・もちもの #bagBtn・建てる〔同じ 大きさの 角丸の 板〕。もちもの #bag は タップで 下の ボタンの 上に ひらく／とじる〔手に入れた物 ぜんぶ・テーブルの料理・1つの 上限〕・新しい物が 入ると ボタンに 青い てん・いっぱいの 物が あると オレンジの てん #bagDot。リーダーが 手に入れた物は 絵が もちもの〔ひらいていれば その物〕へ とぶ flyBar・ぽよん bump・いっぱい fullHint。Lv の輪を タップで くわしく #more＝にぎわいの棒・島の名前・なかま・おうち・作った料理〔日と時こくは 出さない〕。8秒で とじる。前の G.bar〔えらんで 出す〕は 使わない）・下の ボタン #dock（作る craftBtn＝その場で 作業台の札・もちもの・建てる。札が ひらいている間は CSS で かくす）・なかま crewBtn＝一覧 #crew〔openCrew/drawCrew・タップで その子へ カメラ＋札〕・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
 - sound.js：音のつなぎ。できごとの音 sfx(名前, 場所, 大きさ)（画面の外は小さく）・jingle・時こくで BGM updSound（毎こま）・ボタンのピッ・オンオフ（localStorage の penguin-island-sound・セーブとはべつ）
 - whale.js：D の できごと。クジラ whaleIn/whaleOut/updWhale（陸の 北の 2マス先を 西から東へ・TUNE.whaleSec 秒・しおふき・おきている子は play 'whale' で ながめる〔life.js・にぎわい TUNE.whaleNigi〕）・大漁の日（つり穴で 魚が はねる。つれる数は jobs.js の catchFish・しかけ網は logistics.js で TUNE.bigCatch 倍）・場面用 whaleAt/whaleShow
 - yuge.js：E の おんせん。温泉に つかる updBath（ぴょんと入る → つかる〔slots 6つ〕→ 出る）・あそびを やめる endPlay（温泉・ベンチ・歩けない所〔すべり台の上・海〕なら もとの マスへ）・湯気 updYuge（おんせんの steamAt・湯の わき口）
@@ -122,6 +123,7 @@
 
 - 12/14 しぐさ・表情・交流：出口 1076KB・描く回数 村25（前と 同じ・新しい 箱は まとめ描きに 入る）・計算 0.4〜0.5ms/こま
 - 12/14（6）物に むけた しぐさ・しぐさ／交流を ふやした：出口 1115KB・描く回数 村25・夜25・名所4つ57（前と 同じ）・計算 0.4〜0.9ms/こま
+- 12/14（7）軽くする：1こまの CPU（動き＋sync＋render・この PC）村 2.37 → 1.36ms・名所4つ 3.99 → 1.93ms・小さな土地8つ 4.87 → 2.55ms（render の 中の 行列の 計算を なくし、まとめた 箱を 描く カメラから 外した）。動かない 物の 行列は GPU に 送らない。描くのは 60こま まで・重い 端末は 画の こまかさを 下げる。描く回数・見た目は 前と 同じ・出口 1119KB
 
 ## そのほか
 - App Store（ios-kobo の app.json）：game.extra は engine・game・assets・"origin": "scheme"（file:// ではモジュールが止まる）・zoom none・safeArea ignore・たて。iPad は横にもなる（1180×820・1024×768 も見る）
