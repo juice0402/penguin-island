@@ -26,6 +26,13 @@ const acts = keys => {
   go(); setInterval(go, 1700);
 };
 
+function wearSet(n) {
+  const all = lineUp(9), by = s => WEAR.filter(w => w.slot === s).slice(n * 9, n * 9 + 9);
+  for (const w of WEAR) { ctx.G.unlock.add('w_' + w.id); for (const d of w.dye || []) ctx.G.unlock.add('w_' + w.id + '~' + d); }
+  by('head').forEach((w, i) => putOn(all[i], 'head', w.id));
+  by('neck').forEach((w, i) => putOn(all[(i + 3) % 9], 'neck', w.id));
+  by('eye').forEach((w, i) => putOn(all[(i + 6) % 9], 'eye', w.id));
+}
 export const SCENES_M = {
   faces() { faces(FACE_KEYS.slice(0, 9)); },
   faces2() { faces(FACE_KEYS.slice(9, 18)); },
@@ -59,14 +66,8 @@ export const SCENES_M = {
     go(); setInterval(go, 4600);
     setTimeout(() => { ctx.camApi.follow({ x: G.gr.wx(B.x), y: 0, z: G.gr.wz(B.y + 5) }, 1); ctx.camApi.zoomBy(3.4); }, 200);
   },
-  // きせかえ（12/15）：ぜんぶ 手に入れて 9人に 着せる（いちばん 右下は 係の ぼうしの まま）
-  wear() {
-    const all = lineUp(9), by = s => WEAR.filter(w => w.slot === s);
-    for (const w of WEAR) ctx.G.unlock.add('w_' + w.id);
-    by('head').forEach((w, i) => putOn(all[i], 'head', w.id));
-    by('neck').forEach((w, i) => putOn(all[(i + 2) % 8], 'neck', w.id));
-    by('eye').forEach((w, i) => putOn(all[[1, 3, 5, 6, 7][i]], 'eye', w.id));
-  },
+  // きせかえ（12/15）：ぜんぶ 手に入れて 9人に 着せる（wear・wear2・wear3 で 9こずつ）
+  wear() { wearSet(0); }, wear2() { wearSet(1); }, wear3() { wearSet(2); },
   wearui() {
     const all = lineUp(3); for (const w of WEAR.slice(0, 12)) ctx.G.unlock.add('w_' + w.id);
     putOn(all[1], 'neck', 'muffler'); setTimeout(() => openWear(all[1]), 400);

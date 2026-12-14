@@ -9,7 +9,7 @@ import { center } from './build.js';
 import { addNigi } from './kitchen.js';
 import { sfx } from './sound.js';
 import { endPlay } from './yuge.js';
-import { giveWear } from './wear.js';
+import { giveWear, wearLeft } from './wear.js';
 
 let M = null;
 const yagura = () => ctx.G.blds.find(b => b.type === 'yagura' && !b.site);
@@ -23,7 +23,7 @@ export function matsuriEnd(resume) {
   if (!M) return; M = null; const y = yagura(); if (!y) return;
   const d = y.m.userData.drum; if (d) d.scale.y = 1;
   if (resume) return;
-  giveWear('hachi');   // はちまき（12/15・もう あれば なにもしない）
+  const wl = wearLeft('matsuri', true); if (wl) giveWear(wl);   // まつりの きせかえ（表の 上から 順に・12/15）
   const c = center(y); addNigi(TUNE.matsuriNigi); ctx.fx.float('たのしかった！ +' + TUNE.matsuriNigi, { x: c.X, z: c.Z }, 2.4, 'big'); ctx.fx.hearts({ x: c.X, y: 1.5, z: c.Z });
 }
 export function matsuriReset() { M = null; }

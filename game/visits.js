@@ -58,7 +58,7 @@ function makeTrade() {
   const pool = OFFERS.filter(o => Object.keys(o.give).every(has)).sort(() => r() - .5);
   const list = pool.slice(0, TRADE_N - 1).map(o => ({ give: o.give, get: o.get }));
   const left = rareLeft(); if (left.length) list.push({ give: RARE_PRICE, rare: left[Math.floor(r() * left.length)] });
-  const w = wearLeft('peddler'); if (w) list.push({ give: WEAR_PRICE, wear: w });   // きせかえ（12/15）
+  for (let i = 0; i < 6 && list.filter(o => o.wear).length < 2; i++) { const w = wearLeft('peddler'); if (w && !list.some(o => o.wear === w)) list.push({ give: WEAR_PRICE, wear: w }); }   // きせかえ 2つまで（12/15）
   G.trade = { day: G.day, list, done: list.map(() => 0) };
 }
 export function boatIn(resume) {
