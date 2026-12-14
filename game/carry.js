@@ -8,6 +8,7 @@ import { sites, stillNeed, ready, putIn, putStock, hammer, center } from './buil
 import { takeReady, readyWaiting, tableFree, serve, updStock, iname, stockFull } from './kitchen.js';
 import { updHud } from './hud.js';
 import { sfx } from './sound.js';
+import { nod } from './emote.js';
 
 const capOf = () => TUNE.helperCap;   // 頭に のせて 運ぶのは なかまだけ（12/14〜）
 const near = (e, x, y) => { const [a, b] = tileOf(e); return Math.abs(a - x) + Math.abs(b - y); };
@@ -77,7 +78,7 @@ export function arriveCarry(e, think) {
   }
   if (k === 'site') {
     const b = e.job && e.job.b; if (!b) return think(e), true;
-    if (e === G.player) { if (Object.keys(putStock(b)).length) ctx.fx.float('いれたよ', e.pos, 1.3); } else putIn(b, e);
+    if (e === G.player) { if (Object.keys(putStock(b)).length) nod(e); } else putIn(b, e);   // リーダーは 入れたら うなずく（しゃべらない）
     restack(e); faceTo(e, b.x, b.y);
     if (ready(b)) { e.state = 'work'; e.t = 0; e.target.kind = 'build'; return true; }
     if (e === G.player) { const n = Object.entries(stillNeed(b)); if (n.length) ctx.fx.float(n.map(([a, m]) => iname(a) + m).join(' ') + ' たりない', e.pos, 1.8, 'warn'); }

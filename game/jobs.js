@@ -18,6 +18,9 @@ import { power, hasTool } from './craft.js';
 import { evNow } from './events.js';
 import { sapDrop } from './plant.js';
 import { contestCatch, contestOn } from './contest.js';
+import { greet } from './talk.js';
+import { whim, updWhim } from './whim.js';
+import { emote } from './emote.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -98,7 +101,7 @@ export function pickRole(self) {
   };
   let best = ROLES[0], bs = -1e9; const anyShop = handShops().length;
   for (const r of ROLES) { if (ROLE[r].shop && !anyShop) continue; const sc = (need[r] || 0) - n[r] * (r === 'cook' ? 6 : 3); if (sc > bs) { bs = sc; best = r; } }
-  return best;
+  return bs <= 0 && self ? self.role : best;   // どこも いらないときは 係は そのまま（つりざおの前に「つり係に チェンジ」しない・12/14）
 }
 
 // 氷・岩を1回たたく。こわれたら true
@@ -110,7 +113,7 @@ export function hitIce(b, e) {
   const pw = power(b.give) * (b.give === 'ice' && evNow() === 'dust' ? TUNE.dustIce : 1); if (!pw) return false;   // ダイヤモンドダストの朝は 氷が ほりやすい
   b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood || b.give === 'berry') fx.chips(b.g.position, 0xffffff, 3, .7);
   const k = e === G.player ? 1 : .6; sfx(hitS, b.g.position, k);
-  if ((b.give === 'stone' || b.give === 'glacier') && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
+  if ((b.give === 'stone' || b.give === 'glacier') && pw < 1 && e === G.player && !b.told) { b.told = true; emote(e, 'sweat'); }   // かたい（リーダーは しゃべらない）
   if (b.hp > .01) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
   removeIce(b); sfx(endS, b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
   if (wood && !G.unlock.has('wood')) { G.unlock.add('wood'); updHud(); }
@@ -132,8 +135,8 @@ function rescue(b) {
   ctx.fx.float('！', h.pos, 1.1, 'big'); jingle('friend');
   if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！');
   else ctx.fx.toast(h.name + 'が なかまに！');
-  if (!G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');
-  assignHomes(); updHud(); hint();
+  if (G.lv >= 2 && !G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');   // イグルーは Lv2 から
+  assignHomes(); updHud(); hint(); greet(h);   // ぶるるっ → たすかった〜 → ようこそ！ → よろしく！（talk.js）
 }
 
 // 釣れた（k：'fish' か 桟橋の 'bigfish'）。大漁の日は さかなが TUNE.bigCatch 倍（頭に のるだけ）
@@ -164,7 +167,7 @@ export function deliver(e) {
   if (over) ctx.fx.float('前に 置いたよ', e.pos, 1.9, 'warn');
   if (e === G.player) {
     // 置き場も いっぱいなら、リーダーは ぽいっ（頭に のこさない）
-    if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
+    if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3, 'sfx'); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
     if (over || keep.length) hint('いっぱい！ 倉庫を 建てよう', true); else hint();
     if (!G.toldCook && got.length && G.kitchen.built) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
   }
@@ -224,6 +227,9 @@ export function think(h) {
   }
   if (lifeThink(h)) return;
   if (h.dish && goAdj(h, G.table.x, G.table.y, 'serve')) return;
+  // きまぐれ（12/14 しょーくん「ずっと お仕事じゃなくて 気まぐれ・五分五分」）：手が あいたら TUNE.whimChance で あそぶ・ぶらぶら・おひるね・おどる（whim.js・つぎは 仕事へ）
+  if (!h.carry.length && !h.rested && !contestOn() && ctx.rnd() < TUNE.whimChance) { h.rested = true; whim(h, wander); return; }
+  h.rested = false;
   const b = h.job && h.job.b;
   if (b && b.site && h.carry.length && goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'site')) return;
   h.job = null;
@@ -250,6 +256,7 @@ export function updHelper(h, dt) {
   if (h.waitFull > 0) h.waitFull -= dt;
   if (h.pop > 0) { h.pop -= dt; return; }
   if (updLife(h, dt, think)) return;
+  if (updWhim(h, dt)) return;   // ずてっと こけている間（whim.js）
   // おなかがすいて、テーブルに料理があれば、手を止めて食べに行く
   if (h.state === 'work' && h.hunger >= 1 && h.target?.kind !== 'build' && ctx.G.table.dishes.some(freeDish)) { think(h); return; }
   if (h.state === 'walk') { h.moving = true; if (stepPath(h, dt, TUNE.helperWalk)) arriveH(h); }
@@ -285,8 +292,8 @@ function arriveH(h) {
     deliver(h); faceTo(h, tg.x, tg.y);
     // いっぱいで入らなかった物：魚は ぱくっと食べる・ほかは ぽいっ
     if (h.carry.length) {
-      if (h.carry.includes('fish')) { h.hunger = Math.max(0, h.hunger - .4); ctx.fx.float('ぱくっ', h.pos, 1.3); }
-      else ctx.fx.float('ぽいっ', h.pos, 1.3);
+      if (h.carry.includes('fish')) { h.hunger = Math.max(0, h.hunger - .4); ctx.fx.float('ぱくっ', h.pos, 1.3, 'sfx'); }
+      else ctx.fx.float('ぽいっ', h.pos, 1.3, 'sfx');
       ctx.fx.chips(h.pos, 0xffffff, 4, .8); h.carry = []; restack(h);
     }
     // おまかせの子は、運んだら 足りない仕事を 考えなおす
@@ -295,7 +302,7 @@ function arriveH(h) {
   }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(h, tg.x, tg.y);
-    if (c) { putOnChute(c, h.carry); ctx.fx.float('すーっ', h.pos, 1.2); h.carry = []; restack(h); }
+    if (c) { putOnChute(c, h.carry); ctx.fx.float('すーっ', h.pos, 1.2, 'sfx'); h.carry = []; restack(h); }
     h.state = 'idle'; h.t = .3; return;
   }
   if (tg.kind === 'ice' && !G.ice.has(G.gr.key(tg.x, tg.y))) { think(h); return; }

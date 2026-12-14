@@ -4,6 +4,7 @@ import { NAMES } from './data/items.js';
 import { peng, setRoleLook } from './models/penguin.js';
 import { item } from './models/items.js';
 import { hasTool } from './craft.js';
+import { waveTalk } from './talk.js';
 
 export const allEnts = () => [ctx.G.player, ...ctx.G.helpers];
 export const tileOf = e => ctx.G.gr.tileAt(e.pos.x, e.pos.z);
@@ -51,14 +52,14 @@ export function animEnt(e, dt) {
   else { let da = e.face - P.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); P.root.rotation.y += da * Math.min(1, dt * 12); }
   // まばたき（ねているときは目をとじる）
   e.blink -= dt; if (e.blink <= 0) e.blink = 2 + ctx.rnd() * 3;
-  const shut = st === 'sleep' || (st === 'wake' && e.t > .9) || e.blink < .12;
+  const shut = st === 'sleep' || e.nap > 0 || (st === 'wake' && e.t > .9) || e.blink < .12;
   for (const ey of P.eyes) ey.scale.y += ((shut ? .15 : 1) - ey.scale.y) * Math.min(1, dt * 30);
   // なかまは、リーダーが近くを通ると 手をふる
   if (!isP) {
     e.waveCd -= dt; const pl = G.player.pos;
-    if (e.waveCd <= 0 && (st === 'idle' || st === 'walk') && Math.hypot(pl.x - e.pos.x, pl.z - e.pos.z) < 1.8) { e.wave = 1.3; e.waveCd = 14 + ctx.rnd() * 8; }
+    if (e.waveCd <= 0 && (st === 'idle' || st === 'walk') && Math.hypot(pl.x - e.pos.x, pl.z - e.pos.z) < 1.8) { e.wave = 1.3; e.waveCd = 14 + ctx.rnd() * 8; waveTalk(e); }
   }
-  if (e.wave > 0) e.wave -= dt; if (e.joy > 0) e.joy -= dt; if (e.throwT > 0) e.throwT -= dt;
+  if (e.wave > 0) e.wave -= dt; if (e.joy > 0) e.joy -= dt; if (e.nod > 0) e.nod -= dt; if (e.throwT > 0) e.throwT -= dt;
 
   let ax = 0, az = 0, alx = 0, al = 0, lx = 0, py = 0, hx = 0, hy = 0, hz = 0, sy = 1 + Math.sin(tt * 2.2) * .012;
   const holding = e.carry.length || e.dish;
@@ -104,6 +105,10 @@ export function animEnt(e, dt) {
   } else if (st === 'idle' && !holding) { hy = Math.sin(tt * .7) * .45 * (Math.sin(tt * .23) > 0 ? 1 : 0); }
   if (e.wave > 0) { az = 2.5 + Math.sin(tt * 16) * .35; hz = .12; }
   if (e.joy > 0) { py = Math.max(py, Math.sin(Math.min(1, e.joy) * Math.PI) * .35); az = 2.6; al = -2.6; }
+  if (e.nod > 0) hx = Math.max(0, Math.sin((1 - e.nod / .8) * Math.PI * 4)) * .5;   // うなずく（2回・emote.js の nod）
+  if (e.nap > 0) { hx = .38; hy = 0; sy = .93 + Math.sin(tt * 2) * .025; az = .15; al = -.15; }                          // おひるね（whim.js）
+  if (e.dance > 0) { py = Math.abs(Math.sin(tt * 8)) * .18; az = 1.5 + Math.sin(tt * 8); al = -(1.5 - Math.sin(tt * 8)); e.face += dt * 3; }   // その場で おどる
+  if (e.trip > 0) { lx = 1.35; az = 1.4; al = -1.4; py = 0; hx = -.3; }                                                  // ずてっ（まえに こける）
   if (e.slide) { ax = 0; az = 1.35; al = -1.35; lx = 1.45; }
 
   lerp(P.ar.rotation, 'x', ax, k); lerp(P.ar.rotation, 'z', az, k); lerp(P.al.rotation, 'x', alx, k); lerp(P.al.rotation, 'z', al, k);

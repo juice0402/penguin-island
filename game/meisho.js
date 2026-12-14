@@ -54,5 +54,5 @@ export function updMeisho(dt) {
     if (u.scope) u.scope.rotation.y = Math.sin(ctx.t * .15 + b.x) * 1.2;
   }
   const hr = Math.floor(G.clock);
-  if (hr !== lastH) { if (lastH >= 0 && [6, 12, 18].includes(hr) && clk > 1) { const t = G.blds.find(b => b.m.userData.hands && !b.site); if (t) { sfx('kane', t.m.position); ctx.fx.float('カーン', { x: t.m.position.x, z: t.m.position.z }, 2.6); } } lastH = hr; }
+  if (hr !== lastH) { if (lastH >= 0 && [6, 12, 18].includes(hr) && clk > 1) { const t = G.blds.find(b => b.m.userData.hands && !b.site); if (t) { sfx('kane', t.m.position); ctx.fx.float('カーン', { x: t.m.position.x, z: t.m.position.z }, 2.6, 'sfx'); } } lastH = hr; }
 }

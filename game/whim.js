@@ -1,0 +1,31 @@
+// なかまの きまぐれ（12/14 しょーくん「テキパキ・でも ずっと お仕事じゃなくて 気まぐれ・五分五分・コミカルで ほのぼの」）
+// 手が あいたら TUNE.whimChance で きまぐれ（jobs.js の think）：あそぶ・ぶらぶら・おひるね・その場で おどる。つぎは 仕事へ
+// 歩いていると たまに ずてっと こける（TUNE.tripChance）。しぐさは penguins.js の animEnt（e.nap・e.dance・e.trip）
+import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
+import { goPlay } from './life.js';
+import { emote } from './emote.js';
+import { restTalk } from './talk.js';
+
+export function whim(h, wander) {
+  const r = ctx.rnd(); restTalk(h);
+  if (r < .3) { if (!goPlay(h)) wander(h); }
+  else if (r < .5) wander(h);
+  else if (r < .78) { h.state = 'idle'; h.t = h.nap = TUNE.napSec * (.7 + ctx.rnd() * .6); h.zzT = .8; }   // おひるね
+  else { h.state = 'idle'; h.t = h.dance = 4 + ctx.rnd() * 3; emote(h, 'note'); }                    // その場で おどる
+}
+
+// 毎こま（jobs.js の updHelper）。こけて 動けない間は true
+export function updWhim(h, dt) {
+  if (h.trip > 0) { h.trip -= dt; if (h.trip <= 0) emote(h, 'sweat'); return true; }
+  if (h.nap > 0) {
+    h.nap -= dt;
+    if (h.state !== 'idle' || h.nap <= 0) { h.nap = 0; ctx.fx.float('はっ', h.pos, 1.2, 'sfx'); emote(h, 'lines'); }   // 目が さめる
+    else if ((h.zzT -= dt) <= 0) { h.zzT = 1.8; ctx.fx.float('Zz', h.pos, 1.1, 'zz'); }
+  }
+  if (h.dance > 0) { h.dance -= dt; if (h.state !== 'idle') h.dance = 0; else if (ctx.rnd() < dt * .5) emote(h, 'note'); }
+  if (h.state === 'walk' && !h.carry.length && TUNE.tripChance && ctx.rnd() < TUNE.tripChance * dt) {   // ずてっ（荷物が ないときだけ）
+    h.trip = .9; ctx.fx.float('ずてっ', h.pos, .9, 'sfx');
+  }
+  return false;
+}

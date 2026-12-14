@@ -35,9 +35,25 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
   F.float = (text, pos, h, cls) => {
     const d = document.createElement('div'), s = document.createElement('span');
     d.className = 'fl' + (cls ? ' ' + cls : ''); s.textContent = text; d.appendChild(s); fxEl.appendChild(d);
+    if (cls === 'sfx') return arcOut(d, pos, h);   // ぽいっ・すーっ など（擬音）は 山なり
     const pop = !cls || cls === 'big';
     F.floats.push({ d, p: new T.Vector3(pos.x, h || 1, pos.z), life: cls === 'warn' ? 1.8 : 1.2, vy: pop ? 2.4 : .7, vx: pop ? (rnd() - .5) * .9 : 0, pop, w: d.offsetWidth, h: d.offsetHeight, off: true });
     d.style.display = 'none';   // 大きさを はかったら、場所が きまる まで かくす（左上に 一瞬 出ない）
+  };
+
+  // 山なり（12/14 しょーくん「キャラから 飛び出て 山なりに 落ちる・セリフとは 区別」）：上へ ぽんと 出て 横へ とび、くるっと 回りながら 落ちる
+  function arcOut(d, pos, h, o = {}) {
+    const side = rnd() < .5 ? -1 : 1;
+    F.floats.push({ d, p: new T.Vector3(pos.x + (o.dx || 0), h || 1.2, pos.z), life: o.life || 1, vy: 2.2 + rnd() * .6, vx: side * (.8 + rnd() * .6), arc: true, rot: 0, spin: side * (60 + rnd() * 80), w: d.offsetWidth, h: d.offsetHeight, off: true });
+    d.style.display = 'none';
+  }
+  // しぐさの 絵（♪・キラッ・あせ など）。html は 小さな SVG。o：{ h 高さ, life 秒, dx 横に ずらす, arc 山なり（ないときは その場で ぱっと＝vy・vx）}
+  F.emote = (html, pos, o = {}) => {
+    const d = document.createElement('div'), s = document.createElement('span');
+    d.className = 'fl emo'; s.innerHTML = html; d.appendChild(s); fxEl.appendChild(d);
+    if (o.arc) return arcOut(d, pos, o.h, o);
+    F.floats.push({ d, p: new T.Vector3(pos.x + (o.dx || 0), o.h || 1.2, pos.z), life: o.life || 1.2, vy: o.vy ?? 0, vx: o.vx ?? 0, w: d.offsetWidth, h: d.offsetHeight, off: true });
+    d.style.display = 'none';
   };
 
   // タップした所に、光の四角がふわっと広がる
@@ -76,13 +92,14 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
       const f = F.floats[i]; f.life -= dt;
       if (f.life <= 0) { f.d.remove(); F.floats.splice(i, 1); continue; }
       f.p.y += dt * f.vy; f.p.x += dt * f.vx;
-      if (f.pop) { f.vy = Math.max(.15, f.vy - dt * 5.5); f.vx *= Math.max(0, 1 - dt * 3); }
+      if (f.arc) { f.vy -= dt * 7; f.rot += f.spin * dt; }   // 山なりに 落ちる
+      else if (f.pop) { f.vy = Math.max(.15, f.vy - dt * 5.5); f.vx *= Math.max(0, 1 - dt * 3); }
       let [x, y] = camApi.project(f.p);
       if (VW > 0) {   // 出す所が 画面の外なら 出さない（はしに 寄せると かさなる）・はしに 近ければ 中に おさめる
         const off = x < 0 || x > VW || y < 0 || y > VH; if (off !== !!f.off) { f.off = off; f.d.style.display = off ? 'none' : ''; }
         x = Math.min(Math.max(x, f.w / 2 + 4), VW - f.w / 2 - 4); y = Math.min(Math.max(y, f.h + 4), VH - 4);
       }
-      f.d.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+      f.d.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)` + (f.arc ? ` rotate(${f.rot.toFixed(1)}deg)` : '');
       f.d.style.opacity = Math.min(1, f.life / .35);
     }
     if (F.marker) {

@@ -195,7 +195,8 @@ export function updWorld(dt) {
   const G = ctx.G, gr = G.gr, t = ctx.t;
   for (const b of G.ice.values()) {
     if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt * 2.2); b.g.scale.setScalar(Math.max(.01, ease(b.grow))); }
-    if (b.shake > 0) { b.shake = Math.max(0, b.shake - dt); b.g.position.x = gr.wx(b.x) + Math.sin(b.shake * 90) * .05 * (b.shake / .18); }
+    if (b.p && TUNE.gataSec && (b.gata = (b.gata ?? 2 + Math.random() * 3) - dt) <= 0) { b.gata = TUNE.gataSec * (.6 + Math.random() * .8); b.shake = .32; b.hop = 1; }   // こおった なかまは たまに ガタッ（12/14・見た目だけ）
+    if (b.shake > 0) { b.shake = Math.max(0, b.shake - dt); b.g.position.x = gr.wx(b.x) + Math.sin(b.shake * 90) * .05 * (b.shake / .18); if (b.hop) b.g.position.y = b.shake ? Math.abs(Math.sin(b.shake * 30)) * .07 * (b.shake / .32) : (b.hop = 0); }
   }
   if (G.regrowQ && G.regrowQ.length) { G.regrow -= dt; if (G.regrow <= 0) { G.regrow = TUNE.regrowGap; regrowOne(); } }
   // できた建物が、上から ぽんと おりてくる

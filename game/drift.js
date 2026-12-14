@@ -4,13 +4,13 @@ import { D4 } from '../engine/grid.js';
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { MAP } from './data/maps.js';
-import { PLANS, SHAPES, CARGO } from './data/drift.js';
+import { PLANS, SHAPES, CARGO, FIRST } from './data/drift.js';
 import { ITEMS } from './data/items.js';
 import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf } from './penguins.js';
-import { updHud, flyBar, fullHint } from './hud.js';
+import { updHud, flyBar, fullHint, hint } from './hud.js';
 import { addStock, stockFull, updStock } from './kitchen.js';
 import { sfx } from './sound.js';
 import { spawnLand, dockLand } from './lands.js';
@@ -75,11 +75,26 @@ function dock(d) {
   }
   const ct = d.tiles[0]; ctx.fx.chips({ x: gr.wx(ct[0]), z: gr.wz(ct[1]) }, 0xffffff, 10, 1.4);
   ctx.fx.toast('島が ひろがった！'); landBounds();
+  if (!G.helpers.length) {   // はじめての なかまが ついた →「こおった なかまを ほろう」・リーダーと なかまの まん中へ カメラを すーっと
+    hint(); const f = d.cargo.find(c => CARGO[c.kind].frozen);
+    if (f && ctx.mode !== 'build') look = { p: new T.Vector3((gr.wx(f.x) + G.player.pos.x) / 2, 0, (gr.wz(f.y) + G.player.pos.z) / 2), t: 1.4 };
+  }
 }
 
 let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
+let look = null;   // はじめての なかまの 流氷が ついたとき、カメラを すーっと（{ p, t }）
+// はじめての なかま（12/14 しょーくん）：木のピッケルが できたら、こおった なかまの 流氷が くる（助けたら はじめの ヒントは おしまい）
+// 前の セーブで もう なかまが いる・こおった なかまが 島か 海に いるときは 来ない。場面（?scene=）では 来ない
+const inScene = /[?&]scene=/.test(location.search) || /scene=/.test(location.hash);
+function firstFriend(G) {
+  G.unlock.add('f1'); if (inScene || G.helpers.length) return;
+  const wait = [...G.ice.values()].some(b => b.p) || G.drifts.some(d => d.cargo?.some(c => CARGO[c.kind].frozen)) || G.driftQ.some(q => q.plan?.includes('frozen'));
+  if (!wait) G.driftQ.unshift(FIRST);
+}
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
+  if (!G.unlock.has('f1') && G.unlock.has('t_pick')) firstFriend(G);
+  if (look) { look.t -= dt; ctx.camApi.follow(look.p, Math.min(1, dt * 3)); if (look.t <= 0 || ctx.mode === 'build') look = null; }
   // Lv のごほうびの流氷・段階の土地（お祝いの あと）を先に。なければ、時間で材料の流氷
   if (!G.drifts.length && G.driftQ.length && !G.fest && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (q.land ? spawnLand(q.land) : spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery * (G.blds.some(b => b.def.drift && !b.site) ? TUNE.lightDrift : 1); spawnDrift(); }   // 灯台が あると 早く

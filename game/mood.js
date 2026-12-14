@@ -101,15 +101,30 @@ function zoomFx() {
 // 画面の板：とうめい度 TUNE.uiAlpha・字の色 TUNE.uiDark（1 黒・0 白）・ときどき1まいだけ キラッ（TUNE.glint＝回数。0 で なし）
 const app = document.getElementById('app'), root = document.documentElement;
 let glintT = 2.5, pa = -1, dk = -1, nite = null;
+const toastEl = document.getElementById('toast'), hintEl = document.getElementById('hint');
+let tOn = false, hintT = 8;
+function shine(el) {
+  if (el.classList.contains('glint')) return;
+  el.style.setProperty('--gx', el.offsetWidth + 16 + 'px'); el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 900);
+}
+// お知らせと ヒントの帯（12/14 しょーくん「たまーに キラッと 氷みたいに」）：お知らせは 出たとき TUNE.toastGlint の わりあいで・ヒントは だいたい TUNE.hintGlint 秒に1回
+function bands(dt) {
+  const on = toastEl.classList.contains('on');
+  if (on && !tOn && rnd() < TUNE.toastGlint) setTimeout(() => toastEl.classList.contains('on') && shine(toastEl), 350);
+  tOn = on;
+  if (!TUNE.hintGlint || (hintT -= dt) > 0) return;
+  hintT = TUNE.hintGlint * (.6 + rnd() * .8);
+  if (hintEl.offsetParent && !hintEl.classList.contains('off')) shine(hintEl);
+}
 function panels(dt) {
   if (pa !== TUNE.uiAlpha) { pa = TUNE.uiAlpha; root.style.setProperty('--pa', pa); }
   if (dk !== TUNE.uiDark) { dk = TUNE.uiDark; app.classList.toggle('wtxt', dk < .5); }
   const nt = nightK() > .6; if (nt !== nite) { nite = nt; app.classList.toggle('nite', nt); }   // 夜は 板も少し くらく
+  bands(dt);
   if (!TUNE.glint || (glintT -= dt) > 0) return;
   glintT = (2.5 + rnd() * 4) / TUNE.glint;
   const list = [...app.querySelectorAll('.glass,.sheet')].filter(e => e.offsetParent && !e.classList.contains('off') && !e.classList.contains('glint') && (e.id !== 'toast' || e.classList.contains('on')));
-  const el = list[Math.floor(rnd() * list.length)]; if (!el) return;
-  el.style.setProperty('--gx', el.offsetWidth + 16 + 'px'); el.classList.add('glint'); setTimeout(() => el.classList.remove('glint'), 900);
+  const el = list[Math.floor(rnd() * list.length)]; if (el) shine(el);
 }
 
 // あかりの まわりの光の輪（昼もうっすら・夜は しっかり）。ぜんぶで 1つの InstancedMesh（描く回数 1）＝カメラに 向けた板・こさは 色で

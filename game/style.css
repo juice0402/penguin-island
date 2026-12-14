@@ -92,10 +92,7 @@ button.glass{font:inherit;cursor:pointer}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
 .mrow.sub{font-weight:600;font-size:12px;margin-top:9px;padding-top:8px;border-top:1px solid var(--lnS)}
 .mrow b{font-weight:800;font-variant-numeric:tabular-nums}
-.mrow.stg{margin-top:6px;font-weight:600;font-size:12px}
-.clock{font-size:12px;white-space:nowrap;background:var(--chip);color:var(--txt);padding:2px 9px;border-radius:999px}
-.clock i{font-style:normal;color:#e07a20}
-.clock.night{background:rgba(10,30,70,.4);color:#fff;text-shadow:none}
+.mrow .stg{font-weight:600;font-size:12px;white-space:nowrap}
 .mbar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .bar{flex:1;height:6px;background:var(--trk);overflow:hidden;border-radius:999px}
 .bar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
@@ -107,10 +104,10 @@ button.glass{font:inherit;cursor:pointer}
 .mitems b{margin-left:auto;font-variant-numeric:tabular-nums}
 /* お知らせ・ヒント（はしの 丸い帯・12/14） */
 #toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;z-index:4;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 28px;max-width:calc(100% - 32px);width:max-content;white-space:nowrap;text-align:center;line-height:1.45;pointer-events:none;
-  border-radius:999px}
+  border-radius:8px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:3;width:max-content;max-width:min(calc(100% - 32px),420px);padding:7px 14px 7px 12px;font-size:12.5px;line-height:1.45;text-align:center;pointer-events:none;
-  border-radius:999px}
+  border-radius:8px}
 #hint.off{visibility:hidden}
 #hint.warn{color:#4a1d00;font-weight:800;border-color:#ffd9b0;text-shadow:0 0 2px rgba(255,236,210,.9);background:linear-gradient(90deg,rgba(255,150,50,.9),rgba(255,184,104,.72)),linear-gradient(180deg,rgba(var(--pT),var(--pa)),rgba(var(--pB),var(--pa)))}
 /* ペンギンの言葉：ふきだしなし。体から ポロっと とび出す（.big は金の大きい字・.warn は だいじな知らせの札・.zz は ねごと） */
@@ -122,6 +119,8 @@ button.glass{font:inherit;cursor:pointer}
 .fl.warn{font-size:calc(12px * var(--fz,1));font-weight:800;padding:3px 10px;border-radius:999px;background:linear-gradient(90deg,rgba(255,150,50,.95),rgba(255,184,104,.9));color:#4a1d00;border:1px solid #ffe0bd;text-shadow:none}
 .fl.zz{font-size:calc(13px * var(--fz,1));color:#d6ecff}
 .fl.warn span,.fl.zz span{animation:none}
+.fl.sfx{font-size:calc(12.5px * var(--fz,1));color:#fff6cf}   /* 擬音（ぽいっ・すーっ など）は 山なり（engine の fx.js）・セリフより 小さめ */
+.fl.emo svg{display:block;width:calc(20px * var(--fz,1));height:auto;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(0,40,80,.3))}   /* しぐさの 絵（data/emotes.js） */
 #stick,#ghost{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:2;pointer-events:none}
 #stick{border:2px solid rgba(255,255,255,.9);background:rgba(9,42,72,.2)}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(9,42,72,.3)}

@@ -20,6 +20,7 @@ import { hasTool, power, openCraft, closeCraft } from './craft.js';
 import { whyIdle, workTick, workOf, autoInfo } from './works.js';
 import { endPlay } from './yuge.js';
 import { tapTraveler } from './traveler.js';
+import { nod, emote } from './emote.js';
 
 const rest = P => { P.state = 'idle'; P.target = null; endPlay(P); };
 
@@ -65,7 +66,7 @@ function arriveP(P) {
   if (tg.kind === 'bench') { const told = G.toldCook; G.toldCook = true; faceTo(P, tg.x, tg.y); deliver(P); G.toldCook = told; rest(P); openCraft(); return; }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(P, tg.x, tg.y);
-    if (c && P.carry.length) { putOnChute(c, P.carry); P.carry = []; ctx.fx.float('すーっ', P.pos, 1.2); restack(P); }
+    if (c && P.carry.length) { putOnChute(c, P.carry); P.carry = []; ctx.fx.float('すーっ', P.pos, 1.2, 'sfx'); restack(P); }
     rest(P); return;
   }
   if (tg.kind === 'ice' && !G.ice.has(G.gr.key(tg.x, tg.y))) { nextIce(P); return; }
@@ -85,7 +86,7 @@ function workP(P, dt) {
   } else if (tg.kind === 'kitchen') { if (P.carry.length) deliver(P); }
   else if (tg.kind === 'table') {
     // テーブルの料理を、ひとつずつ食べる
-    if (!P.eatD || !P.eatD.m.parent) { P.eatD = claimDish(P); P.t = 0; if (!P.eatD) { ctx.fx.float('ごちそうさま', P.pos, 1.3); rest(P); return; } }
+    if (!P.eatD || !P.eatD.m.parent) { P.eatD = claimDish(P); P.t = 0; if (!P.eatD) { nod(P); emote(P, 'heart'); rest(P); return; } }   // ごちそうさま（リーダーは しゃべらない）
     P.t += dt; if (P.t >= TUNE.eatTime) { eatDish(P.eatD, P); P.eatD = null; }
   } else if (tg.kind === 'build') { if (workBuild(P, dt)) { rest(P); hint(); } }
   else if (tg.kind === 'craft') {

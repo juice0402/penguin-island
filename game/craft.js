@@ -7,6 +7,7 @@ import { updStock, addNigi } from './kitchen.js';
 import { updHud, hint, closePanel, closeCrew } from './hud.js';
 import { sfx } from './sound.js';
 import { tradeCards, doTrade } from './visits.js';
+import { hop } from './emote.js';
 
 const $ = id => document.getElementById(id);
 export const hasTool = id => !!ctx.G && ctx.G.unlock.has('t_' + id);
@@ -88,5 +89,5 @@ function craft(id) {
   const G = ctx.G, t = TOOLS.find(q => q.id === id); if (!t || hasTool(id) || !need(t) || !canPay(t)) return;
   for (const [k, n] of Object.entries(t.cost)) G.kitchen.stock[k] -= n;
   giveTool(id); pickId = null; updStock(); updHud(); draw(); $('cMsg').textContent = t.name + 'が できた！'; ctx.saveSoon?.(); addNigi(1);
-  sfx('done'); ctx.fx.toast(t.name + ' できた！'); ctx.fx.float(t.name, G.player.pos, 1.6, 'big'); ctx.fx.hearts?.(G.player.pos);
+  sfx('done'); ctx.fx.toast(t.name + ' できた！'); ctx.fx.float(t.name, G.player.pos, 1.6, 'big'); ctx.fx.hearts?.(G.player.pos); hop(G.player);
 }
