@@ -1,0 +1,21 @@
+// 音の まぜかた（手で直す表）。ファイルは sounds.js（自動で作る）・出どころは docs/SOUNDS.md・全体の大きさは tune.js の bgmVol・sfxVol
+// vol：大きさ 0〜1・gap：同じ音を 次に 鳴らせるまでの 秒・pitch：毎回の 高さの ゆれ（.08＝±8%）・far：画面の外でも これだけは 残す
+// tone：コードで 鳴らす音（f：高さ Hz → f2・d：長さ 秒・type：波の形）
+export const SFX = {
+  tap: { vol: .2, gap: .05, tone: { f: 1320, f2: 1760, d: .05, type: 'sine' } },          // 画面の ボタン（ピッ）
+  tapWorld: { vol: .1, gap: .1, tone: { f: 700, f2: 520, d: .05, type: 'triangle' } },    // 島を タップ（ポッ）
+  ice: { vol: .45, gap: .08, pitch: .08 },      // 氷を ほる（カツン）
+  rock: { vol: .5, gap: .08, pitch: .08 },      // 岩を ほる
+  break: { vol: .4, gap: .15, pitch: .05 },     // 氷・岩が こわれた
+  fish: { vol: .5, gap: .3, pitch: .06 },       // 魚が 釣れた（ぽちゃ）
+  hammer: { vol: .35, gap: .12, pitch: .1 },    // トントン（工事）
+  place: { vol: .7, gap: .1 },                  // 建物を 置く・移す
+  remove: { vol: .5, gap: .1 },                 // かたづける
+  done: { vol: .5, gap: .5, far: .4 },          // できあがり
+  pickup: { vol: .6, gap: .1, pitch: .05 },     // 漂流物を ひろう
+  dish: { vol: .28, gap: 1.2, far: .3 },        // 料理が できた
+  eat: { vol: .45, gap: .2, pitch: .08 },       // 食べる
+  toast: { vol: .3, gap: 1.5 },                 // お知らせ（ジングルの あと6秒は 鳴らさない）
+  friend: { vol: .9 },                          // ジングル：なかまが来た
+  lvup: { vol: .9 },                            // ジングル：Lv が上がった
+};
