@@ -28,4 +28,7 @@ export const EVENTS = {
   traveler: { stage: 4, day: 2, w: 1.2, from: 8, to: 17, dawn: '旅の ペンギンが 来るみたい', start: '旅の ペンギンが きた！' },
   // 釣り大会：なかまが みんなで つり。いちばん つった子に ごほうび（contest.js）
   contest: { stage: 5, day: 2, w: 1.2, from: 9, to: 15, dawn: 'きょうは 釣り大会！', start: '釣り大会 スタート！' },
+  // 島を深くする F
+  // 雪まつり：なかまが やぐらで おどる・たいこ・18時から 花火・おわりに にぎわい（matsuri.js）
+  matsuri: { stage: 6, day: 2, w: 1.4, from: 16, to: 20.5, dawn: 'きょうは 雪まつり！', start: '雪まつり はじまり！', end: '雪まつり おしまい' },
 };

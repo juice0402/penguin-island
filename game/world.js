@@ -11,6 +11,7 @@ import { rock, hole, kitchenStatic, kitchenParts, table, bench } from './models/
 import { iceModel, oreModel, shellNode, kelpNode } from './models/items.js';
 import { berryNode } from './models/town.js';
 import { yuNode } from './models/onsen.js';
+import { glacierNode } from './models/meisho.js';
 import { HP } from './data/tools.js';
 import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
@@ -131,8 +132,8 @@ function floes(R) {
   }
 }
 
-// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木・'shell' 貝・'kelp' 海そう・'berry' ベリーの しげみ・'yu' 湯の わき口）
-const FIELD = { wood: r => decorModel('tree', r), stone: () => oreModel(), shell: shellNode, kelp: kelpNode, berry: berryNode, yu: yuNode };
+// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木・'shell' 貝・'kelp' 海そう・'berry' ベリーの しげみ・'yu' 湯の わき口・'glacier' あおい氷）
+const FIELD = { wood: r => decorModel('tree', r), stone: () => oreModel(), shell: shellNode, kelp: kelpNode, berry: berryNode, yu: yuNode, glacier: glacierNode };
 export const nodeModel = (give, p) => FIELD[give] ? FIELD[give](ctx.rnd) : iceModel(p);
 export function mkIce(x, y, p, grow, ore) {
   const G = ctx.G, give = typeof ore === 'string' ? ore : ore ? 'stone' : 'ice', g = nodeModel(give, p);

@@ -9,6 +9,7 @@ import { center } from './build.js';
 import { updHud } from './hud.js';
 import { sfx } from './sound.js';
 import { TUNE } from './data/tune.js';
+import { clockK } from './meisho.js';   // 時計塔が あると 早い
 
 // できている工房（handShops：働く子が いる工房＝auto でない物）
 export const shops = () => ctx.G.blds.filter(b => b.def.work && !b.site);
@@ -27,7 +28,7 @@ export const canWork = b => !whyIdle(b);
 export function workTick(e, b, dt) {
   const G = ctx.G; if (!b || b.site || !G.blds.includes(b) || !canWork(b)) return true;
   const w = workOf(b), c = center(b), me = e === G.player;
-  b.wt = (b.wt || 0) + dt; busy(b, w, dt);
+  b.wt = (b.wt || 0) + dt * clockK(); busy(b, w, dt);
   e.tick = (e.tick || 0) - dt;
   if (e.tick <= 0) { e.tick = .45; ctx.fx.chips({ x: c.X, z: c.Z }, w.chip, 3, .7); sfx(w.sfx, b.g.position, me ? .7 : .4); }
   if (b.wt < w.time) return false;
@@ -61,7 +62,7 @@ export function updWorks(dt) {
   for (const b of shops()) {
     const w = workOf(b); if (!w.auto) continue;
     const run = (!w.sun || sunny()) && canWork(b);
-    if (run) { b.wt = (b.wt || 0) + dt; if (b.wt >= w.time) { b.wt = 0; produce(b, w); sfx(w.sfx, b.g.position, .5); } }
+    if (run) { b.wt = (b.wt || 0) + dt * clockK(); if (b.wt >= w.time) { b.wt = 0; produce(b, w); sfx(w.sfx, b.g.position, .5); } }
     const u = b.m.userData, k = Math.min(1, (b.wt || 0) / w.time);
     if (u.salt) u.salt.scale.y = .05 + .95 * k;
     if (u.crop) u.crop.scale.y = .45 + .55 * k;   // 温室の 芽が のびる

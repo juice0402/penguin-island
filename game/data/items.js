@@ -88,6 +88,12 @@ export const ITEMS = {
     icon: '<svg viewBox="0 0 18 18"><path d="M9 7L6 2M9 7l3-5M9 7V1.5" stroke="#3f9a6b" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="11.5" r="4.5" fill="#f4f1fa"/><path d="M5.2 10.5a4.2 4.2 0 0 1 7.6 0z" fill="#c98fd0"/><path d="M9 16v1.5" stroke="#b9aecb"/></svg>',
     look: [[.16, .14, .16, 0, .07, 0, 0xf4f1fa], [.17, .05, .17, 0, .12, 0, 0xc98fd0], [.05, .12, .05, -.03, .21, 0, 0x3f9a6b], [.05, .1, .05, .04, .2, .02, 0x57b585]],
   },
+  // 島を深くする F：氷河のかけらの あおい氷（ピッケルで ほる・かたい）
+  glacier: {
+    name: 'あおい氷', hidden: true, mix: [0x4f8fd0, 0xbfe6ff],
+    icon: '<svg viewBox="0 0 18 18"><path d="M3 7l6-4 6 4v6l-6 3-6-3z" fill="#4f8fd0"/><path d="M3 7l6-4 6 4-6 3z" fill="#9fd4ff"/><path d="M9 10v6" stroke="#2f6aa8"/><path d="M5 6.5l3-2" stroke="#fff"/></svg>',
+    look: [[.2, .15, .2, 0, .075, 0, 0x4f8fd0], [.16, .05, .16, -.01, .17, 0, 0x9fd4ff], [.04, .1, .02, -.06, .08, .1, 0xdff3ff]],
+  },
 };
 
 // 係の表。full：この数を頭に積んだらキッチンへ運ぶ。shop：工房が できてから えらべる

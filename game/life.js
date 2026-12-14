@@ -6,12 +6,15 @@ import { tileOf, faceTo, allEnts } from './penguins.js';
 import { goAdj, goTo, goNear, rectAdj } from './jobs.js';
 import { claimDish, eatDish, addNigi } from './kitchen.js';
 import { updBath, endPlay } from './yuge.js';
-import { doorOf, center } from './build.js';
+import { updSit } from './sit.js';
+import { doorOf, doorTiles, center } from './build.js';
 import { clockHud } from './hud.js';
 import { regrowAll } from './world.js';
 import { newDay, shelter, storming } from './events.js';
 import { growSaplings } from './plant.js';
 import { whalePos } from './whale.js';
+import { goBigSlide, updBigSlide } from './meisho.js';
+import { matsuriThink } from './matsuri.js';
 
 // ---------- 時こく ----------
 export const isNight = h => h >= 21 || h < 5.5;
@@ -86,6 +89,7 @@ export function lifeThink(h) {
   if (isNight(G.clock)) { goSleep(h); return true; }
   if (h.hunger >= 1 && goEat(h)) return true;
   if (shelter(h)) return true;   // ふぶきの間は 集まる
+  if (matsuriThink(h)) return true;   // 雪まつりの間は やぐらで おどる
   return false;
 }
 
@@ -131,6 +135,7 @@ export function goPlay(h) {
 // あそび場 b で あそぶ（リーダーも）
 export function goPlayAt(h, b) {
   const gr = ctx.G.gr;
+  if (b.def.play === 'bigslide') return goBigSlide(h, b);   // F：氷の大すべり台（meisho.js）
   if (b.def.play === 'slide') {
     // はしごの前（回した向きの左はし）へ
     const c = center(b), a = b.rot * Math.PI / 2, lx = -(b.def.w / 2 + .5);
@@ -138,7 +143,8 @@ export function goPlayAt(h, b) {
     if (goTo(h, tx, ty, tx, ty, 'play')) { h.play = { type: 'slide', b }; return true; }
     return false;
   }
-  if (goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play')) { h.play = { type: b.def.play, b }; return true; }
+  const front = b.def.play === 'sit' && goNear(h, doorTiles(b.x, b.y, b.w, b.h, b.rot), b.x, b.y, 'play');   // ベンチは 前から
+  if (front || goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play')) { h.play = { type: b.def.play, b }; return true; }
   return false;
 }
 
@@ -208,6 +214,8 @@ export function updPlay(h, dt, think) {
   if (p.type === 'whale') { const w = whalePos(); if (w) h.face = Math.atan2(w.x - h.pos.x, w.z - h.pos.z); }   // クジラの ほうを 見る
   if (p.type === 'warm') { if (storming()) h.t = 0; else { h.play = null; think(h); } return; }   // ふぶきの間は 集まって ぶるぶる
   if (p.type === 'bath' && p.b) updBath(h, p);   // 温泉に つかる（yuge.js）
+  if (p.type === 'bigslide' && p.b) updBigSlide(h, p);   // 氷の大すべり台（meisho.js）
+  if (p.type === 'sit' && p.b) updSit(h, p);     // ベンチで ひとやすみ（sit.js）
   if (p.type === 'slide' && p.b) {
     // はしごを のぼって（0〜1.2秒）・すべって（〜2秒）・下で ぴょん
     const b = p.b, c = center(b), a = b.rot * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), k = h.t % 3.2;
@@ -228,12 +236,12 @@ export function updPlay(h, dt, think) {
       h.throwT = .35; throwBall(h, to, tgt);
     }
   }
-  if (h.t >= (p.type === 'bath' ? TUNE.bathSec : TUNE.playSec)) {
+  if (h.t >= (p.type === 'bath' ? TUNE.bathSec : p.type === 'sit' ? TUNE.sitSec : TUNE.playSec)) {
     h.pos.y = 0; h.sliding = h.climb = false;
-    if (p.b && p.b.def.play && !p.full) { addNigi(TUNE.playNigi); ctx.fx.float((p.type === 'bath' ? 'ぽかぽか +' : 'たのしい！ +') + TUNE.playNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }
+    if (p.b && p.b.def.play && !p.full) { addNigi(TUNE.playNigi); ctx.fx.float((p.type === 'bath' ? 'ぽかぽか +' : p.type === 'sit' ? 'ほっと ひといき +' : 'たのしい！ +') + TUNE.playNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }
     if (p.type === 'sky') { addNigi(TUNE.skyNigi); ctx.fx.float('きれい… +' + TUNE.skyNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }   // オーロラ
     if (p.type === 'whale') { addNigi(TUNE.whaleNigi); ctx.fx.float('すごい… +' + TUNE.whaleNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }   // クジラ
-    if (p.type === 'slide' && p.b) { const [tx, ty] = G.gr.tileAt(h.pos.x, h.pos.z); if (!G.gr.walk(tx, ty)) { h.pos.x = p.x0; h.pos.z = p.z0; } h.stand = G.gr.tileAt(h.pos.x, h.pos.z); }
+    if ((p.type === 'slide' || p.type === 'bigslide') && p.b) { const [tx, ty] = G.gr.tileAt(h.pos.x, h.pos.z); if (!G.gr.walk(tx, ty)) { h.pos.x = p.x0; h.pos.z = p.z0; } h.stand = G.gr.tileAt(h.pos.x, h.pos.z); }
     h.play = null; h.playDone = ctx.t; think(h);
   }
 }

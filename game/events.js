@@ -1,5 +1,5 @@
 // ペンギン島：ときどきの できごと（夜明けの くじ・ふぶき・オーロラ・アザラシ・ふぶきの次の朝の 雪）。クジラと 大漁の日は whale.js
-// E：旅のペンギン traveler.js・釣り大会 contest.js・ダイヤモンドダスト dust.js
+// E：旅のペンギン traveler.js・釣り大会 contest.js・ダイヤモンドダスト dust.js／F：雪まつり matsuri.js・小さな土地 meisho.js の fDawn
 // おきているかは G.ev（{ id, day }）と 時こくで 毎こま決める（セーブは G.ev・G.evPrev・G.evLast・G.evGot だけ）
 // 空と海の色は life.js の sky() の あとに 少し変える・画面の上の ふぶきと オーロラは #wx（style.css）
 import { T } from '../engine/core.js';
@@ -20,6 +20,8 @@ import { endPlay } from './yuge.js';
 import { travelerIn, travelerOut, updTraveler } from './traveler.js';
 import { contestStart, contestEnd, contestDawn, contestReset } from './contest.js';
 import { dustIn, dustOut, updDust } from './dust.js';
+import { matsuriStart, matsuriEnd, matsuriReset, updMatsuri } from './matsuri.js';
+import { fDawn, starK } from './meisho.js';
 
 const wxEl = document.getElementById('wx');
 
@@ -38,9 +40,10 @@ export function newDay() {
   if (G.ev?.id === 'storm' && G.day === G.ev.day + 1) piles();
   if (G.ev?.id === 'star' && G.day === G.ev.day + 1 && G.evGot) G.driftQ.push(treasurePlan());   // 流れ星に おねがい した → 宝の流氷
   G.evGot = 0; contestDawn();   // 釣り大会の メダルを はずす
+  fDawn();   // F：ゆきまつりの島から ときどき 小さな土地
   if (G.day < EVT.first || G.day - (G.evLast || -99) <= EVT.gap + 1 || r() >= EVT.chance) return;
   const list = Object.entries(EVENTS).filter(([id, d]) => (G.stage || 1) >= d.stage && G.day >= d.day && id !== G.evPrev);
-  const mk = G.blds.some(b => b.def.trade && !b.site) ? TUNE.marketTrade : 1, w = (id, d) => d.w * (id === 'peddler' ? mk : 1);   // 市場が あると 行商が 来やすい
+  const mk = G.blds.some(b => b.def.trade && !b.site) ? TUNE.marketTrade : 1, w = (id, d) => d.w * (id === 'peddler' ? mk : id === 'star' ? starK() : 1);   // 市場が あると 行商・星見台が あると 流れ星が 来やすい
   let n = list.reduce((a, [id, d]) => a + w(id, d), 0) * r();
   for (const [id, d] of list) if ((n -= w(id, d)) <= 0) { startEv(id); break; }
 }
@@ -125,7 +128,7 @@ let cur = null, forG = null, wxK = 0, wxKind = '', wxT = 0;
 const cBg = new T.Color(), STORM = new T.Color(0xa8bbcf), AUR = new T.Color(0x1e6b72);
 export function updEvents(dt) {
   const G = ctx.G; if (!G) return;
-  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); whaleOut(true); travelerOut(true); contestReset(); dustOut(); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
+  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); whaleOut(true); travelerOut(true); contestReset(); dustOut(); matsuriReset(); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
   const id = evNow();
   if (id !== cur) {
     const was = cur; cur = id;
@@ -135,6 +138,7 @@ export function updEvents(dt) {
     if (was === 'traveler') travelerOut(resume);
     if (was === 'contest') contestEnd(resume);
     if (was === 'dust') dustOut();
+    if (was === 'matsuri') matsuriEnd(resume);
     if (was && !resume && EVENTS[was].end) ctx.fx.toast(EVENTS[was].end);
     if (id === 'seals') sealsIn();
     if (id === 'peddler') boatIn(resume);
@@ -142,12 +146,13 @@ export function updEvents(dt) {
     if (id === 'traveler') travelerIn(resume);
     if (id === 'contest') contestStart(resume);
     if (id === 'dust') dustIn();
+    if (id === 'matsuri') matsuriStart(resume);
     if (id === 'treasure' && !resume) G.driftQ.push(treasurePlan());
     if (id && !resume && EVENTS[id].start) ctx.fx.toast(EVENTS[id].start);
     if (id === 'storm' && !resume) for (const h of G.helpers) if (!h.inside && !['sleep', 'enter', 'eat', 'wake'].includes(h.state)) { endPlay(h); h.state = 'idle'; h.t = ctx.rnd() * .5; }
     if (id === 'aurora' && !resume) for (const e of allEnts()) {
       if (e.inside || ['sleep', 'enter', 'eat', 'wake'].includes(e.state) || e.carry.length || (e === G.player && e.state !== 'idle')) continue;
-      e.play = { type: 'sky' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
+      endPlay(e); e.play = { type: 'sky' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
     }
   }
   G.slow = id === 'storm' ? TUNE.stormWalk : 1;
@@ -166,5 +171,5 @@ export function updEvents(dt) {
     if (wxEl.className !== cls) wxEl.className = cls;
     wxEl.style.opacity = wxK.toFixed(2);
   }
-  updSeals(dt); updSnow(dt); updVisits(dt, id); updWhale(dt, id); updTraveler(dt); updDust(dt);
+  updSeals(dt); updSnow(dt); updVisits(dt, id); updWhale(dt, id); updTraveler(dt); updDust(dt); updMatsuri(dt);
 }

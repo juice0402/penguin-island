@@ -19,7 +19,7 @@ import { sproutSize, plantedField } from './plant.js';
 const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
 const q = new URLSearchParams(location.search);
 // 氷の4つめ（ほれる物の種類）：0 氷・1 いし・2 木・3 貝・4 海そう
-const ORE = [false, 'stone', 'wood', 'shell', 'kelp', 'berry', 'yu'];
+const ORE = [false, 'stone', 'wood', 'shell', 'kelp', 'berry', 'yu', 'glacier'];
 export const sceneFixed = q.has('scene') || /scene=/.test(location.hash);
 let timer = 0, off = false;
 
