@@ -22,10 +22,11 @@ import { applyScene, addFriend } from './scenes.js';
 import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave } from './save.js';
 import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
+import { updMood } from './mood.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
-const stage = createStage(stageEl);
+const stage = createStage(stageEl, { sky: 0xdde2ff, ground: 0x8a8fd4 });   // 空の光は うすいラベンダー（雪のかげが 青むらさきに）
 const camApi = createCamera(stage.cam), vox = createVoxBatch(stage.scene);   // vox：箱を材料ごとに まとめて描く
 Object.assign(ctx, { stage, scene: stage.scene, camApi, rnd: makeRnd(13), mode: null });
 ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi, onToast: toastSound });
@@ -76,7 +77,7 @@ function tick(dt) {
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
-    ctx.fx.update(dt); updPanel(dt); autoSave(dt); updSound();
+    ctx.fx.update(dt); updMood(dt); updPanel(dt); autoSave(dt); updSound();
   }
 }
 

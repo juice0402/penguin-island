@@ -8,6 +8,7 @@ import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
 import { rock, hole, kitchenStatic, kitchenParts, table } from './models/stalls.js';
 import { iceModel, oreModel } from './models/items.js';
+import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
 import { updStock, serve } from './kitchen.js';
 
@@ -23,7 +24,17 @@ export function padRows(rows, p) {
 // 歩けるマス：雪で、氷も建物もない
 export function walk(x, y) {
   const G = ctx.G, k = G.gr.key(x, y);
-  return G.gr.inside(x, y) && G.grid[y][x] === '.' && !G.ice.has(k) && !G.built.has(k);
+  return G.gr.inside(x, y) && G.grid[y][x] === '.' && !G.ice.has(k) && !G.built.has(k) && !G.deco.has(k);
+}
+
+// 島のかざり（雪の木・氷の柱）：通れない。上に建てると かたづく（かたづけた所は G.decoCut でセーブ）
+function mkDeco(type, x, y) {
+  const G = ctx.G; if (G.grid[y][x] !== '.') return;
+  const g = decorModel(type, ctx.rnd); g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); G.world.add(g); G.deco.set(G.gr.key(x, y), g);
+}
+export function cutDeco(x, y, quiet) {
+  const G = ctx.G, k = G.gr.key(x, y), g = G.deco.get(k); if (!g) return;
+  G.world.remove(g); G.deco.delete(k); G.decoCut.add(k); if (!quiet) ctx.fx.chips(g.position, 0xe9f6ff, 6, .8);
 }
 
 // そのマスで何ができるか（ice・fish・kitchen・table・site・net・chute・bld・walk・null）
@@ -79,6 +90,8 @@ export function buildWorld() {
     }
   }
   batch(S, world);
+  G.deco = new Map(); G.decoCut = new Set();
+  for (const [type, x, y] of MAP.deco || []) mkDeco(type, x + MAP.pad, y + MAP.pad);
   floes(R);
   ctx.stage.shadowBox(Math.max(G.W, G.H) / 2 + 2);
   for (const [x, y, p] of G.field) mkIce(x, y, p, false);

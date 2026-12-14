@@ -20,9 +20,9 @@ export function nightK(h = ctx.G.clock) {
 }
 // 明るさの表：[時, 太陽, 空の光, 空と海の色, 太陽の色]
 const SKY = [
-  [0, .35, .62, 0x123056, 0x9ab8ff], [5, .35, .62, 0x123056, 0x9ab8ff], [6.5, 1.3, 1, 0x5a86b8, 0xffc89a],
-  [8, 2.1, 1.4, 0x2a82c4, 0xfff0d6], [16.5, 2.1, 1.4, 0x2a82c4, 0xfff0d6], [19, 1.3, 1, 0x3a5f96, 0xffa070],
-  [21, .35, .62, 0x123056, 0x9ab8ff], [24, .35, .62, 0x123056, 0x9ab8ff],
+  [0, .35, .62, 0x102a52, 0x9ab8ff], [5, .35, .62, 0x102a52, 0x9ab8ff], [6.5, 1.3, 1, 0x4a78b4, 0xffc89a],
+  [8, 2.3, 1.2, 0x1e6fc4, 0xffe9cc], [16, 2.3, 1.2, 0x1e6fc4, 0xffe9cc], [19, 1.4, .95, 0x2f5a9c, 0xff9a62],
+  [21, .35, .62, 0x102a52, 0x9ab8ff], [24, .35, .62, 0x102a52, 0x9ab8ff],
 ];
 const cA = new T.Color(), cB = new T.Color();
 function sky() {
@@ -35,9 +35,9 @@ function sky() {
 }
 export function setClock(h) { ctx.G.clock = h; sky(); glows(); clockHud(); }
 
-// 夜に光る物（イグルーの入口は、中にだれかいると明るい）
+// 光る物（昼も TUNE.dayGlow だけ うっすら・夜は しっかり。イグルーの入口は、中にだれかいると明るい）。まわりの光の輪は mood.js
 function glows() {
-  const G = ctx.G, n = nightK();
+  const G = ctx.G, n = TUNE.dayGlow + (1 - TUNE.dayGlow) * nightK();
   for (const b of G.blds) {
     if (b.site) continue; const inn = G.helpers.some(h => h.inside === b);
     for (const m of b.m.userData.glows || []) if (!m.userData.keep) m.material.emissiveIntensity = n * (m.userData.door ? (inn ? 2 : .35) : 1.8);

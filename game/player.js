@@ -78,9 +78,10 @@ function workP(P, dt) {
   } else if (tg.kind === 'build') { if (workBuild(P, dt)) { rest(P); hint(); } }
 }
 
-// となりにまだ氷があれば続けてほる。なければ近くの氷へ
+// ほり終わったら：TUNE.autoIceReach が 0 なら そこで休む（タップした氷だけ・12/12）。1 より上なら となり→近くの氷へ 続けてほる
 function nextIce(P) {
   if (P.carry.length >= TUNE.pcap) { full(P); return; }
+  if (TUNE.autoIceReach <= 0) { rest(P); return; }
   const G = ctx.G, [x, y] = tileOf(P);
   for (const [dx, dy] of D4) {
     const b = G.ice.get(G.gr.key(x + dx, y + dy));
