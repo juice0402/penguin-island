@@ -1,0 +1,45 @@
+// ペンギン島：島を深くする E の 釣り大会（できごと contest・9〜14時）
+// なかまは みんな その間だけ つり係（もとの係は h.cRole・セーブは もとの係で）。リーダーも つれば 入る
+// つった数を 数えて（大きな魚は 2）、いちばんの子に メダル（次の朝まで）と にぎわい +TUNE.contestNigi。はじめての 優勝で トロフィー（かざり）
+import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
+import { BUILDINGS } from './data/buildings.js';
+import { setRole } from './penguins.js';
+import { medal } from './models/onsen.js';
+import { addNigi } from './kitchen.js';
+import { sfx, jingle } from './sound.js';
+import { updHud } from './hud.js';
+import { endPlay } from './yuge.js';
+
+let C = null, medals = [];
+
+export function contestStart(resume) {
+  const G = ctx.G; C = { sc: new Map() };
+  for (const h of G.helpers) {
+    if (h.cRole) continue; h.cRole = h.role;
+    if (h.role !== 'fish') { setRole(h, 'fish'); if (!resume) ctx.fx.float('がんばる！', h.pos, 1.3); }
+    if (!resume && ['play', 'idle'].includes(h.state) && !h.inside) { endPlay(h); h.state = 'idle'; h.t = ctx.rnd() * .6; }   // あそびを やめて つりへ
+  }
+  if (!resume) sfx('whistle', G.player.pos);
+}
+// つれた（jobs.js の catchFish から）。いまの数（大会でなければ 0）
+export function contestCatch(e, k) {
+  if (!C) return 0; const n = (C.sc.get(e) || 0) + (k === 'bigfish' ? 2 : 1); C.sc.set(e, n); return n;
+}
+export function contestEnd(resume) {
+  const G = ctx.G; if (!C) return;
+  for (const h of G.helpers) if (h.cRole) { setRole(h, h.cRole); delete h.cRole; }
+  const sc = C.sc; C = null; if (resume) return;
+  let best = null, bn = 0; for (const [e, n] of sc) if (n > bn && (e === G.player || G.helpers.includes(e))) { bn = n; best = e; }
+  if (!best) { ctx.fx.toast('だれも つれなかった…'); return; }
+  const name = best === G.player ? 'リーダー' : best.name;
+  ctx.fx.toast('優勝は ' + name + '！ ' + bn + 'ひき'); jingle('lvup');
+  best.joy = 1; ctx.fx.float('優勝！', best.pos, 1.6, 'big'); ctx.fx.hearts(best.pos);
+  medals.push({ e: best, g: medal(best.P) }); addNigi(TUNE.contestNigi);
+  if (!G.unlock.has('r_trophy')) { G.unlock.add('r_trophy'); ctx.fx.toast(BUILDINGS.trophy.name + 'を 手に入れた！'); document.getElementById('buildBtn')?.classList.add('new'); }
+  updHud(); ctx.saveSoon?.();
+}
+// メダルは 次の朝 はずす（events.js の newDay）・島が かわったら すてる
+export function contestDawn() { for (const m of medals) m.g.parent?.remove(m.g); medals = []; }
+export function contestReset() { C = null; medals = []; }
+export const contestOn = () => !!C;

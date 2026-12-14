@@ -9,6 +9,7 @@
 // big：大工事（その段階で建てる・できると 島の段階が上がる。運ぶのは はこび係と リーダー・ためた物は TUNE.bigKeep だけ のこす）。fire：ふぶきの日の 集まる所
 // stage：島の段階が ここまで 上がってから  shore：海に となりあう所だけ  on 'sea'：岸の すぐ前の 海に置く（桟橋）  pier：桟橋（沖づり）
 // trade：できると 行商が 来やすい（TUNE.marketTrade 倍）  plant：苗木（TUNE.sapDays 日で 木になる・plant.js）
+// bath：あそび方 'bath'（温泉に つかる・yuge.js）・ふぶきの日に いちばんに 集まる
 // beam：夜に まわる光（灯台）  drift：できると 漂流の間が TUNE.lightDrift 倍  secret：手に入るまで 出さない（need の 'r_〇〇'＝宝の流氷・行商）
 export const BUILDINGS = {
   kitchen: { name: '調理台', w: 1, h: 1, cost: { wood: 2, ice: 3 }, lv: 1, need: 't_pick', max: 1, fixed: true, norot: true, kitchen: true, cat: 'life', desc: '料理が できる' },
@@ -32,15 +33,19 @@ export const BUILDINGS = {
   smokehut: { name: '燻製小屋', w: 1, h: 1, cost: { wood: 4, brick: 2 }, lv: 5, stage: 3, work: 'smoke', cat: 'work', desc: 'さかなを 燻製に' },
   // にぎわい町（段階4）から：苗木（木を切ると ときどき 手に入る）
   sapling: { name: '苗木', w: 1, h: 1, cost: { sapling: 1 }, lv: 1, stage: 4, need: 'sapling', instant: true, repeat: true, plant: true, cat: 'deco', desc: '2日で 木に' },
+  // ゆげの里（段階5）から：温室（湯で やさいと ベリーが 育つ）
+  greenhouse: { name: '温室', w: 2, h: 2, cost: { plank: 6, brick: 4, ice: 4 }, lv: 5, stage: 5, need: 'yu', work: 'green', cat: 'work', desc: '湯で やさいが 育つ' },
   // めずらしい かざり（宝の流氷・行商で 手に入る）
   float: { name: '浮き玉', w: 1, h: 1, cost: { wood: 1 }, lv: 1, need: 'r_float', secret: true, instant: true, light: true, cat: 'deco', desc: '夜に ほんのり' },
   anchor: { name: 'いかり', w: 1, h: 1, cost: { stone: 1 }, lv: 1, need: 'r_anchor', secret: true, instant: true, cat: 'deco', desc: '港の しるし' },
   wheel: { name: '舵の かざり', w: 1, h: 1, cost: { wood: 1 }, lv: 1, need: 'r_wheel', secret: true, instant: true, cat: 'deco', desc: 'くるくる まわる' },
   starstone: { name: '星の石', w: 1, h: 1, cost: { stone: 1 }, lv: 1, need: 'r_star', secret: true, instant: true, light: true, cat: 'deco', desc: '夜に キラッ' },
+  trophy: { name: 'トロフィー', w: 1, h: 1, cost: { stone: 1 }, lv: 1, need: 'r_trophy', secret: true, instant: true, cat: 'deco', desc: '釣り大会の しるし' },
   // 大工事（3×3・何日もかけて運ぶ）
   campfire: { name: 'たき火の広場', w: 3, h: 3, cost: { wood: 30, ice: 20, fish: 10 }, lv: 4, big: 1, max: 1, play: 'dance', fire: true, cat: 'big', desc: '島が 大きくなる' },
   lighthouse: { name: '見はりの灯台', w: 3, h: 3, cost: { stone: 30, brick: 12, wood: 20 }, lv: 5, big: 2, max: 1, light: true, beam: true, drift: true, cat: 'big', desc: '漂流が ふえる' },
   market: { name: 'みなとの市場', w: 3, h: 3, cost: { plank: 20, himono: 10, brick: 20 }, lv: 6, big: 3, max: 1, trade: true, cat: 'big', desc: '行商が 来やすくなる' },
+  onsen: { name: 'ゆげの おんせん', w: 3, h: 3, cost: { brick: 30, plank: 20, salt: 15 }, lv: 7, big: 4, max: 1, play: 'bath', bath: true, cat: 'big', desc: '温泉で あそぶ' },
 };
 
 // 建てるモードの タブ（中身が1つもない タブは 出さない）

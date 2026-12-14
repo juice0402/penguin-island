@@ -21,16 +21,17 @@ import { treasurePlan, starNow } from './visits.js';
 import { pierFront } from './build.js';
 import { cargoModel } from './models/cargo.js';
 import { whaleAt, whaleShow } from './whale.js';
+import { SCENES_E } from './scenes-e.js';
 
 // (cx,cy) のまわりで、置ける所をさがして置く
-function put(type, cx, cy, rot = 0, done = true) {
+export function put(type, cx, cy, rot = 0, done = true) {
   for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
     if (!whyNot(type, cx + dx, cy + dy, rot)) return place(type, cx + dx, cy + dy, rot, done);
   }
   return null;
 }
-function stand(e, x, y, face) { const gr = ctx.G.gr; e.pos.set(gr.wx(x), 0, gr.wz(y)); e.stand = [x, y]; e.path = []; if (face !== undefined) e.face = face; }
+export function stand(e, x, y, face) { const gr = ctx.G.gr; e.pos.set(gr.wx(x), 0, gr.wz(y)); e.stand = [x, y]; e.path = []; if (face !== undefined) e.face = face; }
 
 export function addFriend() {
   const G = ctx.G, [x, y] = G.player.stand, h = mkHelper(x, y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .8;
@@ -38,7 +39,7 @@ export function addFriend() {
 }
 
 // Lv5 の村：仲間5人・イグルー・倉庫・すべり台・しかけ網・ゆきだるま・ランタン・石の道・新しい土地
-function village(hour) {
+export function village(hour) {
   const G = ctx.G, K = G.kitchen, P = G.player;
   G.lv = 5; G.nigi = LV[5] + 2; for (const u of ['wood', 'yaki', 'stone']) G.unlock.add(u);
   Object.assign(K.stock, { fish: 5, ice: 6, wood: 4, stone: 3 });
@@ -58,8 +59,8 @@ function village(hour) {
 }
 
 // 上から おりてこないで その場に
-function still(b) { if (b) { ctx.G.anims = ctx.G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; } return b; }
-function landNow(k) { const G = ctx.G, d = spawnLand(k); if (d && d.g) { G.drifts.splice(G.drifts.indexOf(d), 1); dockLand(d); } }   // すぐ くっつける
+export function still(b) { if (b) { ctx.G.anims = ctx.G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; } return b; }
+export function landNow(k) { const G = ctx.G, d = spawnLand(k); if (d && d.g) { G.drifts.splice(G.drifts.indexOf(d), 1); dockLand(d); } }   // すぐ くっつける
 // こおりの村（段階2）：たき火の広場・岩の土地
 function village2(hour) {
   village(hour); const G = ctx.G, K = G.kitchen; G.stage = 2;
@@ -89,7 +90,7 @@ function shops(hour) {
   return [sm, sh];
 }
 // にぎわい町（段階4）：みなとの市場・森の土地・植えた苗木
-function town(hour) {
+export function town(hour) {
   shops(hour); const G = ctx.G, K = G.kitchen; G.stage = 4;
   for (const u of ['berry', 'sapling', 'kakigori', 'smokeset']) G.unlock.add(u);
   still(put('market', K.x - 2, K.y + 7)); landNow('forest');
@@ -97,7 +98,7 @@ function town(hour) {
   ctx.fx.toastClear(); updHud();
 }
 // 陸の いちばん北の 歩ける所（x の列）
-function north(x) { const G = ctx.G; for (let y = 0; y < G.H; y++) if (G.gr.walk(x, y)) return [x, y]; return null; }
+export function north(x) { const G = ctx.G; for (let y = 0; y < G.H; y++) if (G.gr.walk(x, y)) return [x, y]; return null; }
 
 const SCENES = {
   // はじめ
@@ -265,6 +266,7 @@ function nearDrift(opts) {
 }
 
 // はじめ（start）と作業台（craft）のほかは、道具が ぜんぶ ある島で
+Object.assign(SCENES, SCENES_E);   // E の場面（scenes-e.js）
 export function applyScene(name) {
   if (SCENES[name] && !['start', 'craft'].includes(name)) { for (const t of TOOLS) giveTool(t.id); base(); }
   (SCENES[name] || SCENES.start)();

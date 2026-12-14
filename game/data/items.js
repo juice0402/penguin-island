@@ -77,6 +77,17 @@ export const ITEMS = {
     icon: '<svg viewBox="0 0 18 18"><rect x="4" y="12" width="10" height="4" fill="#8d5a34"/><rect x="4" y="12" width="10" height="1.5" fill="#fff"/><rect x="8.3" y="7" width="1.4" height="5" fill="#6b4226"/><path d="M9 2l4 5H5z" fill="#3b7d5b"/><path d="M9 5l3.5 4h-7z" fill="#2c6a50"/></svg>',
     look: [[.16, .08, .16, 0, .04, 0, C.wood2], [.04, .14, .04, 0, .15, 0, C.wood2], [.18, .08, .18, 0, .2, 0, C.pine], [.1, .08, .1, 0, .27, 0, C.pine2]],
   },
+  // 島を深くする E：温泉の岩場の 湯（おけで くむ）・温室の やさい
+  yu: {
+    name: '湯', hidden: true, mix: [0x9fe3f7, 0xffffff],
+    icon: '<svg viewBox="0 0 18 18"><path d="M6.5 5c-1.4-1.2 1.4-2 0-3.5M10.5 5c-1.4-1.2 1.4-2 0-3.5" stroke="#b8c2cc" fill="none"/><path d="M3 8h12l-1.5 8h-9z" fill="#c0844f"/><rect x="3" y="8" width="12" height="2" fill="#9fe3f7"/><path d="M4.5 12.5h9" stroke="#8d5a34"/></svg>',
+    look: [[.2, .14, .2, 0, .07, 0, C.woodL], [.16, .015, .16, 0, .143, 0, 0x9fe3f7], [.21, .02, .21, 0, .03, 0, C.wood2], [.21, .02, .21, 0, .11, 0, C.wood2]],
+  },
+  veg: {
+    name: 'やさい', hidden: true, mix: [0xf4f1fa, 0x57b585],
+    icon: '<svg viewBox="0 0 18 18"><path d="M9 7L6 2M9 7l3-5M9 7V1.5" stroke="#3f9a6b" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="11.5" r="4.5" fill="#f4f1fa"/><path d="M5.2 10.5a4.2 4.2 0 0 1 7.6 0z" fill="#c98fd0"/><path d="M9 16v1.5" stroke="#b9aecb"/></svg>',
+    look: [[.16, .14, .16, 0, .07, 0, 0xf4f1fa], [.17, .05, .17, 0, .12, 0, 0xc98fd0], [.05, .12, .05, -.03, .21, 0, 0x3f9a6b], [.05, .1, .05, .04, .2, .02, 0x57b585]],
+  },
 };
 
 // 係の表。full：この数を頭に積んだらキッチンへ運ぶ。shop：工房が できてから えらべる

@@ -9,18 +9,20 @@ export const TOOLS = [
   { id: 'axe', name: 'おの', cost: { wood: 2, stone: 2 }, desc: '木が はやく', need: 'spick' },
   { id: 'orod', name: '沖づりの竿', cost: { wood: 3, brick: 1 }, desc: '桟橋で 大きな魚', need: 'rod', after: 'pier' },
   { id: 'tamo', name: 'たも網', cost: { wood: 2, ice: 2 }, desc: '貝と 海そうが とれる', need: 'rod', stage: 3 },
+  { id: 'oke', name: 'おけ', cost: { plank: 2, wood: 1 }, desc: '湯が くめる', need: 'pick', stage: 5 },
 ];
 
 // 1回たたくと へる かたさ（木 4・氷 3・いし 5）。0 は ほれない
 // 木：くちばし 1・おの 2 ／ 氷：木のピッケル 1・石のピッケル 1.5 ／ いし：木のピッケル .34（かたい）・石のピッケル 1
-// 貝・海そう（かたさ 2）：たも網 1 ／ ベリー（かたさ 2）：くちばしで 1
+// 貝・海そう（かたさ 2）：たも網 1 ／ ベリー（かたさ 2）：くちばしで 1 ／ 湯の わき口（かたさ 2）：おけ 1
 // HP：ほれる物の かたさ  NEED：0 のとき「〇〇が いるよ」の道具
-export const HP = { ice: 3, stone: 5, wood: 4, shell: 2, kelp: 2, berry: 2 };
-export const NEED = { ice: 'ピッケル', stone: 'ピッケル', shell: 'たも網', kelp: 'たも網' };
+export const HP = { ice: 3, stone: 5, wood: 4, shell: 2, kelp: 2, berry: 2, yu: 2 };
+export const NEED = { ice: 'ピッケル', stone: 'ピッケル', shell: 'たも網', kelp: 'たも網', yu: 'おけ' };
 export const POWER = {
   shell: has => has('tamo') ? 1 : 0,
   kelp: has => has('tamo') ? 1 : 0,
   berry: () => 1,
+  yu: has => has('oke') ? 1 : 0,
   wood: has => has('axe') ? 2 : 1,
   ice: has => has('spick') ? 1.5 : has('pick') ? 1 : 0,
   stone: has => has('spick') ? 1 : has('pick') ? .34 : 0,

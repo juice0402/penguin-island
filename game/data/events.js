@@ -21,4 +21,11 @@ export const EVENTS = {
   whale: { stage: 3, day: 2, w: 1, from: 9, to: 16, dawn: 'きょうは 沖に クジラが くるかも', start: 'クジラだ！', end: 'クジラが 行っちゃった' },
   // 大漁の日：つれる数が TUNE.bigCatch 倍・しかけ網も 早い・つり穴で 魚が はねる
   bigcatch: { stage: 3, day: 2, w: 1, from: 6, to: 18, dawn: 'きょうは 大漁の日！', end: '大漁の日 おしまい' },
+  // 島を深くする E
+  // ダイヤモンドダスト：キラキラの朝。氷が TUNE.dustIce 倍 ほりやすい（dust.js）
+  dust: { stage: 4, day: 2, w: 1, from: 6, to: 9.5, dawn: 'ダイヤモンドダストの 朝！', end: 'キラキラが きえた' },
+  // 旅のペンギン：1日 島を 見てまわる。夕方に おうちが 空いていれば すむ（traveler.js）
+  traveler: { stage: 4, day: 2, w: 1.2, from: 8, to: 17, dawn: '旅の ペンギンが 来るみたい', start: '旅の ペンギンが きた！' },
+  // 釣り大会：なかまが みんなで つり。いちばん つった子に ごほうび（contest.js）
+  contest: { stage: 5, day: 2, w: 1.2, from: 9, to: 15, dawn: 'きょうは 釣り大会！', start: '釣り大会 スタート！' },
 };

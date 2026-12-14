@@ -1,4 +1,5 @@
 // ペンギン島：ときどきの できごと（夜明けの くじ・ふぶき・オーロラ・アザラシ・ふぶきの次の朝の 雪）。クジラと 大漁の日は whale.js
+// E：旅のペンギン traveler.js・釣り大会 contest.js・ダイヤモンドダスト dust.js
 // おきているかは G.ev（{ id, day }）と 時こくで 毎こま決める（セーブは G.ev・G.evPrev・G.evLast・G.evGot だけ）
 // 空と海の色は life.js の sky() の あとに 少し変える・画面の上の ふぶきと オーロラは #wx（style.css）
 import { T } from '../engine/core.js';
@@ -15,6 +16,10 @@ import { sfx } from './sound.js';
 import { updHud } from './hud.js';
 import { shoreSpot, boatIn, boatOut, updVisits, visitsReset, treasurePlan } from './visits.js';
 import { whaleIn, whaleOut, updWhale } from './whale.js';
+import { endPlay } from './yuge.js';
+import { travelerIn, travelerOut, updTraveler } from './traveler.js';
+import { contestStart, contestEnd, contestDawn, contestReset } from './contest.js';
+import { dustIn, dustOut, updDust } from './dust.js';
 
 const wxEl = document.getElementById('wx');
 
@@ -32,7 +37,7 @@ export function newDay() {
   const G = ctx.G, r = ctx.rnd;
   if (G.ev?.id === 'storm' && G.day === G.ev.day + 1) piles();
   if (G.ev?.id === 'star' && G.day === G.ev.day + 1 && G.evGot) G.driftQ.push(treasurePlan());   // 流れ星に おねがい した → 宝の流氷
-  G.evGot = 0;
+  G.evGot = 0; contestDawn();   // 釣り大会の メダルを はずす
   if (G.day < EVT.first || G.day - (G.evLast || -99) <= EVT.gap + 1 || r() >= EVT.chance) return;
   const list = Object.entries(EVENTS).filter(([id, d]) => (G.stage || 1) >= d.stage && G.day >= d.day && id !== G.evPrev);
   const mk = G.blds.some(b => b.def.trade && !b.site) ? TUNE.marketTrade : 1, w = (id, d) => d.w * (id === 'peddler' ? mk : 1);   // 市場が あると 行商が 来やすい
@@ -50,7 +55,7 @@ export function startEv(id) {
 // なかまは たき火の広場か おうちに集まる（life.js の lifeThink から）。集まったら true
 export function shelter(h) {
   if (!storming()) return false;
-  const G = ctx.G, list = [G.blds.find(q => q.def.fire && !q.site), h.home && !h.home.site ? h.home : null, G.blds.find(q => q.def.kitchen && !q.site)];
+  const G = ctx.G, list = [G.blds.find(q => q.def.bath && !q.site), G.blds.find(q => q.def.fire && !q.site), h.home && !h.home.site ? h.home : null, G.blds.find(q => q.def.kitchen && !q.site)];
   for (const b of list) if (b && goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'play')) { h.play = { type: 'warm', b }; return true; }
   const B = G.bench; if (goNear(h, rectAdj(B.x, B.y, 1, 1), B.x, B.y, 'play')) { h.play = { type: 'warm' }; return true; }
   h.play = { type: 'warm' }; h.state = 'play'; h.t = 0; h.path = []; return true;
@@ -120,20 +125,26 @@ let cur = null, forG = null, wxK = 0, wxKind = '', wxT = 0;
 const cBg = new T.Color(), STORM = new T.Color(0xa8bbcf), AUR = new T.Color(0x1e6b72);
 export function updEvents(dt) {
   const G = ctx.G; if (!G) return;
-  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); whaleOut(true); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
+  const resume = forG !== G; if (resume) { forG = G; cur = null; sealsOut(true); visitsReset(); whaleOut(true); travelerOut(true); contestReset(); dustOut(); for (const s of snow) s.m.parent?.remove(s.m); snow = []; }
   const id = evNow();
   if (id !== cur) {
     const was = cur; cur = id;
     if (was === 'seals') sealsOut(resume);
     if (was === 'peddler') boatOut(resume);
     if (was === 'whale') whaleOut(resume);
+    if (was === 'traveler') travelerOut(resume);
+    if (was === 'contest') contestEnd(resume);
+    if (was === 'dust') dustOut();
     if (was && !resume && EVENTS[was].end) ctx.fx.toast(EVENTS[was].end);
     if (id === 'seals') sealsIn();
     if (id === 'peddler') boatIn(resume);
     if (id === 'whale') whaleIn(resume);
+    if (id === 'traveler') travelerIn(resume);
+    if (id === 'contest') contestStart(resume);
+    if (id === 'dust') dustIn();
     if (id === 'treasure' && !resume) G.driftQ.push(treasurePlan());
     if (id && !resume && EVENTS[id].start) ctx.fx.toast(EVENTS[id].start);
-    if (id === 'storm' && !resume) for (const h of G.helpers) if (!h.inside && !['sleep', 'enter', 'eat', 'wake'].includes(h.state)) { h.play = null; h.pos.y = 0; h.state = 'idle'; h.t = ctx.rnd() * .5; }
+    if (id === 'storm' && !resume) for (const h of G.helpers) if (!h.inside && !['sleep', 'enter', 'eat', 'wake'].includes(h.state)) { endPlay(h); h.state = 'idle'; h.t = ctx.rnd() * .5; }
     if (id === 'aurora' && !resume) for (const e of allEnts()) {
       if (e.inside || ['sleep', 'enter', 'eat', 'wake'].includes(e.state) || e.carry.length || (e === G.player && e.state !== 'idle')) continue;
       e.play = { type: 'sky' }; e.state = 'play'; e.t = -ctx.rnd() * 2; e.path = []; e.target = null;
@@ -155,5 +166,5 @@ export function updEvents(dt) {
     if (wxEl.className !== cls) wxEl.className = cls;
     wxEl.style.opacity = wxK.toFixed(2);
   }
-  updSeals(dt); updSnow(dt); updVisits(dt, id); updWhale(dt, id);
+  updSeals(dt); updSnow(dt); updVisits(dt, id); updWhale(dt, id); updTraveler(dt); updDust(dt);
 }

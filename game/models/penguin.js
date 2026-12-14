@@ -33,6 +33,7 @@ export function peng(kind) {
   tl.fish = new T.Group(); bx(tl.fish, .03, .03, .7, 0, 0, .32, C.wood); bx(tl.fish, .05, .05, .05, 0, 0, .68, C.red); tl.fish.rotation.x = -.5;
   tl.orod = new T.Group(); bx(tl.orod, .04, .04, .95, 0, 0, .44, C.wood2); bx(tl.orod, .08, .08, .06, 0, -.05, .08, C.grey); bx(tl.orod, .05, .05, .05, 0, 0, .93, C.yellow); tl.orod.rotation.x = -.7;   // 沖づりの竿
   tl.tamo = new T.Group(); bx(tl.tamo, .03, .03, .42, 0, 0, .18, C.wood); for (const [w, d, x, z] of [[.24, .03, 0, .38], [.24, .03, 0, .6], [.03, .24, -.12, .49], [.03, .24, .12, .49]]) bx(tl.tamo, w, .03, d, x, 0, z, C.wood2); bx(tl.tamo, .2, .02, .2, 0, -.05, .49, 0xe9f1f5);   // たも網
+  tl.oke = new T.Group(); bx(tl.oke, .03, .03, .2, 0, 0, .08, C.wood2); bx(tl.oke, .2, .14, .2, 0, -.02, .24, C.woodL); bx(tl.oke, .16, .02, .16, 0, .05, .24, 0x9fe3f7);   // おけ
   tl.cook = new T.Group(); bx(tl.cook, .03, .03, .28, 0, 0, .12, 0xb8c2cc); bx(tl.cook, .11, .06, .11, 0, -.02, .28, 0xb8c2cc);
   tl.build = new T.Group(); bx(tl.build, .04, .04, .3, 0, 0, .12, C.wood); bx(tl.build, .07, .12, .1, 0, 0, .28, 0x6f7a86);
   for (const k in tl) { tl[k].position.set(0, -.27, .04); tl[k].visible = false; P.ar.add(tl[k]); }
