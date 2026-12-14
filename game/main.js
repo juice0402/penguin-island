@@ -68,6 +68,7 @@ function layout() {
 let last = 0;
 // こまの中で エラーが出ても 描くのは止めない。120こま続いたら 開き直す（1分の間に2回目なら セーブを よけて 最初から）
 let errN = 0;
+const gl = stage.renderer.getContext();
 function crashed() {
   stopSave(); let n = 0;
   try { n = +sessionStorage.getItem('pi-crash') || 0; sessionStorage.setItem('pi-crash', n + 1); } catch (e) { /* なにもしない */ }
@@ -79,6 +80,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   try { tick(Math.min(.05, Math.max(0, (now - last) / 1000))); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) crashed(); }
   last = now;
+  if (lostSec >= 0 || gl.isContextLost()) return;   // WebGL が 消えている間は 描かない（消えた すぐあとは 知らせが まだで、three.js が シェーダーを 作ろうとして エラーに なる）
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
 }
 // 1こま分の うごき
