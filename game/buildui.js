@@ -50,8 +50,9 @@ export function closeBuild() {
 }
 
 // 建てられるのに まだ 建てていない物（タブの ひし形）
-// めずらしい かざり（secret）は 手に入るまで 出さない
-const hidden = d => d.secret && !ctx.G.unlock.has(d.need);
+// めずらしい かざり（secret）は 手に入るまで 出さない・大工事は いまの 段階の物まで（先の 楽しみを のこす・12/14 しょーくん）
+const hidden = d => (d.secret && !ctx.G.unlock.has(d.need)) || (d.big && d.big > (ctx.G.stage || 1));
+const full = (t, d) => !!d.max && ctx.G.blds.filter(b => b.type === t).length >= d.max;   // もう ある（カードは 右はしへ）
 const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.blds.some(b => b.type === t);
 const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && isNew(t, d));
 
@@ -60,7 +61,7 @@ function drawCards() {
   const tabs = CATS.filter(([c]) => Object.values(BUILDINGS).some(d => d.cat === c));   // 中身のない タブは 出さない
   if (!tabs.some(([c]) => c === U.cat)) U.cat = tabs[0][0];
   $('tTabs').innerHTML = tabs.map(([c, n]) => `<button type="button" data-cat="${c}"${c === U.cat ? ' class="on"' : ''}>${n}${fresh(c) ? '<i></i>' : ''}</button>`).join('');
-  $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat && !hidden(d)).map(([t, d]) => {
+  $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat && !hidden(d)).sort((a, b) => full(...a) - full(...b)).map(([t, d]) => {
     const lock = lockText(d), ok = !lock;
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
     return `<button type="button" class="bc${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
