@@ -9,7 +9,7 @@ import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
 import { padRows, landTile, mkIce, removeIce, walk, landBounds } from './world.js';
 import { mkHelper, restack, tileOf } from './penguins.js';
-import { place } from './build.js';
+import { place, total } from './build.js';
 import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
 import { updHud, clockHud, hint } from './hud.js';
@@ -45,16 +45,19 @@ export function snapshot() {
     g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [] },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, b.give === 'stone' ? 1 : 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
-    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0]),
+    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
     h: G.helpers.map(h => ({ n: h.name, r: h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1 })),
   };
 }
 
+let warned = false;   // セーブできないことは 1回だけ知らせる
 export function saveGame(force) {
   if (off || !ctx.G || (sceneFixed && !force)) return false;
-  try { localStorage.setItem(KEY, JSON.stringify(snapshot())); return true; } catch (e) { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify(snapshot())); return true; } catch (e) {
+    console.error(e); if (!warned) { warned = true; ctx.fx.toast('セーブが できないみたい…'); } return false;
+  }
 }
 function readSave() {
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.v === VER ? s : null; } catch (e) { return null; }
@@ -86,9 +89,9 @@ export function loadGame() {
   for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, !!ore);
   for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
   // 建物（できている物は、上から おりてこないで その場に）
-  const blds = s.blds.map(([type, x, y, rot, site, have]) => {
+  const blds = s.blds.map(([type, x, y, rot, site, have, t]) => {
     const b = place(type, x, y, rot, !site);
-    if (site) b.have = { ...have }; else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
+    if (site) { b.have = { ...have }; if (t > 0) { b.t = t; b.m.scale.y = Math.max(.02, t / total(b)); } } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
     return b;
   });
   Object.assign(K.stock, s.stock); K.over = []; for (const k of s.over) addOver(k);
@@ -114,6 +117,11 @@ export function initSave() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   addEventListener('pagehide', () => saveGame());
 }
+// こわれたセーブを よける（消さずに キー＋-bad へ）。開き直すと 最初から
+export function shelveSave() {
+  try { const s = localStorage.getItem(KEY); if (s) localStorage.setItem(KEY + '-bad', s); localStorage.removeItem(KEY); sessionStorage.setItem('pi-shelved', '1'); } catch (e) { /* なにもしない */ }
+}
+export function stopSave() { off = true; }
 // 最初から（セーブを消して 開き直す）
 export function resetGame() {
   off = true; try { localStorage.removeItem(KEY); } catch (e) { /* 入れられない所では なにもしない */ }

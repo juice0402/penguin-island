@@ -71,10 +71,13 @@ export function pickType(t) {
 function makeGhost() {
   clearGhost(); const d = BUILDINGS[U.type], [w, h] = dims(d, U.rot);
   const g = ghostModel(w, h), m = buildingModel(U.type); m.rotation.y = U.rot * Math.PI / 2;
-  m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
+  m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.ghost = 1; o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
   g.add(m); U.ghost = g; ctx.G.world.add(g);
 }
-function clearGhost() { if (U.ghost) { U.ghost.parent?.remove(U.ghost); U.ghost = null; } }
+function clearGhost() {
+  if (!U.ghost) return; U.ghost.parent?.remove(U.ghost);
+  U.ghost.traverse(o => { if (o.isMesh && o.material.userData.ghost) o.material.dispose(); }); U.ghost = null;   // 写した材料は すてる
+}
 
 // 世界の点 (px,pz) のまわりに見本を合わせる
 function at(px, pz) {

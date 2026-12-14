@@ -69,10 +69,11 @@ function dock(d) {
   ctx.fx.toast('流氷が くっついて 島が ひろがった！'); landBounds();
 }
 
+let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
   // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
-  if (!G.drifts.length && G.driftQ.length) { const q = G.driftQ.shift(); spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true }); }
+  if (!G.drifts.length && G.driftQ.length && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);

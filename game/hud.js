@@ -23,7 +23,7 @@ export function buildHud() {
   $('more').addEventListener('click', () => toggleMore(false));
   $('pClose').addEventListener('click', closePanel);
   $('pRoles').addEventListener('click', e => {
-    const r = e.target.dataset && e.target.dataset.r, h = panelH; if (!r || !h) return;
+    const r = e.target.closest('[data-r]')?.dataset.r, h = panelH; if (!r || !h) return;
     if (r === 'auto') { h.auto = true; ctx.fx.float('おまかせ', h.pos, 1.5); }
     else { h.auto = false; if (r !== h.role) { setRole(h, r); h.job = null; if (h.state === 'work') { h.state = 'idle'; h.t = 0; } } ctx.fx.float(ROLE[r].name + 'に するね', h.pos, 1.5); }
     ctx.saveSoon?.(); drawPanel();

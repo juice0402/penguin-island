@@ -6,7 +6,7 @@ import { C } from './data/colors.js';
 import { item, crack } from './models/items.js';
 import { allEnts, tileOf, faceTo, mkHelper, restack, setRole } from './penguins.js';
 import { removeIce } from './world.js';
-import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname } from './kitchen.js';
+import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname, freeDish } from './kitchen.js';
 import { nearestDrop, putOnChute } from './logistics.js';
 import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
@@ -203,7 +203,7 @@ export function updHelper(h, dt) {
   if (h.pop > 0) { h.pop -= dt; return; }
   if (updLife(h, dt, think)) return;
   // おなかがすいて、テーブルに料理があれば、手を止めて食べに行く
-  if (h.state === 'work' && h.hunger >= 1 && h.target?.kind !== 'build' && ctx.G.table.dishes.some(d => !d.claim)) { think(h); return; }
+  if (h.state === 'work' && h.hunger >= 1 && h.target?.kind !== 'build' && ctx.G.table.dishes.some(freeDish)) { think(h); return; }
   if (h.state === 'walk') { h.moving = true; if (stepPath(h, dt, TUNE.helperWalk)) arriveH(h); }
   else if (h.state === 'idle') { h.t -= dt; if (h.t <= 0) think(h); }
   else if (h.state === 'work') {

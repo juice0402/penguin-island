@@ -98,7 +98,8 @@ export function arriveCarry(e, think) {
   }
   if (k === 'serve') {
     const d = e.dish; faceTo(e, tg.x, tg.y);
-    if (d && tableFree()) { serve(d.kind, d.val); e.dish = null; restack(e); ctx.fx.float('どうぞ', e.pos, 1.2); e.state = 'idle'; e.t = .4; return true; }
+    // テーブルが いっぱいで 4回まっても あかなければ、そのまま出す（のらない皿は いつもと同じく にぎわいに）
+    if (d && (tableFree() || (e.sw = (e.sw || 0) + 1) > 4)) { e.sw = 0; serve(d.kind, d.val); e.dish = null; restack(e); ctx.fx.float('どうぞ', e.pos, 1.2); e.state = 'idle'; e.t = .4; return true; }
     e.state = 'idle'; e.t = 1; return true;
   }
   return false;

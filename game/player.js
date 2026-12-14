@@ -25,7 +25,7 @@ export function autoAct(P) {
 }
 
 export function updPlayer(dt) {
-  const P = ctx.G.player; P.moving = false;
+  const P = ctx.G.player; P.moving = false; if (P.pop > 0) P.pop -= dt;   // 建物を置かれて ぴょんした あと
   if (P.state === 'walk') { P.moving = true; pickupAt(P); if (stepPath(P, dt, TUNE.walk)) arriveP(P); }
   else if (P.state === 'work') workP(P, dt);
   else if (P.state === 'play') updPlay(P, dt, rest);
@@ -103,7 +103,7 @@ export function onTapWorld(cx, cy) {
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
   fx.mark(gr.wx(x), gr.wz(y)); hint();
-  P.play = null; P.pos.y = 0; P.eatD = null;
+  P.play = null; P.pos.y = 0; if (P.eatD?.claim === P) P.eatD.claim = null; P.eatD = null;
   if (k === 'walk' || (k === 'chute' && !P.carry.length)) {
     const [sx, sy] = tileOf(P), p = gr.bfs(sx, sy, new Set([gr.key(x, y)]));
     if (p) { P.path = p; P.target = { kind: 'walk', x, y }; P.stand = [x, y]; P.state = 'walk'; }
