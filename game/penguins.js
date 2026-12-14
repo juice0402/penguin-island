@@ -7,6 +7,7 @@ import { hasTool } from './craft.js';
 import { waveTalk } from './talk.js';
 import { updFace } from './face.js';
 import { actPose } from './acts.js';
+import { TUNE } from './data/tune.js';
 
 export const allEnts = () => [ctx.G.player, ...ctx.G.helpers];
 export const tileOf = e => ctx.G.gr.tileAt(e.pos.x, e.pos.z);
@@ -48,7 +49,8 @@ const lerp = (o, k, v, q) => { o[k] += (v - o[k]) * q; };
 export function animEnt(e, dt) {
   const P = e.P, G = ctx.G; if (!P.root.visible) return;
   const isP = e === G.player, st = e.state, wk = st === 'work' && e.target ? e.target.kind : null;
-  const tt = ctx.t + e.ph, k = Math.min(1, dt * 12), K = G.kitchen;
+  e.clk = (e.clk || 0) + dt * (isP ? 1 : TUNE.helperTempo);   // なかまは おっとり（12/15・しぐさの テンポ）
+  const tt = e.clk + e.ph, k = Math.min(1, dt * 12), K = G.kitchen;
   // 向き（雪だまが当たったら くるっ）
   if (e.hit > 0) { e.hit -= dt; P.root.rotation.y += dt * 16; e.face = P.root.rotation.y; }
   else { let da = e.face - P.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); P.root.rotation.y += da * Math.min(1, dt * 12); }

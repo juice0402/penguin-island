@@ -22,6 +22,8 @@ export const TRADE_N = 3;
 export const RARE = ['float', 'anchor', 'wheel', 'starstone'];
 // 行商で めずらしい かざりと こうかんする物
 export const RARE_PRICE = { fish: 8, salt: 3 };
+// 行商で きせかえ（data/wear.js の from 'peddler'）と こうかんする物（12/15）
+export const WEAR_PRICE = { fish: 6, salt: 2 };
 
 // 宝箱：まだない めずらしい かざり1つ（ぜんぶ あれば なし）＋ 下から1つ
 export const TREASURE = [{ brick: 3 }, { salt: 3 }, { wood: 6 }, { bigfish: 2 }, { shell: 3, kelp: 3 }, { plank: 4 }, { berry: 4 }];

@@ -8,6 +8,7 @@ import { BUILDINGS } from './data/buildings.js';
 import { setRole } from './penguins.js';
 import { stockCapOf } from './kitchen.js';
 import { hasTool, craftTick, openCraft } from './craft.js';
+import { openWear, closeWear } from './wear.js';
 
 const $ = id => document.getElementById(id);
 const tx = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };   // 同じなら 書かない（0.5秒ごとの 書きなおしで 画面を 描きなおさない・12/14）
@@ -28,7 +29,8 @@ export function buildHud() {
   $('crewBtn').addEventListener('click', openCrew);
   $('crew').addEventListener('click', e => {
     if (e.target.closest('[data-x]')) return closeCrew();
-    const i = e.target.closest('[data-i]')?.dataset.i, h = i !== undefined && ctx.G.helpers[+i]; if (!h) return;
+    const i = e.target.closest('[data-i]')?.dataset.i; if (i === 'p') { closeCrew(); return openWear(ctx.G.player); }   // リーダーは きせかえ（12/15）
+    const h = i !== undefined && ctx.G.helpers[+i]; if (!h) return;
     closeCrew(); ctx.camApi.follow(h.pos, 1); openPanel(h); ctx.fx.mark(h.pos.x, h.pos.z);
   });
   $('pClose').addEventListener('click', closePanel);
@@ -49,19 +51,19 @@ function toggleMore(on = $('more').hidden) {
 // もちもの（ひらいたら そのまま・ボタンか 札か 島を タップで とじる）
 function toggleBag(on = $('bag').hidden) {
   $('bag').hidden = !on; $('bagBtn').setAttribute('aria-expanded', on);
-  if (on) { toggleMore(false); bagNew = false; updHud(); }
+  if (on) { toggleMore(false); updHud(); }
 }
 // 島を タップしたら もちものと くわしくを とじる（12/14 しょーくん）。ひらいていたら true＝その タップは とじるだけ
 export function closePops() {
   const open = !$('bag').hidden || !$('more').hidden;
   if (open) { toggleBag(false); toggleMore(false); }
-  return open;
+  return closeWear(false) || open;   // きせかえの札も（12/15）
 }
 
 // 手に入れた物は ぜんぶ もちものに 出す（前の「えらんで 出す」G.bar は 使わない）
 const seen = k => !ITEMS[k].hidden || ctx.G.unlock.has(k);
 // ふえた物は ぽよん（なかまが 運んだ物も）。もちものが とじていれば ボタンが ぽよん
-let lastN = {}, lastSeen = null, bagNew = false;
+let lastN = {};
 function bump(el) { if (!el) return; el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); }
 
 // リーダーが 手に入れた物：絵が 体から もちもの（ひらいていれば その物）へ とぶ（12/14 しょーくん「手に もって 運ぶんじゃなくて 上の欄に」）
@@ -81,18 +83,13 @@ export function fullHint() { hint(ctx.G.lv >= BUILDINGS.warehouse.lv ? 'いっ�
 export function updHud() {
   const G = ctx.G; if (!G) return;
   const s = G.kitchen.stock, cap = stockCapOf(), open = !$('bag').hidden;
-  let full = false, nSeen = 0;
   for (const k in ITEMS) {
     const n = s[k] || 0, el = $('s_' + k), sh = seen(k); tx(el, n); el.classList.toggle('full', n >= cap);
     $('st_' + k).hidden = !sh;
-    if (sh) { nSeen++; if (n >= cap) full = true; }
     if (open && sh && n > (lastN[k] ?? n)) bump($('st_' + k));
     lastN[k] = n;
   }
-  // 新しい 物が 入ったら ボタンに 青い てん・いっぱいの 物が あれば オレンジの てん
-  if (lastSeen !== null && nSeen > lastSeen && !open) bagNew = true;
-  lastSeen = nSeen;
-  const dot = $('bagDot'); dot.hidden = !full && !bagNew; dot.classList.toggle('full', full);
+  // もちものの ボタンの てんは なし（12/15 しょーくん「基本 いつも ついちゃうから 消して」）
   tx($('bagCap'), cap);
   $('crewBtn').hidden = !G.helpers.length;
   tx($('s_dish'), G.table.dishes.length);
@@ -160,8 +157,8 @@ export function closeCrew() { $('crew').hidden = true; }
 const roleTx = h => h.auto ? 'おまかせ' : ROLE[h.role]?.name || '';
 function drawCrew(all) {
   const hs = ctx.G.helpers, L = $('crewList'); $('crewN').textContent = hs.length + '/' + MAP.cap;
-  if (all || L.children.length !== hs.length) { L.innerHTML = hs.map((h, i) => `<button type="button" data-i="${i}"><b>${h.name}</b><span>${roleTx(h)}</span><small>${doing(h)}</small></button>`).join(''); return; }
-  hs.forEach((h, i) => { const r = L.children[i]; r.children[1].textContent = roleTx(h); r.children[2].textContent = doing(h); });   // 0.5秒ごとは 字だけ（押している 途中で 作りなおさない）
+  if (all || L.children.length !== hs.length + 1) { L.innerHTML = '<button type="button" data-i="p"><b>リーダー</b><span>きせかえ</span><small></small></button>' + hs.map((h, i) => `<button type="button" data-i="${i}"><b>${h.name}</b><span>${roleTx(h)}</span><small>${doing(h)}</small></button>`).join(''); return; }
+  hs.forEach((h, i) => { const r = L.children[i + 1]; r.children[1].textContent = roleTx(h); r.children[2].textContent = doing(h); });   // 0.5秒ごとは 字だけ（押している 途中で 作りなおさない）
 }
 // 上の数・くわしく・札は 0.5秒ごとに書きかえる
 let pt = 0, ht = 0;

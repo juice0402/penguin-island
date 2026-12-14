@@ -1,5 +1,5 @@
 // ペンギン島：しぐさ・表情・交流の 場面（?scene=）。scenes.js の SCENES に まぜる（12/14）
-// faces・faces2（表情を ならべる）・acts・acts2・acts3・acts4（しぐさを ならべて くりかえす）・friends・friends2（ふたりの 交流 4組）・huddle（みんなで おしくら まんじゅう）・objs（物に むけた しぐさ）
+// faces・faces2（表情を ならべる）・wear（きせかえ ぜんぶ）・wearui（きせかえの 札）・acts・acts2・acts3・acts4（しぐさを ならべて くりかえす）・friends・friends2（ふたりの 交流 4組）・huddle（みんなで おしくら まんじゅう）・objs（物に むけた しぐさ）
 import { ctx } from './state.js';
 import { stand, village, addFriend, put, still } from './scenes.js';
 import { startObj } from './objact.js';
@@ -8,6 +8,8 @@ import { setExpr, FACE_KEYS } from './face.js';
 import { startAct } from './acts.js';
 import { startSocial } from './social.js';
 import { setClock } from './life.js';
+import { WEAR } from './data/wear.js';
+import { putOn, openWear } from './wear.js';
 
 // なかまを n 人に して、作業台の 前に 3人ずつ 1マス おきに ならべる（リーダーが 左上）
 function lineUp(n, hour = 10) {
@@ -56,6 +58,18 @@ export const SCENES_M = {
     };
     go(); setInterval(go, 4600);
     setTimeout(() => { ctx.camApi.follow({ x: G.gr.wx(B.x), y: 0, z: G.gr.wz(B.y + 5) }, 1); ctx.camApi.zoomBy(3.4); }, 200);
+  },
+  // きせかえ（12/15）：ぜんぶ 手に入れて 9人に 着せる（いちばん 右下は 係の ぼうしの まま）
+  wear() {
+    const all = lineUp(9), by = s => WEAR.filter(w => w.slot === s);
+    for (const w of WEAR) ctx.G.unlock.add('w_' + w.id);
+    by('head').forEach((w, i) => putOn(all[i], 'head', w.id));
+    by('neck').forEach((w, i) => putOn(all[(i + 2) % 8], 'neck', w.id));
+    by('eye').forEach((w, i) => putOn(all[[1, 3, 5, 6, 7][i]], 'eye', w.id));
+  },
+  wearui() {
+    const all = lineUp(3); for (const w of WEAR.slice(0, 12)) ctx.G.unlock.add('w_' + w.id);
+    putOn(all[1], 'neck', 'muffler'); setTimeout(() => openWear(all[1]), 400);
   },
   huddle() {
     const all = lineUp(6, 19.5), h = all.slice(1); setClock(19.5);

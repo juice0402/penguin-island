@@ -7,7 +7,9 @@ import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { ITEMS } from './data/items.js';
 import { BUILDINGS } from './data/buildings.js';
-import { OFFERS, TRADE_N, RARE, RARE_PRICE, TREASURE } from './data/trade.js';
+import { OFFERS, TRADE_N, RARE, RARE_PRICE, WEAR_PRICE, TREASURE } from './data/trade.js';
+import { WEAR_OF } from './data/wear.js';
+import { hasWear, giveWear, wearLeft } from './wear.js';
 import { boatModel } from './models/critters.js';
 import { addStock, stockFull, updStock, addNigi } from './kitchen.js';
 import { hub } from './logistics.js';
@@ -56,6 +58,7 @@ function makeTrade() {
   const pool = OFFERS.filter(o => Object.keys(o.give).every(has)).sort(() => r() - .5);
   const list = pool.slice(0, TRADE_N - 1).map(o => ({ give: o.give, get: o.get }));
   const left = rareLeft(); if (left.length) list.push({ give: RARE_PRICE, rare: left[Math.floor(r() * left.length)] });
+  const w = wearLeft('peddler'); if (w) list.push({ give: WEAR_PRICE, wear: w });   // きせかえ（12/15）
   G.trade = { day: G.day, list, done: list.map(() => 0) };
 }
 export function boatIn(resume) {
@@ -100,15 +103,16 @@ export function tradeCards() {
   const G = ctx.G, T2 = G.trade, s = G.kitchen.stock; if (!T2) return [];
   return T2.list.map((o, i) => {
     const done = !!T2.done[i], pay = Object.entries(o.give).every(([k, n]) => (s[k] || 0) >= n);
-    const full = !o.rare && Object.keys(o.get).some(stockFull), owned = o.rare && G.unlock.has(BUILDINGS[o.rare].need);
-    const name = o.rare ? BUILDINGS[o.rare].name : Object.entries(o.get).map(([k, n]) => iname(k) + n).join('・');
-    return { id: String(i), name, give: o.give, done: done || owned, ok: !done && !owned && pay && !full, desc: done || owned ? 'こうかんした' : full ? 'いっぱい' : o.rare ? 'めずらしい かざり' : 'こうかん' };
+    const full = o.get && Object.keys(o.get).some(stockFull), owned = o.rare ? G.unlock.has(BUILDINGS[o.rare].need) : o.wear ? hasWear(o.wear) : false;
+    const name = o.rare ? BUILDINGS[o.rare].name : o.wear ? WEAR_OF[o.wear].name : Object.entries(o.get).map(([k, n]) => iname(k) + n).join('・');
+    return { id: String(i), name, give: o.give, done: done || owned, ok: !done && !owned && pay && !full, desc: done || owned ? 'こうかんした' : full ? 'いっぱい' : o.rare ? 'めずらしい かざり' : o.wear ? 'きせかえ' : 'こうかん' };
   });
 }
 export function doTrade(id) {
   const G = ctx.G, T2 = G.trade, i = +id, o = T2?.list[i], c = tradeCards()[i]; if (!o || !c || !c.ok) return false;
   for (const [k, n] of Object.entries(o.give)) G.kitchen.stock[k] -= n;
   if (o.rare) giveRare(o.rare);
+  else if (o.wear) giveWear(o.wear);
   else { const got = Object.entries(o.get).map(([k, n]) => iname(k) + '+' + gain(k, n)); ctx.fx.float(got.join(' '), G.player.pos, 1.6, 'big'); }
   T2.done[i] = 1; sfx('chest'); ctx.fx.hearts(G.player.pos); updStock(); updHud(); ctx.saveSoon?.();
   return true;
@@ -122,6 +126,7 @@ export function openChest(P) {
   const got = Object.entries(pick).map(([k, n]) => iname(k) + '+' + gain(k, n));
   ctx.fx.float('宝箱！', P.pos, 1.4, 'big'); hop(P); setTimeout(() => ctx.fx.float(got.join(' '), P.pos, 1.8), 500);
   if (left.length) giveRare(left[Math.floor(r() * left.length)]); else addNigi(1);
+  const w = wearLeft('chest'); if (w) giveWear(w);   // きせかえ（12/15）
   updStock(); updHud(); ctx.saveSoon?.();
 }
 export const treasurePlan = () => ({ plan: ['treasure', 'wood', 'fishbox'], shape: [3, 2], toast: 'キラキラの 流氷が くる！' });
