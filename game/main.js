@@ -16,7 +16,7 @@ import { updDrift } from './drift.js';
 import { updChutes, updNets } from './logistics.js';
 import { updClock, setClock } from './life.js';
 import { updBuild } from './build.js';
-import { mountBuildUi, buildTap } from './buildui.js';
+import { mountBuildUi, buildTap, grabGhost, grabMove, grabEnd, updBuildUi } from './buildui.js';
 import { animEnt } from './penguins.js';
 import { buildHud, updHud, hint, clockHud, updPanel } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
@@ -44,6 +44,7 @@ ctx.input = createInput({
   stage: stageEl, stickEl: $('stick'), knob: $('knob'), ghost: $('ghost'),
   onTap: (x, y) => { sfx('tapWorld'); return ctx.mode === 'build' ? buildTap(x, y) : onTapWorld(x, y); },
   onDrag: (dx, dy) => camApi.pan(dx, dy), onPinch: r => camApi.zoomBy(r),
+  onGrab: (x, y) => ctx.mode === 'build' && grabGhost(x, y), onGrabMove: grabMove, onGrabEnd: grabEnd,   // 建てる見本を ひっぱる
 });
 // 確かめ用のボタン（?dev=1 の調整パネルの下）
 const more = () => { const s = ctx.G.kitchen.stock; for (const k in ITEMS) { s[k] = (s[k] || 0) + 10; ctx.G.unlock.add(k); } updStock(); updHud(); };
@@ -92,7 +93,7 @@ function tick(dt) {
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
-    ctx.fx.update(dt); updMood(dt); updPanel(dt); autoSave(dt); updSound();
+    ctx.fx.update(dt); updMood(dt); updPanel(dt); updBuildUi(); autoSave(dt); updSound();
   }
 }
 

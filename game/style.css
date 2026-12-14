@@ -201,8 +201,19 @@ button.glass{font:inherit;cursor:pointer}
 #craft.picking .pl{display:block}
 #craft.picking .nm{display:none}
 #cMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
-#tray.placing .pl{display:block}
-#tray.placing .nm{display:none}
+#tray.placing .tbar{display:none}
+/* カードは 上へ ひっぱって 島に 置く（横は スクロール）。ひっぱる間は 札を うすく・タップだけなら ぴょこっと 上へ */
+.bc{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bc.pull{animation:bcPull .4s}
+@keyframes bcPull{40%{transform:translateY(-10px)}}
+#tray.dragging{opacity:.35}
+/* 見本の上の札「ここに 建てる？」（buildui.js が 見本の 上へ 動かす） */
+#bAsk{position:absolute;left:0;top:0;z-index:3;padding:8px;--pa:.9;will-change:transform}
+#bAsk p{margin:0 2px 6px;font-size:13px;font-weight:800;white-space:nowrap}
+#bAsk div{display:flex;gap:6px}
+#bAsk button{font:inherit;font-weight:800;font-size:13px;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:0;background:var(--btn);min-height:44px;min-width:56px;padding:0 10px;cursor:pointer;clip-path:var(--cutS)}
+#bAsk button.main{background:var(--mainBg);color:var(--mainTx);border-color:transparent;text-shadow:none}
+#bAsk button:disabled{opacity:.45;cursor:default}
 /* せってい（⚙）：まわりを くらくして、島は さわれない。「最初から」は たしかめ＋ながおし */
 #setting{position:absolute;inset:0;z-index:6;background:rgba(14,46,90,.45)}
 .srow{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--lnS)}

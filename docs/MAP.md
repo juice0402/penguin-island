@@ -14,7 +14,7 @@
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
 - fx.js：かけら・湯気・ハート・雪しぶき・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect（木や氷などは 物を光らせず 足もとの地面を 大きめに・TUNE.selRim/selGlow）。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
 - audio.js：音 createAudio（BGM のループ music＝クロスフェード・ジングル jingle＝曲を小さく・効果音 play〔同じ音は gap 秒あける・12まで〕・コードの短い音 tone・オンオフ setOn・大きさ setVol）。最初のタッチで resume・うしろに回すと止める・読めない音は鳴らさないだけ
-- input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
+- input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch・つかむ onGrab/onGrabMove/onGrabEnd）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
 
 ## game/（ペンギン島）
@@ -36,7 +36,7 @@
 - events.js：できごと（E の 旅のペンギン・釣り大会・ダイヤモンドダストは traveler.js・contest.js・dust.js を ここから呼ぶ）（夜明けの くじ newDay〔流れ星に おねがい した次の朝は 宝の流氷・市場が あると 行商の重さ TUNE.marketTrade 倍〕・startEv・いま evNow）。行商・流れ星・宝の流氷は visits.js。ふぶき：なかまは shelter（おんせん → たき火の広場 → おうち → 調理台 → 作業台）・リーダーは G.slow・次の朝 つもった雪。オーロラ：おきている子は 見上げる（play 'sky'）。アザラシ：岸に そった流氷・タップ tapSeal（1日1回 さかな）。空と海の色は sky() の あとに・画面の上は #wx
 - works.js：工房（data/works.js の表で動く・働く間の動き busy〔製材台の 丸のこ userData.saw・燻製小屋の けむり userData.chimney〕・働く子の いる工房 handShops・ひとりでに できる工房〔塩田・auto＝ひるだけ（sun）・温室〔いつも・湯気〕・進みで 模型の userData.salt か crop が のびる〕updWorks と タップの ひとこと autoInfo）。できている工房 shops・動かせないわけ whyIdle（たりない・いっぱい）・1こま働く workTick（進みは 工房ごと b.wt・セーブしない。材料は ためた物から・できた物は ためた物へ・はじめての物は G.unlock に入れて 上の帯に）。しょくにん係の なかまと、タップした リーダーが働く
 - craft.js：作業台・行商の こうかん（openCraft('trade')＝同じ札・カードは visits.js の tradeCards・doTrade・ボタンは「こうかん」）。道具の stage（島の段階）も見る。作業台（リーダーが着くと荷物を置いて札 #craft がひらく）openCraft/closeCraft・道具があるか hasTool・1回でへる かたさ power（data/tools.js の POWER）・作る craft・ひらいている間に 作れる／たりないが かわったら 書きなおす craftTick（hud.js の 0.5秒ごと）（ためた物から へる・G.unlock に 't_' + id）・ヒント用 nextTool/canCraft
-- buildui.js：建てるモード（タブ #tTabs〔data/buildings.js の CATS・中身のない タブは出さない・まだ建てていない新しい物は ひし形・ひらくと 新しい物の タブから〕・カード・うすい見本・回す／決める／やめる・移す・こわす）buildTap
+- buildui.js：建てるモード（タブ #tTabs〔data/buildings.js の CATS・中身のない タブは出さない・まだ建てていない新しい物は ひし形・ひらくと 新しい物の タブから〕・カードを 上へ ひっぱって 島に 置く〔cardMove/cardUp・横は スクロール・札の上に もどすと やめる・タップだけは「島へ ひっぱってね」〕・うすい見本・見本の上の札 #bAsk「ここに 建てる？」〔回す・やめる・建てる・毎こま updBuildUi〕・見本は つかんで ひっぱる〔grabGhost・島の タップでは 動かない〕・移す・こわす）buildTap
 - player.js：リーダー updPlayer・タップの行き先 onTapWorld（桟橋→沖づり ofish〔沖づりの竿〕・行商の舟→こうかん・塩田→ようす・なかま→札・テーブル→食べる・工事→材料を運んでトントン・工房→そばで働く〔材料が なくなるまで〕・あそび場→あそぶ）
 - drift.js：漂流 spawnDrift（形 shape も・くっつくのは まん中から 歩いて 行ける マスの となりだけ＝way.js の reachNow）/updDrift（灯台〔drift〕が あると 間が TUNE.lightDrift 倍）・氷のかたまり ice と 流木 log は くっつくと ほれる物に（なかまの ほり係も ほる・生えなおさない）・ひろう pickupAt（宝箱は visits.js の openChest）
 - hud.js：くわしくに 島の段階の名前 #stg・はじめの ヒント startTip（木 → ピッケル → 調理台〔工事の材料〕→ つりざお → テーブル。テーブルまで できたら ヒントは出さない・できごとの知らせだけ）・上の表示（上の帯：Lv の輪と ためた物 TUNE.barMax こ〔barItems：G.bar か ITEMS の bar の印から〕・テーブルの料理の絵と数だけ。タップで くわしく #more＝日・時こく clockHud・にぎわいの棒・名前と上限・おうち・なかま。くわしくの ためた物を タップで 上の帯に出す／しまう pinItem。8秒で とじる）・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel

@@ -1,4 +1,4 @@
-// ペンギン島：建てるモード（神さま視点・建物のカード・うすい見本・回す／決める・移す・こわす）
+// ペンギン島：建てるモード（神さま視点・建物のカードを 島へ ひっぱって置く・うすい見本・「ここに 建てる？」の札・移す・こわす）
 import { ctx } from './state.js';
 import { BUILDINGS, CATS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
@@ -10,18 +10,32 @@ import { wayNot } from './way.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id);
-const U = { tool: null, type: null, rot: 0, x: 0, y: 0, ghost: null, moving: null, cat: 'life' };
+const U = { tool: null, type: null, rot: 0, x: NaN, y: NaN, ghost: null, moving: null, cat: 'life', cd: null, grab: null, ask: false, noClick: 0, aw: 0, ah: 0 };
+const LIFT = 46;   // カードから ひっぱる間、見本を 指の 少し上に 出す（指で かくれない）
 const msg = t => { $('tMsg').textContent = t; };
+const placing = () => U.tool === 'place' || U.tool === 'moving';
 
 export function mountBuildUi() {
   $('buildBtn').addEventListener('click', openBuild);
   $('tray').addEventListener('click', e => {
     const tb = e.target.closest('[data-cat]'); if (tb) { U.cat = tb.dataset.cat; drawCards(); $('tCards').scrollLeft = 0; return; }
-    const c = e.target.closest('[data-t]'); if (c) { pickType(c.dataset.t); return; }
+    const c = e.target.closest('[data-t]');
+    if (c) { if (performance.now() - U.noClick > 400) pullTip(c); return; }   // カードは ひっぱって 置く（タップでは 出さない＝誤タップで 出ない）
     const a = e.target.closest('[data-b]')?.dataset.b; if (!a) return;
-    if (a === 'close') closeBuild(); else if (a === 'rot') rotate(); else if (a === 'ok') confirm(); else if (a === 'cancel') setTool(null);
-    else setTool(U.tool === a ? null : a);
+    if (a === 'close') closeBuild(); else setTool(U.tool === a ? null : a);
   });
+  $('bAsk').addEventListener('click', e => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'ok') confirm(); else if (a === 'rot') rotate(); else if (a === 'no') setTool(null);
+  });
+  const cards = $('tCards');
+  cards.addEventListener('pointerdown', e => {
+    const c = e.target.closest('[data-t]');
+    if (c && !c.disabled && !U.cd && e.isPrimary) U.cd = { id: e.pointerId, x: e.clientX, y: e.clientY, t: c.dataset.t, el: c, on: false };
+  });
+  cards.addEventListener('pointermove', cardMove);
+  cards.addEventListener('pointerup', cardUp);
+  cards.addEventListener('pointercancel', cardUp);
 }
 
 export function openBuild() {
@@ -42,6 +56,7 @@ const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.bl
 const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && isNew(t, d));
 
 function drawCards() {
+  if (U.cd?.on) { markCards(); return; }   // ひっぱっている カードを 消さない
   const tabs = CATS.filter(([c]) => Object.values(BUILDINGS).some(d => d.cat === c));   // 中身のない タブは 出さない
   if (!tabs.some(([c]) => c === U.cat)) U.cat = tabs[0][0];
   $('tTabs').innerHTML = tabs.map(([c, n]) => `<button type="button" data-cat="${c}"${c === U.cat ? ' class="on"' : ''}>${n}${fresh(c) ? '<i></i>' : ''}</button>`).join('');
@@ -52,22 +67,72 @@ function drawCards() {
       `<b>${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
   }).join('');
 }
+function markCards() { for (const c of $('tCards').querySelectorAll('[data-t]')) c.classList.toggle('on', !!U.tool && c.dataset.t === U.type); }
+
+// カードを タップしただけ：ひっぱるように 知らせる
+function pullTip(c) {
+  msg('島へ ひっぱってね'); c.classList.remove('pull'); void c.offsetWidth; c.classList.add('pull');
+}
 
 // 道具：null（えらぶ）・place（置く）・moving（移す先）・move（移す物をえらぶ）・del（こわす物をえらぶ）
 function setTool(t) {
   if (U.moving && t !== 'moving') { U.moving.g.visible = true; U.moving = null; }
-  U.tool = t; if (t !== 'place' && t !== 'moving') { clearGhost(); U.type = null; }
-  $('tray').classList.toggle('placing', t === 'place' || t === 'moving');
+  U.tool = t; U.grab = null; if (t !== 'place' && t !== 'moving') { clearGhost(); U.type = null; hideAsk(); }
+  $('tray').classList.toggle('placing', placing());
   for (const b of $('tray').querySelectorAll('[data-b]')) b.classList.toggle('on', b.dataset.b === t);
   msg(t === 'del' ? 'こわす物を タップ' : t === 'move' ? '移す物を タップ'
-    : t ? '' : '建てる物を えらんでね');
+    : placing() ? '見本を ひっぱって 動かせるよ' : '建てる物を 島へ ひっぱってね');
   drawCards();
 }
 
-export function pickType(t) {
+// カードを 上へ ひっぱると 見本が 出て 指に ついてくる・島の上で はなすと「ここに 建てる？」
+function cardMove(e) {
+  const d = U.cd; if (!d || e.pointerId !== d.id) return;
+  if (!d.on) {
+    const ax = Math.abs(e.clientX - d.x), up = d.y - e.clientY;
+    if (ax > 14 && ax * .6 > up) { U.cd = null; return; }   // 横に 近ければ カードの スクロール（ななめ上は ひっぱる）
+    if (up < 14) return;
+    if (!unlocked(BUILDINGS[d.t])) { U.cd = null; return; }
+    d.on = true; try { d.el.setPointerCapture(d.id); } catch (_) { }
+    $('tray').classList.add('dragging'); startPlace(d.t);
+  }
+  dragTo(e.clientX, e.clientY - LIFT);
+}
+function cardUp(e) {
+  const d = U.cd; if (!d || e.pointerId !== d.id) return; U.cd = null;
+  if (!d.on) return;
+  U.noClick = performance.now(); $('tray').classList.remove('dragging'); drawCards();
+  const r = $('tray').getBoundingClientRect();
+  if (e.type === 'pointerup' && e.clientY > r.top && e.clientX > r.left && e.clientX < r.right) { setTool(null); return; }   // 札の上に もどしたら やめる
+  if (U.ghost) showAsk();
+}
+function startPlace(t) {
+  setTool('place'); U.type = t; U.rot = 0; makeGhost(); hideAsk(); markCards();
+}
+
+// 島の上で 見本を つかんだら、ひっぱって 動かす（つかめたら true＝島は 動かさない）
+export function grabGhost(cx, cy) {
+  if (!U.ghost || !placing() || U.cd) return false;
+  const pk = ctx.camApi.pick(ctx.stage.renderer.domElement, [], cx, cy); if (!pk) return false;
+  const [tx, ty] = ctx.G.gr.tileAt(pk.x, pk.z), [w, h] = dims(BUILDINGS[U.type], U.rot);
+  if (tx < U.x - 1 || tx > U.x + w || ty < U.y - 1 || ty > U.y + h) return false;   // 見本の まわり 1マスまで つかめる
+  U.grab = { ox: U.x - tx, oy: U.y - ty }; hideAsk(); return true;
+}
+export function grabMove(cx, cy) { if (U.grab) dragTo(cx, cy); }
+export function grabEnd() { if (!U.grab) return; U.grab = null; if (U.ghost && placing()) showAsk(); }
+
+// 指の下の 地面へ 見本を 合わせる（つかんだときは つかんだ所が ずれないように）
+function dragTo(cx, cy) {
+  if (!U.ghost) return;
+  const pk = ctx.camApi.pick(ctx.stage.renderer.domElement, [], cx, cy); if (!pk) return;
+  const G = ctx.G;
+  if (U.grab) { const [tx, ty] = G.gr.tileAt(pk.x, pk.z), x = tx + U.grab.ox, y = ty + U.grab.oy; if (x !== U.x || y !== U.y) setAnchor(x, y); }
+  else at(pk.x, pk.z);
+}
+
+export function pickType(t) {   // 場面（scenes.js）用：画面の まん中あたりに 見本を 出して 札も 出す
   const d = BUILDINGS[t]; if (!unlocked(d)) return;
   U.cat = d.cat; setTool('place'); U.type = t; U.rot = 0;
-  // 画面のまん中あたりに見本を出す
   const r = ctx.stage.renderer.domElement.getBoundingClientRect(), pk = ctx.camApi.pick(ctx.stage.renderer.domElement, [], r.left + r.width / 2, r.top + r.height * .45);
   makeGhost(); at(pk ? pk.x : 0, pk ? pk.z : 0);
   // 置けなければ、近くの置ける所へ
@@ -78,32 +143,53 @@ export function pickType(t) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !bad(x0 + dx, y0 + dy)) { setAnchor(x0 + dx, y0 + dy); break search; }
     }
   }
-  drawCards();
+  drawCards(); showAsk();
 }
 
 function makeGhost() {
   clearGhost(); const d = BUILDINGS[U.type], [w, h] = dims(d, U.rot);
   const g = ghostModel(w, h), m = buildingModel(U.type); m.rotation.y = U.rot * Math.PI / 2;
   m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.ghost = 1; o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
-  g.add(m); g.userData.m = m; U.ghost = g; ctx.G.world.add(g);
+  g.add(m); g.userData.m = m; U.ghost = g; U.x = U.y = NaN; ctx.G.world.add(g);
 }
 function clearGhost() {
   if (!U.ghost) return; U.ghost.parent?.remove(U.ghost);
   U.ghost.traverse(o => { if (o.isMesh && o.material.userData.ghost) o.material.dispose(); }); U.ghost = null;   // 写した材料は すてる
 }
 
-// 世界の点 (px,pz) のまわりに見本を合わせる
+// 世界の点 (px,pz) のまわりに見本を合わせる（同じ マスなら なにもしない）
 function at(px, pz) {
   const G = ctx.G, [w, h] = dims(BUILDINGS[U.type], U.rot);
-  setAnchor(Math.round(px + G.W / 2 - w / 2), Math.round(pz + G.H / 2 - h / 2));
+  const x = Math.round(px + G.W / 2 - w / 2), y = Math.round(pz + G.H / 2 - h / 2);
+  if (x !== U.x || y !== U.y) setAnchor(x, y);
 }
 function setAnchor(x, y) {
   const G = ctx.G, gr = G.gr, [w, h] = dims(BUILDINGS[U.type], U.rot); U.x = x; U.y = y;
   U.ghost.position.set(gr.wx(x) + (w - 1) / 2, 0, gr.wz(y) + (h - 1) / 2);
   if (BUILDINGS[U.type].pier) { const r = pierRot(x, y); if (r >= 0) { U.rot = r; U.ghost.userData.m.rotation.y = r * Math.PI / 2; } }   // 桟橋は 沖を 向く
   const why = whyNot(U.type, x, y, U.rot, U.moving) || wayNot(U.type, x, y, U.rot, U.moving); U.ghost.userData.setOk(!why);
-  const d = BUILDINGS[U.type], lk = d.instant && !U.moving ? lack(d) : [];
-  msg(why || (lk.length ? lk.join('・') + 'が たりないよ' : U.moving ? 'ここに 移す？' : d.instant ? 'ここに 置く？' : 'ここに 建てる？'));
+  U.why = why; if (U.ask) askText();
+}
+
+// 見本の上の札「ここに 建てる？」（建てる・回す・やめる）
+function askText() {
+  const d = BUILDINGS[U.type], el = $('bAsk'), lk = d.instant && !U.moving ? lack(d) : [];
+  $('bWhy').textContent = U.why || (lk.length ? lk.join('・') + 'が たりないよ' : U.moving ? 'ここに 移す？' : d.instant ? 'ここに 置く？' : 'ここに 建てる？');
+  const ok = el.querySelector('[data-a="ok"]');
+  ok.textContent = U.moving ? '移す' : d.instant ? '置く' : '建てる'; ok.disabled = !!(U.why || lk.length);
+  el.querySelector('[data-a="rot"]').hidden = !!(d.norot || d.pier);
+  U.aw = el.offsetWidth; U.ah = el.offsetHeight; U.top = d.big ? 2.6 : 1.4;
+}
+function showAsk() { U.ask = true; $('bAsk').hidden = false; askText(); updBuildUi(); }
+function hideAsk() { U.ask = false; $('bAsk').hidden = true; }
+// 毎こま：札を 見本の 上に（画面の 中に おさめる）
+export function updBuildUi() {
+  if (!U.ask || !U.ghost) return;
+  const el = $('bAsk'), p = U.ghost.position, [x, y] = ctx.camApi.project({ x: p.x, y: U.top, z: p.z }), W = el.parentNode.clientWidth;
+  let Y = y - U.ah - 8;
+  if (Y < 58) Y = ctx.camApi.project({ x: p.x, y: 0, z: p.z })[1] + 22;   // 上に 入らなければ 見本の 下へ（見本を かくさない）
+  const X = Math.max(8, Math.min(W - U.aw - 8, x - U.aw / 2));
+  el.style.transform = `translate(${X}px,${Y}px)`;
 }
 
 function rotate() {
@@ -114,22 +200,22 @@ function rotate() {
 function confirm() {
   if (!U.ghost) return;
   const d = BUILDINGS[U.type], why = whyNot(U.type, U.x, U.y, U.rot, U.moving) || wayNot(U.type, U.x, U.y, U.rot, U.moving);
-  if (why) { msg(why); return; }
+  if (why) { U.why = why; askText(); return; }
   if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot); sfx('place'); U.moving = null; setTool(null); msg('移したよ'); return; }
   if (d.instant) {
-    const lk = lack(d); if (lk.length) { msg(lk.join('・') + 'が たりないよ'); return; }
+    if (lack(d).length) { askText(); return; }
     pay(d); place(U.type, U.x, U.y, U.rot, true); sfx('place');
-    if (d.repeat) { const [dx, dy] = DIRS[U.rot]; setAnchor(U.x + dx, U.y + dy); return; }   // 続けて置ける物は、向きの先へ
+    if (d.repeat) { const [dx, dy] = DIRS[U.rot]; setAnchor(U.x + dx, U.y + dy); drawCards(); return; }   // 続けて置ける物は、向きの先へ
     setTool(null); msg(d.name + 'を 置いたよ'); return;
   }
   place(U.type, U.x, U.y, U.rot, false); sfx('place'); setTool(null);
   msg(ctx.G.helpers.length ? 'なかまが 建てるよ！' : '材料を はこんでね');
 }
 
-// 建てるモードのタップ
+// 建てるモードのタップ（見本を 置いている間は、島の タップでは 動かさない＝ひっぱって 動かす）
 export function buildTap(cx, cy) {
   const G = ctx.G, dom = ctx.stage.renderer.domElement;
-  if (U.tool === 'place' || U.tool === 'moving') { const pk = ctx.camApi.pick(dom, [], cx, cy); if (pk) { at(pk.x, pk.z); ctx.fx.mark(pk.x, pk.z); } return; }
+  if (placing()) return;
   const pk = ctx.camApi.pick(dom, G.pick.filter(o => o.userData.pick?.kind !== 'helper'), cx, cy); if (!pk) return;
   const [x, y] = pk.kind === 'ground' ? G.gr.tileAt(pk.x, pk.z) : [pk.x, pk.y], b = bAt(x, y);
   if (!b) { if (U.tool) msg('建物が ないよ'); return; }
@@ -137,8 +223,8 @@ export function buildTap(cx, cy) {
   if (U.tool === 'del' && b.def.big && !b.site) { msg(b.def.name + 'は こわせないよ'); return; }
   if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を こわしたよ'); return; }
   if (U.tool === 'move') {
-    U.moving = b; b.g.visible = false; U.tool = 'moving'; U.type = b.type; U.rot = b.rot;
-    $('tray').classList.add('placing'); makeGhost(); setAnchor(b.x, b.y); return;
+    U.moving = b; b.g.visible = false; U.type = b.type; U.rot = b.rot; setTool('moving');
+    makeGhost(); setAnchor(b.x, b.y); showAsk(); return;
   }
   msg(b.def.name + '：' + b.def.desc + (b.site ? '（工事中）' : ''));
 }
