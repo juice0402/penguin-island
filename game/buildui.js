@@ -8,6 +8,7 @@ import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt
 import { closePanel, hint } from './hud.js';
 import { wayNot } from './way.js';
 import { sfx } from './sound.js';
+import { iconImg } from './modelicon.js';
 
 const $ = id => document.getElementById(id);
 const U = { tool: null, type: null, rot: 0, x: NaN, y: NaN, ghost: null, moving: null, cat: 'life', cd: null, grab: null, ask: false, noClick: 0, aw: 0, ah: 0 };
@@ -66,8 +67,8 @@ function drawCards() {
   $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat && !hidden(d)).sort((a, b) => full(...a) - full(...b)).map(([t, d]) => {
     const lock = lockText(d), ok = !lock;
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
-    return `<button type="button" class="bc${d.big ? ' big' : ''}${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
-      `<b>${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
+    return `<button type="button" class="bc wc${d.big ? ' big' : ''}${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
+      `<b>${iconImg('b:' + t)}${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
   }).join('');
 }
 function markCards() { for (const c of $('tCards').querySelectorAll('[data-t]')) c.classList.toggle('on', !!U.tool && c.dataset.t === U.type); }
