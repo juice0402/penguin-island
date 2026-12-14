@@ -81,8 +81,6 @@ button.glass{font:inherit;cursor:pointer}
 /* もちもの（12/14 しょーくん「所持アイテムの ボタンに まとめて 展開」→ 下に 作る・建てる・もちもの）。札は 下の ボタンの 上に ひらく */
 #bagBtn{position:relative}
 #bagBtn.got svg,.bi.got svg{animation:got .42s cubic-bezier(.2,1.6,.4,1)}
-#bagDot{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
-#bagDot.full{background:var(--full)}
 #bag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);z-index:3;width:min(calc(100% - 24px),360px);padding:10px 12px 11px;font-size:13px;cursor:pointer}
 .bitems{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 4px;margin-top:8px}
 .bi{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:3px;padding:4px 2px 3px;border-radius:10px;background:var(--chip)}

@@ -31,12 +31,15 @@ const rows = () => tab === 'wear' && showTabs()
   ? WMAKE.map(w => ({ id: 'w:' + w.id, name: w.name, cost: w.cost, desc: w.desc, made: hasWear(w.id), locked: !wReady(w), lockTx: w.lv && ctx.G.lv < w.lv ? 'Lv' + w.lv + 'で' : 'まだ ひみつ' }))
   : TOOLS.map(t => ({ id: t.id, name: t.name, cost: t.cost, desc: t.desc, made: hasTool(t.id), locked: !need(t), lockTx: 'まだ ひみつ' }));
 const wearCan = () => WMAKE.some(w => wReady(w) && !hasWear(w.id) && canPay(w));
+// タブの ひし形：作れるように なって まだ 見ていない きせかえ（きせかえの タブから はなれると 消える・G.unlock の 'v_w_' + id・12/15）
+const wearFresh = () => WMAKE.some(w => wReady(w) && !hasWear(w.id) && !ctx.G.unlock.has('v_w_' + w.id));
+function seeWear() { if (tab !== 'wear') return; for (const w of WMAKE) if (wReady(w) && !hasWear(w.id)) ctx.G.unlock.add('v_w_' + w.id); }
 export const craftOpen = () => !$('craft').hidden;
 export const craftMode = () => craftOpen() ? mode : null;
 
 // 札は 建てるモードと同じ形：上に ひとこと・カード・下に ボタン（えらぶ前は とじる／えらんだら やめる・作る）
 export function mountCraft() {
-  $('cTabs').addEventListener('click', e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t && t !== tab) { tab = t; pickId = null; draw(); $('cCards').scrollLeft = 0; } });
+  $('cTabs').addEventListener('click', e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t && t !== tab) { seeWear(); tab = t; pickId = null; draw(); $('cCards').scrollLeft = 0; } });
   $('cCards').addEventListener('click', e => { const b = e.target.closest('.bc'); if (b && !b.disabled) { pickId = pickId === b.dataset.id ? null : b.dataset.id; draw(); } });
   $('craft').querySelector('.tbar').addEventListener('click', e => {
     const a = e.target.closest('[data-c]')?.dataset.c;
@@ -56,6 +59,7 @@ export function openCraft(m = 'tool') {
 }
 export function closeCraft() {
   if (!craftOpen()) return;
+  seeWear();
   $('craft').hidden = true; $('buildBtn').hidden = wasBuildHidden; $('hint').classList.remove('off'); updHud(); hint();
 }
 
@@ -63,7 +67,7 @@ export function closeCraft() {
 let sig = '';
 const view = () => {
   const s = ctx.G.kitchen.stock, has = c => Object.entries(c).map(([k, n]) => (s[k] || 0) >= n).join();
-  return mode === 'trade' ? tradeCards().map(c => c.ok + c.desc + has(c.give)).join('|') : tab + showTabs() + wearCan() + rows().map(t => [t.made, t.locked, canPay(t), has(t.cost)].join()).join('|');
+  return mode === 'trade' ? tradeCards().map(c => c.ok + c.desc + has(c.give)).join('|') : tab + showTabs() + wearCan() + wearFresh() + rows().map(t => [t.made, t.locked, canPay(t), has(t.cost)].join()).join('|');
 };
 export function craftTick() { if (craftOpen() && view() !== sig) draw(); }
 function draw() {
@@ -71,7 +75,7 @@ function draw() {
   if (mode === 'trade') return drawTrade();
   const list = rows(), tabs = showTabs(); if (!tabs) tab = 'tool';
   $('cTabs').hidden = !tabs;
-  if (tabs) $('cTabs').innerHTML = [['tool', '道具'], ['wear', 'きせかえ']].map(([k, n]) => `<button type="button" data-t="${k}"${k === tab ? ' class="on"' : ''}>${n}${k === 'wear' && tab !== 'wear' && wearCan() ? '<i></i>' : ''}</button>`).join('');
+  if (tabs) $('cTabs').innerHTML = [['tool', '道具'], ['wear', 'きせかえ']].map(([k, n]) => `<button type="button" data-t="${k}"${k === tab ? ' class="on"' : ''}>${n}${k === 'wear' && tab !== 'wear' && wearFresh() ? '<i></i>' : ''}</button>`).join('');
   if (pickId && !list.some(t => t.id === pickId && !t.made && !t.locked && canPay(t))) pickId = null;   // 材料が たりなくなった
   const s = ctx.G.kitchen.stock;
   $('cCards').innerHTML = list.map(t => {

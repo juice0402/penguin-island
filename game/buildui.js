@@ -18,7 +18,7 @@ const placing = () => U.tool === 'place' || U.tool === 'moving';
 export function mountBuildUi() {
   $('buildBtn').addEventListener('click', openBuild);
   $('tray').addEventListener('click', e => {
-    const tb = e.target.closest('[data-cat]'); if (tb) { U.cat = tb.dataset.cat; drawCards(); $('tCards').scrollLeft = 0; return; }
+    const tb = e.target.closest('[data-cat]'); if (tb) { seeCat(U.cat); U.cat = tb.dataset.cat; drawCards(); $('tCards').scrollLeft = 0; return; }
     const c = e.target.closest('[data-t]');
     if (c) { if (performance.now() - U.noClick > 400) pullTip(c); return; }   // カードは ひっぱって 置く（タップでは 出さない＝誤タップで 出ない）
     const a = e.target.closest('[data-b]')?.dataset.b; if (!a) return;
@@ -45,17 +45,18 @@ export function openBuild() {
   ctx.camApi.free = true; setTool(null); drawCards(); $('tCards').scrollLeft = 0;
 }
 export function closeBuild() {
-  setTool(null); ctx.mode = null;
+  seeCat(U.cat); setTool(null); ctx.mode = null;
   $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false; hint();
 }
 
-// 建てられるのに まだ 建てていない物（タブの ひし形）
+// 建てられるのに まだ 建てていない物（タブの ひし形）。見た タブから はなれると 消える（G.unlock の 'v_' + 種類・12/15 しょーくん「見たら 消えて」）
 // めずらしい かざり（secret）は 手に入るまで 出さない。先の 楽しみを のこす（12/14 しょーくん）：
 // 大工事は いまの 段階の物まで・ほかは 次の 段階の物まで（目標に なる）
 const hidden = d => { const st = ctx.G.stage || 1; return (d.secret && !ctx.G.unlock.has(d.need)) || (d.big && d.big > st) || (d.stage && d.stage > st + 1); };
 const full = (t, d) => !!d.max && ctx.G.blds.filter(b => b.type === t).length >= d.max;   // もう ある（カードは 右はしへ）
-const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.blds.some(b => b.type === t);
-const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && isNew(t, d));
+const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.unlock.has('v_' + t) && !ctx.G.blds.some(b => b.type === t);
+function seeCat(c) { let n = 0; for (const [t, d] of Object.entries(BUILDINGS)) if (d.cat === c && !hidden(d) && isNew(t, d)) { ctx.G.unlock.add('v_' + t); n++; } if (n) ctx.saveSoon?.(); }
+const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && !hidden(d) && isNew(t, d));
 
 function drawCards() {
   if (U.cd?.on) { markCards(); return; }   // ひっぱっている カードを 消さない
