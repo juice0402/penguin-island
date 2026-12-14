@@ -180,12 +180,15 @@ button.glass{font:inherit;cursor:pointer}
 .pr small{display:block;font-size:9px;opacity:.7}
 #tMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
 .cards{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
-.bc{flex:none;width:112px;scroll-snap-align:start;display:grid;gap:3px;text-align:left;padding:8px!important;min-height:92px!important;align-content:start;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)!important}
-.bc b{font-size:13px}
-.bc .cost{display:flex;gap:6px;font-size:12px}
-.bc .cost span{display:flex;align-items:center;gap:1px}
-.bc svg{width:15px;height:15px}
-.bc small{font-size:10px;font-weight:600;line-height:1.3;color:var(--sub)}
+/* 建てる カード（12/14 しょーくん「改行や 小さい字が 気になる」）：名前も 文も 1行・字は 12px 以上。大工事は 横長 */
+.bc{flex:none;width:150px;scroll-snap-align:start;display:grid;gap:4px;text-align:left;padding:8px 9px!important;min-height:84px!important;align-content:start;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)!important}
+.bc b{font-size:14px;line-height:1.25;white-space:nowrap}
+.bc .cost{display:flex;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.bc .cost span{display:flex;align-items:center;gap:2px}
+.bc svg{width:16px;height:16px}
+.bc small{font-size:12px;font-weight:700;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc.big{width:232px}
+.bc.big b{font-size:16px}
 .bc.on small{color:inherit;opacity:.8}
 .bc:disabled{opacity:.45;cursor:default}
 .bc .cost .lack{color:var(--danger)}
@@ -201,8 +204,19 @@ button.glass{font:inherit;cursor:pointer}
 #craft.picking .pl{display:block}
 #craft.picking .nm{display:none}
 #cMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
-#tray.placing .pl{display:block}
-#tray.placing .nm{display:none}
+#tray.placing .tbar{display:none}
+/* カードは 上へ ひっぱって 島に 置く（横は スクロール）。ひっぱる間は 札を うすく・タップだけなら ぴょこっと 上へ */
+.bc{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bc.pull{animation:bcPull .4s}
+@keyframes bcPull{40%{transform:translateY(-10px)}}
+#tray.dragging{opacity:.35}
+/* 見本の上の札「ここに 建てる？」（buildui.js が 見本の 上へ 動かす） */
+#bAsk{position:absolute;left:0;top:0;z-index:3;padding:8px;--pa:.9;will-change:transform}
+#bAsk p{margin:0 2px 6px;font-size:13px;font-weight:800;white-space:nowrap}
+#bAsk div{display:flex;gap:6px}
+#bAsk button{font:inherit;font-weight:800;font-size:13px;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:0;background:var(--btn);min-height:44px;min-width:56px;padding:0 10px;cursor:pointer;clip-path:var(--cutS)}
+#bAsk button.main{background:var(--mainBg);color:var(--mainTx);border-color:transparent;text-shadow:none}
+#bAsk button:disabled{opacity:.45;cursor:default}
 /* せってい（⚙）：まわりを くらくして、島は さわれない。「最初から」は たしかめ＋ながおし */
 #setting{position:absolute;inset:0;z-index:6;background:rgba(14,46,90,.45)}
 .srow{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--lnS)}

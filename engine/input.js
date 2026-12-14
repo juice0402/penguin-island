@@ -1,6 +1,7 @@
 // ボクセルエンジン：操作（タップ・左下に出るスティック・ドラッグ・2本指の拡大縮小・スワイプ・キーボード）
 // mode：'tap'（タップで動く・ドラッグで見わたす）か 'stick'（下のほうをさわるとスティック）
-export function createInput({ stage, stickEl, knob, ghost, onTap, onSwipe, onDrag, onPinch }) {
+// onGrab(x,y)：さわった所で 何かを つかむなら true（そのあと onGrabMove(x,y)・はなすと onGrabEnd()。島は 動かさない）
+export function createInput({ stage, stickEl, knob, ghost, onTap, onSwipe, onDrag, onPinch, onGrab, onGrabMove, onGrabEnd }) {
   const I = { mode: 'tap', stick: { on: false, id: null, cx: 0, cy: 0, x: 0, y: 0, m: 0 }, keys: new Set(), used: false };
   const pts = new Map(); let ptr = null, pinchD = 0, pinched = false;
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -8,9 +9,10 @@ export function createInput({ stage, stickEl, knob, ghost, onTap, onSwipe, onDra
   stage.addEventListener('pointerdown', e => {
     try { stage.setPointerCapture(e.pointerId); } catch (_) { }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { pinchD = dist(); pinched = true; return; }
+    if (pts.size === 2) { pinchD = dist(); pinched = true; if (ptr?.grab) { ptr.grab = false; onGrabEnd && onGrabEnd(); } return; }
     if (pts.size > 2) return;
     ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; pinched = false;
+    if (I.mode !== 'stick' && onGrab && onGrab(e.clientX, e.clientY)) ptr.grab = true;
     const st = I.stick;
     // スティックは画面の下のほう（上から40%より下）をさわった所に出る
     if (I.mode === 'stick' && !st.on && e.clientY > stage.clientHeight * .4) {
@@ -25,6 +27,7 @@ export function createInput({ stage, stickEl, knob, ghost, onTap, onSwipe, onDra
     const lx = p.x, ly = p.y; p.x = e.clientX; p.y = e.clientY;
     if (pts.size === 2) { const d = dist(); if (pinchD && d && onPinch) onPinch(d / pinchD); pinchD = d; return; }
     if (ptr && e.pointerId === ptr.id && Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 10) ptr.moved = true;
+    if (ptr?.grab && e.pointerId === ptr.id) { if (ptr.moved && onGrabMove) onGrabMove(e.clientX, e.clientY); return; }
     const st = I.stick;
     if (st.on && e.pointerId === st.id) {
       let dx = e.clientX - st.cx, dy = e.clientY - st.cy; const L = Math.hypot(dx, dy), R = 48;
@@ -39,6 +42,7 @@ export function createInput({ stage, stickEl, knob, ghost, onTap, onSwipe, onDra
     const st = I.stick;
     if (st.on && e.pointerId === st.id) { st.on = false; st.m = 0; stickEl.hidden = true; }
     if (ptr && e.pointerId === ptr.id) {
+      if (ptr.grab) { ptr.grab = false; onGrabEnd && onGrabEnd(); }
       const dt = performance.now() - ptr.t, dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
       if (e.type === 'pointerup' && !pinched) {
         if (!ptr.moved && dt < 450) onTap && onTap(e.clientX, e.clientY);
