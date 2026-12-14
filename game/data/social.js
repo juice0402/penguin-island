@@ -3,7 +3,8 @@
 // sec：長さ  steps：[秒, だれ（a・b・ab・m・all・win・lose）, すること]
 // すること：act しぐさ（data/acts.js）・x [表情, 秒]・w 言葉（1つ えらぶ）・s 擬音・e 絵・f 'hearts' か 'snow'・hop はねる・look あいてを 見る
 //   run：おいかけっこで 走る（social.js）・nap：いっしょに おひるね
-// away：b は はじめ うしろを むいている  side：ふたりで 同じ 方を 見る  cold：夜と 朝だけ  group：3人より 多く あつまる
+// away：b は はじめ うしろを むいている  side：ふたりで 同じ 方を 見る  cold：夜と 朝だけ  morn：朝だけ  nite：夜だけ  group：3人より 多く あつまる
+// act が ならび なら 1つ えらぶ・'same' は さっき えらんだ もの（まねっこ）
 export const SOCIAL = {
   hi5: { w: 3, lead: 1, sec: 2.6, steps: [[0, 'ab', { act: 'hi5' }], [.55, 'a', { s: 'パチン！' }], [.6, 'ab', { x: ['joy', 1.6], e: 'spark' }], [1, 'a', { w: ['イェーイ！', 'やった〜！', 'ナイス！'] }], [1.15, 'ab', { hop: 1 }]] },
   bow: { w: 2, lead: 1, sec: 2.6, steps: [[0, 'ab', { act: 'bow' }], [.2, 'a', { w: ['どうも', 'いつも ありがと', 'おつかれさま'] }], [1, 'b', { w: ['いえいえ', 'こちらこそ'] }], [1.6, 'ab', { x: ['shy', 1] }]] },
@@ -29,10 +30,34 @@ export const SOCIAL = {
   chase: { w: 2, sec: 2.6, steps: [[0, 'a', { w: ['まて〜！', 'おにごっこ！'] }], [.2, 'b', { act: 'jump', w: ['きゃー！', 'にげろ〜'] }], [.6, 'ab', { run: 1 }],
     [.7, 'a', { act: 'cheer', w: ['つかまえた！'] }], [.8, 'b', { act: 'laugh', w: ['つかまった〜'] }], [1.4, 'ab', { x: ['laugh', 1.2] }]] },
   napbuddy: { w: 1, sec: 1.4, steps: [[0, 'a', { act: 'yawn', w: ['ねむい…'] }], [.6, 'b', { act: 'yawn', w: ['ぼくも…'] }], [1.3, 'ab', { nap: 1 }]] },
+  // ── 12/14（6）ふやした（しょーくん「交流とか しぐさは もっと あっても いい」）──
+  snowfight: { w: 2, sec: 5, steps: [[0, 'a', { act: 'snowball', w: ['えいっ！', 'くらえ〜'] }], [1.7, 'b', { s: 'べしゃっ', f: 'snow', x: ['wow', .8], e: 'lines' }],
+    [2.2, 'b', { act: 'snowball', w: ['やったな〜！', 'おかえし！'] }], [3.8, 'a', { s: 'べしゃっ', f: 'snow', x: ['wow', .6] }], [4.1, 'ab', { act: 'laugh' }]] },   // 雪がっせん
+  mimic: { w: 2, lead: 1, sec: 4.4, steps: [[0, 'a', { act: ['pose', 'flap', 'wiggle', 'salute', 'plane', 'twirl', 'bounce', 'march'], w: ['まねして！', 'こう！', 'できる？'] }],
+    [2, 'b', { act: 'same' }], [3.7, 'ab', { x: ['laugh', 1] }], [3.8, 'a', { e: 'spark' }]] },                                                  // まねっこ
+  tickle: { w: 2, sec: 4, steps: [[0, 'a', { act: 'pat', w: ['こちょこちょ〜'] }], [.4, 'b', { act: 'laugh', s: 'きゃはは' }], [1.9, 'b', { act: 'roll', x: ['laugh', 1.6] }], [3, 'a', { act: 'laugh' }]] },   // くすぐる
+  peekaboo: { w: 2, lead: 1, sec: 3.4, steps: [[0, 'a', { act: 'peekaboo' }], [1.45, 'b', { act: 'jump' }], [2, 'b', { act: 'laugh', w: ['あはは！', 'びっくりした〜'] }]] },   // いない いない ばあ
+  brag: { w: 2, sec: 4.6, steps: [[0, 'a', { act: 'cheer', w: ['こ〜んな 大きいの つった！', 'きのう すごいの みた！', 'いちばん はやく ほれるよ'] }], [1.4, 'b', { act: 'tilt', w: ['ほんと〜？', 'うそだ〜'] }],
+    [2.6, 'a', { act: 'pout', w: ['ほんとだもん！'] }], [3.6, 'ab', { act: 'laugh' }]] },                                                       // じまん
+  quarrel: { w: 1, sec: 6, steps: [[0, 'a', { act: 'pout', w: ['それ ぼくの！', 'ちがうもん！'] }], [.9, 'b', { act: 'pout', w: ['ぼくのだよ！', 'ちがわないもん！'] }], [2.3, 'ab', { x: ['sad', 1.2] }],
+    [3.1, 'a', { act: 'shy', w: ['…ごめんね'] }], [4, 'b', { w: ['ぼくも ごめん'] }], [4.5, 'ab', { act: 'lean', f: 'hearts' }]] },              // けんかして なかなおり
+  yawn: { w: 1, sec: 3.8, steps: [[0, 'a', { act: 'yawn' }], [1.6, 'b', { act: 'yawn' }], [3, 'b', { w: ['うつった…', 'ふあ〜'] }]] },          // あくびが うつる
+  hug: { w: 2, lead: 1, sec: 3.2, steps: [[0, 'a', { w: ['ぎゅー！', 'だいすき'] }], [.2, 'ab', { act: 'hug', x: ['bliss', 2.6] }], [1, 'ab', { f: 'hearts' }]] },   // ぎゅー
+  riddle: { w: 2, sec: 5.6, steps: [[0, 'a', { w: ['なぞなぞ！ こおりが とけると？', 'なぞなぞ！ うみの おさらって？', 'なぞなぞ！ さかなが すきな 日は？'] }], [1.4, 'b', { act: 'tilt', e: 'dots' }],
+    [3, 'b', { act: 'scratch', w: ['わかんない〜', 'うーん…'] }], [3.9, 'a', { act: 'pose', w: ['こたえは ひみつ！', 'あしたの おたのしみ'] }], [4.8, 'b', { act: 'pout' }]] },   // なぞなぞ
+  exercise: { w: 1, sec: 4.8, steps: [[0, 'a', { w: ['たいそう しよ', 'からだ うごかそ'] }], [.4, 'ab', { act: 'squat' }], [3.5, 'ab', { act: 'stretch' }]] },   // いっしょに たいそう
+  stars: { w: 2, lead: 1, side: 1, nite: 1, sec: 5, steps: [[0, 'ab', { act: 'sky' }], [.6, 'a', { w: ['ほし いっぱい', 'あの ほし きれい'] }], [1.8, 'b', { s: 'いち、に…' }],
+    [3.2, 'b', { w: ['かぞえきれない〜'], x: ['dizzy', 1] }], [4, 'a', { act: 'laugh' }]] },                                                    // 星を かぞえる（夜）
+  morning: { w: 3, lead: 1, morn: 1, sec: 2.8, steps: [[0, 'ab', { act: 'wave2' }], [.2, 'a', { w: ['おはよ〜！', 'きょうも いい てんき'] }], [1, 'b', { w: ['おはよ！', 'ふあ〜 おはよ…'] }], [1.6, 'ab', { x: ['joy', 1] }]] },   // おはよう（朝）
+  goodnight: { w: 2, lead: 1, nite: 1, sec: 2.8, steps: [[0, 'a', { act: 'yawn', w: ['おやすみ〜', 'また あした'] }], [1.4, 'b', { act: 'wave2', w: ['おやすみ！', 'いい ゆめ みてね'] }]] },   // おやすみ（夜）
   // a が なぐさめる・b が 泣いていた子（whim.js の ずてっ の あと）
   comfort: { w: 0, sec: 3.6, steps: [[0, 'a', { act: 'pat', w: ['よしよし', 'だいじょうぶ？'] }], [0, 'b', { act: 'cry' }], [1.9, 'b', { act: 'shy', w: ['えへへ', 'ありがと'] }], [2.1, 'a', { f: 'hearts' }]] },
   // みんなで（group）：a の まわりに あつまる
   huddle: { w: 2, group: 1, cold: 1, sec: 5.4, steps: [[0, 'all', { act: 'huddle' }], [.2, 'a', { w: ['おしくら まんじゅう！', 'くっつこ〜'] }], [1.4, 'm', { w: ['ぎゅー', 'ぬくぬく', 'あったか〜'] }], [4.6, 'all', { hop: 1 }]] },
   circle: { w: 2, group: 1, sec: 5, steps: [[0, 'all', { act: 'step' }], [.2, 'a', { w: ['みんなで おどろ！', 'ララ〜'] }], [2.6, 'all', { act: 'spin' }], [2.8, 'm', { w: ['わ〜い', 'くるくる〜'] }]] },
   cheerup: { w: 1, group: 1, sec: 3.4, steps: [[0, 'a', { act: 'pump', w: ['きょうも がんばろ！', 'えい えい'] }], [.9, 'm', { act: 'cheer', w: ['おー！'] }], [2, 'all', { x: ['laugh', 1.2] }]] },
+  taiso: { w: 3, group: 1, morn: 1, sec: 6.4, steps: [[0, 'a', { w: ['あさの たいそう！', 'いっち に さん し！'] }], [.4, 'all', { act: 'stretch' }], [2.4, 'all', { act: 'squat' }], [5.6, 'all', { hop: 1 }]] },   // 朝の たいそう
+  chorus: { w: 1, group: 1, sec: 5, steps: [[0, 'a', { w: ['みんなで うたお！'] }], [.3, 'all', { act: 'sing' }], [3.6, 'all', { act: 'bounce' }], [3.7, 'm', { w: ['ラ〜♪', 'ルルル〜'] }]] },   // がっしょう
+  snowwar: { w: 1, group: 1, sec: 5.6, steps: [[0, 'a', { act: 'snowball', w: ['ゆきがっせん！'] }], [.8, 'm', { act: 'snowball', w: ['まけないぞ〜', 'えいっ'] }], [2.7, 'all', { f: 'snow', x: ['laugh', 1.4] }], [3.4, 'all', { act: 'laugh' }]] },   // みんなで 雪がっせん
+  parade: { w: 1, group: 1, sec: 4.4, steps: [[0, 'a', { w: ['ぎょうれつ ごっこ！', 'いっちに いっちに'] }], [.3, 'all', { act: 'march' }], [3.2, 'm', { w: ['いっちに！'] }], [3.3, 'all', { act: 'salute' }]] },   // 行進ごっこ
 };

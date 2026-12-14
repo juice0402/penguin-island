@@ -1,7 +1,9 @@
 // ペンギン島：しぐさ・表情・交流の 場面（?scene=）。scenes.js の SCENES に まぜる（12/14）
-// faces・faces2（表情を ならべる）・acts・acts2（しぐさを ならべて くりかえす）・friends（ふたりの 交流 4組）・huddle（みんなで おしくら まんじゅう）
+// faces・faces2（表情を ならべる）・acts・acts2・acts3・acts4（しぐさを ならべて くりかえす）・friends・friends2（ふたりの 交流 4組）・huddle（みんなで おしくら まんじゅう）・objs（物に むけた しぐさ）
 import { ctx } from './state.js';
-import { stand, village, addFriend } from './scenes.js';
+import { stand, village, addFriend, put, still } from './scenes.js';
+import { startObj } from './objact.js';
+import { OBJ, ALIAS } from './data/objacts.js';
 import { setExpr, FACE_KEYS } from './face.js';
 import { startAct } from './acts.js';
 import { startSocial } from './social.js';
@@ -27,10 +29,33 @@ export const SCENES_M = {
   faces2() { faces(FACE_KEYS.slice(9, 18)); },
   acts() { acts(['stretch', 'yawn', 'flap', 'wiggle', 'pose', 'roll', 'belly', 'think', 'cry']); },
   acts2() { acts(['sneeze', 'preen', 'balance', 'shy', 'pout', 'love', 'sing', 'clap', 'angel']); },
+  acts3() { acts(['march', 'peekaboo', 'snowball', 'plane', 'squat', 'twirl', 'salute', 'flop', 'hopscotch']); },
+  acts4() { acts(['count', 'airfish', 'tiptoe', 'scratch', 'sniff', 'wish', 'drum', 'oops', 'wings']); },
   // ふたりの 交流：ハイタッチ・すりすり・じゃんけん・ないしょ話
   friends() {
     const all = lineUp(9, 15), h = all.slice(1);
     for (const [k, a, b] of [['hi5', 0, 1], ['nuzzle', 2, 3], ['rps', 4, 5], ['whisper', 6, 7]]) { stand(h[b], ...h[a].stand.map((v, j) => v + (j ? 0 : 1))); startSocial(k, h[a], [h[b]]); }
+  },
+  friends2() {
+    const all = lineUp(9, 15), h = all.slice(1);
+    for (const [k, a, b] of [['snowfight', 0, 1], ['mimic', 2, 3], ['tickle', 4, 5], ['hug', 6, 7]]) { stand(h[b], ...h[a].stand.map((v, j) => v + (j ? 0 : 1))); startSocial(k, h[a], [h[b]]); }
+  },
+  // 物に むけた しぐさ（12/14（6））：6つの かざりの 前に 1人ずつ・4.6秒ごとに つぎの 流れ
+  objs() {
+    village(14); const G = ctx.G, B = G.bench; let n = 0;
+    while (G.helpers.length < 6) addFriend();
+    const bs = [['snowman', -3, 3], ['flag', 0, 3], ['flowerbed', 3, 3], ['icestatue', -3, 6], ['igloo', 0, 7], ['fence', 3, 6]].map(([t, dx, dy]) => still(put(t, B.x + dx, B.y + dy))).filter(Boolean);
+    const go = () => {
+      if (!ctx.G) return;
+      bs.forEach((b, i) => {
+        const h = G.helpers[i], k = ALIAS[b.type] || b.type; if (!h) return;
+        Object.assign(h, { carry: [], dish: null, target: null, objA: null, soc: null }); stand(h, b.x, b.y + b.h, Math.PI);
+        startObj(h, { k, x: b.x, y: b.y, w: b.w, h: b.h, ref: b }, n % OBJ[k].length);
+      });
+      n++;
+    };
+    go(); setInterval(go, 4600);
+    setTimeout(() => { ctx.camApi.follow({ x: G.gr.wx(B.x), y: 0, z: G.gr.wz(B.y + 5) }, 1); ctx.camApi.zoomBy(3.4); }, 200);
   },
   huddle() {
     const all = lineUp(6, 19.5), h = all.slice(1); setClock(19.5);

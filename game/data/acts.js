@@ -62,6 +62,53 @@ export const ACTS = {
   love: { sec: 2.4, x: ['love', 2.4], pose: () => ({ hz: .3, hx: -.15, ax: -1, alx: -1, az: .3, al: -.3 }), at: [[.3, { e: 'heart' }], [1.2, { e: 'heart' }]] },   // うっとり
   cheer: { sec: 1.4, x: ['joy', 1.4], pose: t => ({ az: 2.8, al: -2.8, py: A(S(t * 7)) * .2 }), at: [[.1, { s: 'わーい' }]] },                  // ばんざい
   bloom: { sec: 2.6, x: ['bliss', 2.6], pose: t => ({ hz: S(t * 2) * .25, az: .6, al: -.6, sy: 1 + S(t * 4) * .02 }), at: [[.3, { e: 'flower' }], [1.5, { e: 'flower' }]] },   // ほわ〜ん
+  // ── 12/14（6）ふやした ひとりの しぐさ（しょーくん「交流とか しぐさは もっと あっても いい」）──
+  march: { sec: 2.8, x: ['joy', 2.8], pose: (t, e) => { const k = S(t * 8); e.P.fl.position.y = M(0, k) * .12; e.P.fr.position.y = M(0, -k) * .12; return { ax: k * .9, alx: -k * .9, az: .15, al: -.15, hx: -.15, sy: 1.04 }; },
+    at: [[.1, { s: 'いっちに' }], [1.5, { s: 'いっちに' }]] },                                                                                     // 行進
+  peekaboo: { sec: 2.4, pose: t => t < 1.4 ? { ax: -2.3, alx: -2.3, az: .35, al: -.35, hx: .2 } : { az: 2.2, al: -2.2, py: t < 1.7 ? .1 : 0, hx: -.2 },
+    at: [[.2, { s: 'いない いない…' }], [1.4, { s: 'ばあ！', x: ['laugh', 1] }]] },                                                              // いない いない ばあ
+  count: { sec: 3.2, x: ['focus', 2.6], pose: t => ({ ax: -1, alx: -1, az: .3, al: -.3, hz: S(t * 2) * .2, hx: (t % .8) < .15 ? .15 : 0 }),
+    at: [[.1, { s: 'いち' }], [.9, { s: 'に' }], [1.7, { s: 'さん…' }], [2.6, { e: 'ques', x: ['dizzy', .8] }]] },                              // かぞえて わからなくなる
+  airfish: { sec: 3.2, pose: t => t < 2.2 ? { ax: -1.1 + S(t * 3) * .1, hx: .18, hy: S(t * .8) * .15 } : { ax: -2.6, py: t < 2.5 ? .15 : 0, lx: -.15 },
+    at: [[.3, { s: 'つれるかな〜' }], [2.2, { s: 'くいっ', e: 'lines', x: ['wow', .6] }], [2.6, { e: 'dots', x: ['pout', .8] }]] },             // エアつり（なにも つれない）
+  snowball: { sec: 2.6, pose: t => t < 1.2 ? { lx: .55, hx: .3, ax: -1 + S(t * 14) * .3, alx: -1 - S(t * 14) * .3 } : t < 1.6 ? { ax: 2.4, az: .3, lx: -.1, hx: -.2 } : { ax: -2.2, az: .3, lx: .2, hx: -.1 },
+    at: [[.2, { s: 'ころころ' }], [1.6, { s: 'えいっ', f: 'snow' }], [2.1, { e: 'spark', x: ['smug', .6] }]] },                                 // 雪玉を なげる
+  pon: { sec: 2.2, x: ['bliss', 2.2], pose: t => ({ ax: -.6 + M(0, S(t * 10)) * .25, alx: -.6 + M(0, -S(t * 10)) * .25, az: .25, al: -.25, sy: 1.04, lx: -.12 }), at: [[.1, { s: 'ぽんぽこ' }], [1.2, { e: 'note' }]] },   // おなか ぽんぽこ（まんぷく）
+  tiptoe: { sec: 2.6, x: ['stare', 2.2], pose: (t, e) => { e.P.fl.position.y = e.P.fr.position.y = .06; return { sy: 1.1, az: 1.6, al: -1.6, hy: S(t * 2.4) * .7, lx: -.05 }; }, at: [[.2, { s: 'そ〜っ' }]] },   // つまさきで そ〜っ
+  plane: { sec: 2.8, x: ['joy', 2.8], pose: (t, e) => { e.P.piv.rotation.z = S(t * 3) * .3; return { az: 1.55, al: -1.55, lx: .45, hx: -.4 }; }, at: [[.2, { s: 'ぶーん' }], [1.6, { s: 'ぶーん' }]] },   // ひこうき
+  shiver: { sec: 2, x: ['cold', 2], pose: (t, e) => { e.P.piv.rotation.z = S(t * 55) * .07; return { ax: -.8, alx: -.8, az: .45, al: -.45, sy: .94, hx: .2 }; }, at: [[.1, { s: 'ぶるぶる' }]] },   // ぶるぶる
+  blow: { sec: 2.4, x: ['cold', 2.2], pose: t => ({ ax: -2, alx: -2, az: .3, al: -.3, hx: .25, sy: 1 + M(0, S(t * 4)) * .03 }), at: [[.3, { s: 'はぁ〜' }], [1.4, { s: 'はぁ〜' }]] },   // つばさに 息
+  scratch: { sec: 1.8, x: ['shy', 1.6], pose: t => ({ ax: -2.6, az: 1 + S(t * 18) * .2, hz: -.2, hx: -.05 }), at: [[.2, { s: 'ぽりぽり' }]] },   // あたまを かく
+  sniff: { sec: 2.4, pose: t => ({ hx: -.35 + S(t * 14) * .06, hy: S(t * 1.6) * .6, lx: .1 }), at: [[.1, { s: 'くんくん' }], [1.8, { e: 'ques' }]] },   // くんくん
+  wish: { sec: 2.8, x: ['bliss', 2.8], pose: () => ({ ax: -1.6, alx: -1.6, az: .45, al: -.45, hx: .25 }), at: [[.3, { s: 'むむむ…' }], [2.2, { e: 'spark' }]] },   // おいのり
+  squat: { sec: 3, x: ['focus', 3], pose: t => { const k = M(0, S(t * 4.2)); return { sy: 1 - k * .14, py: -k * .06, ax: -1.4 * k, alx: -1.4 * k, lx: k * .15 }; },
+    at: [[.1, { s: 'いち' }], [1.6, { s: 'に〜' }], [2.7, { e: 'sweat' }]] },                                                                // スクワット
+  twirl: { sec: 2.6, x: ['bliss', 2.6], pose: (t, e, dt) => { e.face += dt * 4; e.P.fl.position.y = .12; return { az: 2.4, al: -1.2, hx: -.2, sy: 1.06 }; }, at: [[.3, { e: 'flower' }]] },   // バレエで くるり
+  drum: { sec: 2.4, x: ['laugh', 2.4], pose: t => ({ ax: -.5 + M(0, S(t * 16)) * .35, alx: -.5 + M(0, -S(t * 16)) * .35, az: .3, al: -.3, lx: -.1, hx: -.1 }), at: [[.1, { s: 'ぽこぽこ' }], [1.3, { e: 'note' }]] },   // おなか だいこ
+  salute: { sec: 1.6, x: ['smug', 1.6], pose: () => ({ ax: -2.5, az: 1.1, sy: 1.07, hx: -.1 }), at: [[.15, { s: 'ビシッ' }]] },              // けいれい
+  oops: { sec: 2, pose: t => ({ ax: -2.6, az: .8, hx: t < .5 ? .2 : -.2, lx: .05 }), at: [[.2, { s: 'あちゃ〜', x: ['sad', 1.2] }], [1.2, { e: 'sweat', x: ['shy', .8] }]] },   // あちゃ〜（ぺちっ）
+  hugself: { sec: 2.6, x: ['bliss', 2.6], pose: t => ({ ax: -.9, alx: -.9, az: -.15, al: .15, hz: S(t * 2.5) * .2, sy: .97 }), at: [[.3, { s: 'ぬくぬく' }], [1.5, { e: 'heart' }]] },   // じぶんを ぎゅー
+  flop: { sec: 3.2, pose: t => t < .3 ? { sy: 1.05 } : t < 2.4 ? { lx: 1.4, py: .18, az: 1.5, al: -1.5, hx: -.2 } : { sy: 1.05, hx: -.15 },
+    at: [[.3, { s: 'ばたん', f: 'snow' }], [1.1, { s: 'きゅ〜', x: ['dizzy', 1.2] }], [2.4, { e: 'spark', x: ['joy', .8] }]] },                 // ばたんきゅ〜 → ふっかつ
+  wings: { sec: 2.4, x: ['stare', 1.8], pose: t => t < 1.2 ? { az: 1.6, hy: -.6, hx: .2 } : { al: -1.6, hy: .6, hx: .2 }, at: [[.2, { e: 'ques' }], [1.9, { e: 'idea', x: ['joy', .6] }]] },   // つばさを しげしげ
+  hopscotch: { sec: 2.6, x: ['joy', 2.6], pose: (t, e) => { e.P.fl.position.y = (t / .65 | 0) % 4 < 2 ? .1 : 0; return { py: A(S(t / .65 * Math.PI)) * .2, az: 1.2, al: -1.2 }; },
+    at: [[0, { s: 'けん' }], [.65, { s: 'けん' }], [1.3, { s: 'ぱっ！' }], [1.95, { e: 'note' }]] },                                         // けんけんぱ
+  rock: { sec: 3.2, x: ['sing', 3.2], pose: (t, e) => { e.P.piv.rotation.z = S(t * 3.6) * .14; return { hz: S(t * 3.6) * .25, az: .6, al: -.6 }; }, at: [[.4, { e: 'note' }], [2, { e: 'note' }]] },   // ゆらゆら リズム
+  gaze: { sec: 4.4, x: ['bliss', 3.6], pose: t => ({ hx: -.2, hy: S(t * .45) * .5, sy: .98, az: .15, al: -.15 }), at: [[2.2, { s: 'ほ〜っ' }]] },   // ぼーっと する（ゆったり）
+  // ── 物に むけた しぐさ（game/objact.js・data/objacts.js）──
+  knock: { sec: 1.4, pose: t => ({ ax: -1.6 + M(0, S(t * 14)) * .5, az: .2, lx: .1 }) },                                                     // コンコン
+  warm: { sec: 3, x: ['bliss', 3], pose: t => ({ ax: -1.3, alx: -1.3, az: .3 + S(t * 3) * .06, al: -.3, lx: .1, hx: .05 }) },                // 手を かざす
+  lookup: { sec: 2.4, pose: t => ({ hx: -.85, lx: -.12, az: .3, al: -.3, hy: S(t * .6) * .15 }) },                                          // 見上げる
+  push: { sec: 1.8, pose: (t, e) => { e.P.piv.rotation.z = S(t * 20) * .04; return { ax: -1.5, alx: -1.5, az: .2, al: -.2, lx: .3 + S(t * 8) * .05 }; } },   // ぐいっと おす
+  polish: { sec: 2, pose: t => ({ ax: -1.3 + S(t * 12) * .25, az: .3 + S(t * 12) * .25, lx: .12, hx: .2 }) },                               // みがく
+  hug: { sec: 2.4, pose: () => ({ ax: -1.3, alx: -1.3, az: -.1, al: .1, lx: .2, hz: .3 }) },                                                 // ぎゅっ
+  lick: { sec: 1.2, pose: t => ({ lx: .3, hx: .35 + (t > .3 && t < .6 ? .2 : 0) }) },                                                        // ぺろっ
+  leanon: { sec: 3.4, x: ['bliss', 3], pose: () => ({ lx: -.18, hz: -.25, az: .5, al: -.2, sy: .97 }) },                                     // もたれる
+  toss: { sec: 1.4, pose: t => t < .5 ? { ax: 2.2, lx: -.1, hx: -.2 } : { ax: -2.2, lx: .2, hx: -.2 } },                                     // ぽいっと なげる
+  tend: { sec: 2.4, pose: t => ({ ax: -1.6, alx: -1.6, az: .2, al: -.2, lx: .35, hx: .4, hz: S(t * 3) * .15 }) },                            // そっと のぞきこむ・水やり
+  rattle: { sec: 1.8, pose: (t, e) => { e.P.piv.rotation.z = S(t * 30) * .08; return { ax: -1.5, alx: -1.5, az: .2, al: -.2, lx: .2 + S(t * 30) * .06 }; } },   // ゆさゆさ
+  dip: { sec: 1.6, pose: (t, e) => { const k = t > .3 && t < 1; e.P.fr.position.z = k ? .2 : .05; e.P.fr.position.y = k ? .06 : 0; return { lx: -.1, az: 1, al: -1 }; }, end: feet0 },   // 足を ちょんと
+  helm: { sec: 2.4, pose: t => ({ ax: -1.5 + S(t * 4) * .5, alx: -1.5 - S(t * 4) * .5, az: .3, al: -.3, lx: .1 }) },                         // 舵を まわす
   // ── ふたりの しぐさ（game/social.js）──
   hi5: { sec: 1.3, pose: t => t < .55 ? { az: 2.4, al: -2.4, lx: -.05 } : { az: 2.7, al: -2.7, lx: .12, py: t < .8 ? .08 : 0 } },              // ハイタッチ
   lean: { sec: 3, pose: () => ({ lx: .22, hz: .32, hx: .1, az: .35, al: -.35 }) },                                                             // すりすり
@@ -78,9 +125,13 @@ export const ACTS = {
 // なかまが ひとりで する しぐさ（whim.js）。[名前, おもさ]
 export const SOLO = [['stretch', 2], ['look', 2], ['tilt', 1], ['yawn', 1], ['sneeze', 1], ['preen', 2], ['flap', 1], ['wiggle', 1], ['spin', 1], ['bounce', 1], ['kick', 1],
   ['hum', 2], ['sky', 1], ['pose', 1], ['balance', 1], ['roll', 1], ['belly', 1], ['think', 1], ['peek', 1], ['shy', 1], ['hiccup', 1], ['sing', 1], ['love', 1], ['step', 1],
-  ['slip', 1], ['angel', 1], ['peck', 1], ['bloom', 1], ['doze', 1]];
-export const COLD = ['stomp', 'shake', 'sneeze'];     // 夜・朝・ふぶき
-export const AFTER = ['wipe', 'pump', 'stretch'];     // しごとの あと
-export const QUICK = ['look', 'tilt', 'stretch', 'peck', 'turn', 'sky', 'kick', 'shake', 'flap', 'wiggle', 'bounce'];   // 歩いて ついた とき
+  ['slip', 1], ['angel', 1], ['peck', 1], ['bloom', 1], ['doze', 1],
+  ['march', 1], ['peekaboo', 1], ['count', 1], ['airfish', 1], ['snowball', 1], ['tiptoe', 1], ['plane', 1], ['scratch', 1], ['sniff', 1], ['wish', 1],
+  ['squat', 1], ['twirl', 1], ['drum', 1], ['salute', 1], ['oops', 1], ['hugself', 1], ['flop', 1], ['wings', 1], ['hopscotch', 1], ['rock', 1], ['gaze', 2]];
+export const COLD = ['stomp', 'shake', 'sneeze', 'shiver', 'blow', 'hugself'];     // 夜・朝・ふぶき
+export const AFTER = ['wipe', 'pump', 'stretch', 'flop', 'squat'];                 // しごとの あと
+export const FULL = ['pon', 'drum', 'rock'];                                       // おなか いっぱい
+export const QUICK = ['look', 'tilt', 'stretch', 'peck', 'turn', 'sky', 'kick', 'shake', 'flap', 'wiggle', 'bounce', 'sniff', 'scratch', 'salute', 'wings'];   // 歩いて ついた とき
 // リーダーが ぼんやり 立っている とき（しゃべらない・acts.js）
-export const LEAD = ['look', 'stretch', 'yawn', 'preen', 'hum', 'tilt', 'sky', 'flap', 'wiggle', 'kick', 'peck', 'balance', 'think', 'spin', 'pose', 'bloom', 'turn', 'sneeze'];
+export const LEAD = ['look', 'stretch', 'yawn', 'preen', 'hum', 'tilt', 'sky', 'flap', 'wiggle', 'kick', 'peck', 'balance', 'think', 'spin', 'pose', 'bloom', 'turn', 'sneeze',
+  'march', 'plane', 'scratch', 'sniff', 'salute', 'hopscotch', 'rock', 'wings', 'twirl', 'snowball', 'airfish', 'gaze', 'tiptoe'];

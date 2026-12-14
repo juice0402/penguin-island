@@ -19,7 +19,8 @@ import { evNow } from './events.js';
 import { sapDrop } from './plant.js';
 import { contestCatch, contestOn } from './contest.js';
 import { greet } from './talk.js';
-import { whim, updWhim } from './whim.js';
+import { whim, updWhim, whimP } from './whim.js';
+import { objArrive } from './objact.js';
 import { quickAct } from './acts.js';
 import { socialArrive } from './social.js';
 import { emote } from './emote.js';
@@ -230,7 +231,7 @@ export function think(h) {
   if (lifeThink(h)) return;
   if (h.dish && goAdj(h, G.table.x, G.table.y, 'serve')) return;
   // きまぐれ（12/14 しょーくん「ずっと お仕事じゃなくて 気まぐれ・五分五分」）：手が あいたら TUNE.whimChance で あそぶ・ぶらぶら・おひるね・おどる（whim.js・つぎは 仕事へ）
-  if (!h.carry.length && !h.rested && !contestOn() && ctx.rnd() < TUNE.whimChance) { h.rested = true; whim(h, wander); return; }
+  if (!h.carry.length && !h.rested && !contestOn() && ctx.rnd() < whimP()) { h.rested = true; whim(h, wander); return; }
   h.rested = false;
   const b = h.job && h.job.b;
   if (b && b.site && h.carry.length && goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'site')) return;
@@ -289,6 +290,7 @@ function arriveH(h) {
   const tg = h.target, G = ctx.G;
   if (!tg || tg.kind === 'walk') { h.state = 'idle'; h.t = .6 + ctx.rnd(); if (tg && !h.soc && ctx.rnd() < .3) quickAct(h); return; }   // ついたら ときどき しぐさ（acts.js）
   if (tg.kind === 'meet' || tg.kind === 'chase' || tg.kind === 'follow') { socialArrive(h); return; }   // 交流（social.js）
+  if (tg.kind === 'obj') { objArrive(h); return; }                                                      // 物に むけた しぐさ（objact.js）
   if (arriveLife(h)) return;
   if (tg.kind === 'eat' || tg.kind === 'play') { think(h); return; }
   if (arriveCarry(h, think)) return;
