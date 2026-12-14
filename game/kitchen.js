@@ -13,6 +13,7 @@ import { allEnts } from './penguins.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
 import { emote, hop as joyHop } from './emote.js';
+import { cheer } from './acts.js';
 
 const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テーブルの皿の場所
 const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
@@ -203,7 +204,7 @@ export function addNigi(n) {
 function levelUp() {
   const G = ctx.G;
   if (BY_LV[G.lv]) G.driftQ.push(BY_LV[G.lv]);
-  jingle('lvup'); joyHop(G.player);   // うれしくて はねる
+  jingle('lvup'); joyHop(G.player); cheer(G.player.pos, 8);   // うれしくて はねる・そばの なかまも
   const nb = Object.values(BUILDINGS).filter(b => b.lv === G.lv && (!b.need || G.unlock.has(b.need))).map(b => b.name);
   ctx.fx.toast('にぎわい Lv' + G.lv + '！' + (nb.length ? ' 新しい建物' : ''));
   if (nb.length) document.getElementById('buildBtn').classList.add('new');

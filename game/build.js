@@ -16,6 +16,7 @@ import { cutDeco, removeIce } from './world.js';
 import { stageUp } from './stage.js';
 import { STAGES } from './data/stages.js';
 import { sproutSize } from './plant.js';
+import { cheer } from './acts.js';
 
 // 回したときの大きさ [横, 縦]
 export const dims = (def, rot) => rot % 2 ? [def.h, def.w] : [def.w, def.h];
@@ -176,7 +177,7 @@ export function finish(b, quiet) {
   if (b.def.plant) { b.day ??= ctx.G.day; sproutSize(b); }   // 苗木：植えた日（TUNE.sapDays 日で 木に・plant.js）
   // はじめて建てた物は にぎわい+1
   if (!quiet && !ctx.G.unlock.has('b_' + b.type)) { ctx.G.unlock.add('b_' + b.type); addNigi(1); }
-  if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); }
+  if (!quiet) { sfx('done', b.g.position); b.pop = .6; ctx.fx.chips(b.g.position, 0xffffff, 16, 1.6); ctx.fx.hearts(b.g.position); ctx.fx.toast(b.def.name + 'が できた！'); cheer(b.g.position); }   // そばの なかまが はくしゅ（acts.js）
   if (b.def.big && !quiet) stageUp(b);
   updHud();
 }

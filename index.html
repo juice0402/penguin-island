@@ -12,14 +12,18 @@
   <div id="fx"></div>
   <header id="hud">
     <div class="hbar">
-      <button type="button" id="pill" class="glass dark" aria-expanded="false" aria-controls="more" aria-label="島のようす（タップで くわしく）"><span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle id="lvArc" cx="18" cy="18" r="15.5" pathLength="100"/></svg><small>Lv</small><b id="lvNum">1</b></span><span class="sw"><span class="stats" id="stats"></span></span></button>
+      <button type="button" id="pill" class="glass dark" aria-expanded="false" aria-controls="more" aria-label="島のようす（タップで くわしく）"><span class="ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle id="lvArc" cx="18" cy="18" r="15.5" pathLength="100"/></svg><small>Lv</small><b id="lvNum">1</b></span><span class="pinfo"><b id="pStg">ひとりぐらし</b><span class="bar"><i id="pFill"></i></span></span></button>
+      <button type="button" id="bagBtn" class="glass rnd" aria-expanded="false" aria-controls="bag" aria-label="もちもの"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8V5.8a3.4 3.4 0 0 1 6.8 0V8" fill="none" stroke="#7a4f2c" stroke-width="1.9" stroke-linecap="round"/><rect x="3.8" y="7.4" width="16.4" height="14" rx="4.6" fill="#c98a4b"/><path d="M3.8 12V11.4a4 4 0 0 1 4-4h8.4a4 4 0 0 1 4 4V12Q12 15.2 3.8 12Z" fill="#a96f38"/><rect x="10.3" y="11.6" width="3.4" height="3.4" rx="1" fill="#ffd36a"/></svg><span>もちもの</span><i id="bagDot" hidden></i></button>
       <button type="button" id="tuneBtn" class="glass">調整</button>
     </div>
     <div id="more" class="glass dark" hidden>
       <div class="mrow"><span id="lv">にぎわい Lv1</span><span class="stg">島 <b id="stg">ひとりぐらし</b></span></div>
       <div class="mbar"><div class="bar"><i id="barFill"></i></div><small id="nigiNext"></small></div>
-      <div class="mitems" id="mItems"></div>
-      <div class="mrow sub"><span>なかま <b id="s_peng">0</b></span><span>作った料理 <b id="s_made">0</b></span></div>
+      <div class="mrow sub"><span>なかま <b id="s_peng">0</b></span><span>おうち <b id="mn_home">0</b></span><span>作った料理 <b id="s_made">0</b></span></div>
+    </div>
+    <div id="bag" class="glass dark" hidden>
+      <div class="mrow"><span>もちもの</span><span class="stg">1つ <b id="bagCap">20</b> まで</span></div>
+      <div class="bitems" id="bagItems"></div>
     </div>
   </header>
   <div id="mood" aria-hidden="true"></div>

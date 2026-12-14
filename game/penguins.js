@@ -5,6 +5,8 @@ import { peng, setRoleLook } from './models/penguin.js';
 import { item } from './models/items.js';
 import { hasTool } from './craft.js';
 import { waveTalk } from './talk.js';
+import { updFace } from './face.js';
+import { actPose } from './acts.js';
 
 export const allEnts = () => [ctx.G.player, ...ctx.G.helpers];
 export const tileOf = e => ctx.G.gr.tileAt(e.pos.x, e.pos.z);
@@ -52,8 +54,8 @@ export function animEnt(e, dt) {
   else { let da = e.face - P.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); P.root.rotation.y += da * Math.min(1, dt * 12); }
   // まばたき（ねているときは目をとじる）
   e.blink -= dt; if (e.blink <= 0) e.blink = 2 + ctx.rnd() * 3;
-  const shut = st === 'sleep' || e.nap > 0 || (st === 'wake' && e.t > .9) || e.blink < .12;
-  for (const ey of P.eyes) ey.scale.y += ((shut ? .15 : 1) - ey.scale.y) * Math.min(1, dt * 30);
+  const hard = st === 'sleep' || e.nap > 0 || (st === 'wake' && e.t > .9);
+  updFace(e, dt, tt, hard || e.blink < .12, hard);   // 表情（face.js）
   // なかまは、リーダーが近くを通ると 手をふる
   if (!isP) {
     e.waveCd -= dt; const pl = G.player.pos;
@@ -103,6 +105,7 @@ export function animEnt(e, dt) {
     else if (p.type === 'ball') { if (e.throwT > 0) { ax = -2.8 + (.35 - e.throwT) * 9; } else { lx = .25; az = .6; al = -.6; } }
     else { hy = Math.sin(tt * .6) * .6; hx = -.15; py = -.04; }                                   // 海を ながめる
   } else if (st === 'idle' && !holding) { hy = Math.sin(tt * .7) * .45 * (Math.sin(tt * .23) > 0 ? 1 : 0); }
+  if (e.act) ({ ax = ax, az = az, alx = alx, al = al, lx = lx, py = py, hx = hx, hy = hy, hz = hz, sy = sy } = actPose(e, tt, dt) || {});   // しぐさ（acts.js）
   if (e.wave > 0) { az = 2.5 + Math.sin(tt * 16) * .35; hz = .12; }
   if (e.joy > 0) { py = Math.max(py, Math.sin(Math.min(1, e.joy) * Math.PI) * .35); az = 2.6; al = -2.6; }
   if (e.nod > 0) hx = Math.max(0, Math.sin((1 - e.nod / .8) * Math.PI * 4)) * .5;   // うなずく（2回・emote.js の nod）

@@ -21,6 +21,7 @@ import { whyIdle, workTick, workOf, autoInfo } from './works.js';
 import { endPlay } from './yuge.js';
 import { tapTraveler } from './traveler.js';
 import { nod, emote } from './emote.js';
+import { poke } from './acts.js';
 
 const rest = P => { P.state = 'idle'; P.target = null; endPlay(P); };
 
@@ -116,7 +117,7 @@ export function onTapWorld(cx, cy) {
   const G = ctx.G, gr = G.gr, P = G.player, fx = ctx.fx;
   const pk = ctx.camApi.pick(ctx.stage.renderer.domElement, G.pick, cx, cy);
   if (!pk) return;
-  if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
+  if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); poke(pk.h); return; }   // なかまの はんのう（acts.js）
   if (pk.kind === 'seal') { tapSeal(); return; }   // できごとの アザラシ
   if (pk.kind === 'boat') { closePanel(); closeCraft(); tapBoat(); return; }   // 行商の舟
   if (pk.kind === 'traveler') { tapTraveler(); return; }   // 旅のペンギン
