@@ -92,7 +92,7 @@ button.glass{font:inherit;cursor:pointer}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
 .mrow.sub{font-weight:600;font-size:12px;margin-top:9px;padding-top:8px;border-top:1px solid var(--lnS)}
 .mrow b{font-weight:800;font-variant-numeric:tabular-nums}
-.mrow.stg{margin-top:6px;font-weight:600;font-size:12px}
+.mrow .stg{font-weight:600;font-size:12px;white-space:nowrap}
 .mbar{display:flex;align-items:center;gap:8px;margin-top:6px}
 .bar{flex:1;height:6px;background:var(--trk);overflow:hidden;border-radius:999px}
 .bar i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
