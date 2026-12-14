@@ -193,7 +193,7 @@ button.glass{font:inherit;cursor:pointer}
 .bc.done small::after{content:' ✓';color:var(--acc2);font-weight:800}
 /* 建てるの タブ（くらし・工房・かざり・大工事）。ひし形は まだ 建てていない 新しい物 */
 .tabs{display:flex;gap:4px;margin-bottom:7px}
-.tabs button{flex:1;min-height:32px!important;font-size:12px;padding:0 4px!important;white-space:nowrap}
+.tabs button{flex:1;min-height:44px!important;font-size:12px;padding:0 4px!important;white-space:nowrap}
 .tabs i{display:inline-block;width:7px;height:7px;margin-left:3px;vertical-align:1px;background:var(--gold);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .tbar{display:flex;gap:6px;margin-top:8px}
 .tbar button{flex:1}
