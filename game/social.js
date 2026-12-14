@@ -10,26 +10,29 @@ import { startAct, doEv, free, dist, lookAt, one, linger } from './acts.js';
 import { goAdj, goTo } from './jobs.js';
 import { tileOf } from './penguins.js';
 import { speak, speakLater } from './talk.js';
+import { personaOf } from './data/persona.js';
+import { amp } from './persona.js';
 
 const rnd = makeRnd(19), ON = [];   // ON：進んでいる 交流
 const isP = e => e === ctx.G.player;
 const WALK = { meet: 1, chase: 1, follow: 1 };
-const pickW = list => { let n = rnd() * list.reduce((s, [, d]) => s + d.w, 0); for (const [k, d] of list) if ((n -= d.w) <= 0) return k; return list[0]?.[0]; };
+// m：さそう 子の 性格の おもさ（data/persona.js の social・12/15）
+const pickW = (list, m = {}) => { const w = ([k, d]) => d.w * amp(m[k]); let n = rnd() * list.reduce((s, q) => s + w(q), 0); for (const q of list) if ((n -= w(q)) <= 0) return q[0]; return list[0]?.[0]; };
 const kinds = (lead, group, c) => Object.entries(SOCIAL).filter(([, d]) => d.w && (!lead || d.lead) && !!d.group === group && (!d.cold || c >= 18 || c < 8.5)
   && (!d.morn || (c >= 6 && c < 9.5)) && (!d.nite || c >= 18.5 || c < 5));
 const hold = e => { if (!isP(e)) { e.state = 'idle'; e.path = []; e.t = 99; } };
 
 // さそう（whim.js）。あいてが いなければ false
 export function trySocial(h) {
-  const G = ctx.G, P = G.player, c = G.clock;
+  const G = ctx.G, P = G.player, c = G.clock, m = personaOf(h)?.social;
   if (P.moving && dist(h, P) < 5 && rnd() < .25) return follow(h);
   const hs = G.helpers.filter(o => o !== h && free(o) && dist(o, h) < 4.5).sort((a, b) => dist(a, h) - dist(b, h));
-  if (hs.length >= 2 && rnd() < .3) { const k = pickW(kinds(false, true, c)); if (k && meet(h, k, hs.slice(0, 4))) return true; }
+  if (hs.length >= 2 && rnd() < .3) { const k = pickW(kinds(false, true, c), m); if (k && meet(h, k, hs.slice(0, 4))) return true; }
   // リーダーは ときどき（12秒に 1回まで・ずっと 来ると うるさい）
   const lead = free(P) && dist(P, h) < 4.5 && ctx.t - (P.socAt ?? -99) > 12 && rnd() < (hs.length ? .25 : .5);
   const b = lead ? P : hs[0]; if (!b) return false;
   if (lead) P.socAt = ctx.t;
-  const k = pickW(kinds(lead, false, c));
+  const k = pickW(kinds(lead, false, c), m);
   return !!k && meet(h, k, [b]);
 }
 

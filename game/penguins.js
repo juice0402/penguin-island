@@ -8,13 +8,14 @@ import { waveTalk } from './talk.js';
 import { updFace } from './face.js';
 import { actPose } from './acts.js';
 import { TUNE } from './data/tune.js';
+import { newKeep } from './persona.js';
 
 export const allEnts = () => [ctx.G.player, ...ctx.G.helpers];
 export const tileOf = e => ctx.G.gr.tileAt(e.pos.x, e.pos.z);
 export function faceTo(e, x, y) { const gr = ctx.G.gr; e.face = Math.atan2(gr.wx(x) - e.pos.x, gr.wz(y) - e.pos.z); }
 
-export function mkEnt(kind, x, y) {
-  const P = peng(kind), G = ctx.G;
+export function mkEnt(kind, x, y, lk) {
+  const P = peng(kind, lk), G = ctx.G;
   const e = {
     P, kind, pos: P.root.position, path: [], carry: [], state: 'idle', t: .4, face: 0, target: null, stand: [x, y],
     role: null, moving: false, pop: 0, ph: ctx.rnd() * 10, vx: 0, vz: 0, hold: 0, slide: false, spray: 0,
@@ -26,9 +27,11 @@ export function mkEnt(kind, x, y) {
 
 export function setRole(e, r) { e.role = r; setRoleLook(e.P, r); }
 
-export function mkHelper(x, y, role) {
-  const G = ctx.G, e = mkEnt('helper', x, y); setRole(e, role);
+// keep：性格と 見た目 { pe, lk }（セーブから）。ないときは persona.js の newKeep で きめる（12/15 なかまの 個性）
+export function mkHelper(x, y, role, keep) {
+  const G = ctx.G, K = newKeep(keep), e = mkEnt('helper', x, y, K.lk); setRole(e, role);
   Object.assign(e, {
+    pe: K.pe, lk: K.lk,
     name: NAMES[G.named++ % NAMES.length], auto: true, hunger: .2 + ctx.rnd() * .3, grumble: 6, zz: 0,
     wakeAt: 6 + ctx.rnd() * .9, home: null, inside: null, job: null, dish: null,
   });

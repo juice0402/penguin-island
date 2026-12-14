@@ -10,6 +10,7 @@ import { startSocial } from './social.js';
 import { setClock } from './life.js';
 import { WEAR } from './data/wear.js';
 import { putOn, openWear } from './wear.js';
+import { nextKeep } from './persona.js';
 
 // なかまを n 人に して、作業台の 前に 3人ずつ 1マス おきに ならべる（リーダーが 左上）
 function lineUp(n, hour = 10) {
@@ -33,7 +34,14 @@ function wearSet(n) {
   by('neck').forEach((w, i) => putOn(all[(i + 3) % 9], 'neck', w.id));
   by('eye').forEach((w, i) => putOn(all[(i + 6) % 9], 'eye', w.id));
 }
+// なかまの 個性（12/15）：9人に 見た目を きめて ならべる（体の色 9つ・目 6つ・まゆげ 6つ・性格 6つ が ぜんぶ 出る）
+const KOSEI = [['nonbiri', [1, 3, 3, 0, 0, 0]], ['genki', [6, 4, 2, 1, 2, 0]], ['kuishin', [3, 0, 5, 0, 1, 1]], ['shikkari', [2, 2, 4, 0, 0, 0]], ['hazukashi', [5, 5, 3, 2, 2, 0]],
+  ['ochame', [7, 4, 5, 1, 0, 1]], ['genki', [4, 0, 1, 2, 1, 0]], ['nonbiri', [8, 1, 0, 0, 2, 0]], ['shikkari', [9, 2, 2, 0, 0, 0]]];
+const kosei = () => { nextKeep.length = 0; for (const [pe, lk] of KOSEI) nextKeep.push({ pe, lk }); const all = lineUp(10); nextKeep.length = 0; return all; };
 export const SCENES_M = {
+  kosei() { kosei(); },
+  // 個性 と 表情（まゆげが 表情に ついていく）
+  kosei2() { kosei().slice(1).forEach((e, i) => setExpr(e, ['wow', 'sad', 'pout', 'joy', 'sleepy', 'cry', 'stare', 'smug', 'cold'][i], 999)); },
   faces() { faces(FACE_KEYS.slice(0, 9)); },
   faces2() { faces(FACE_KEYS.slice(9, 18)); },
   acts() { acts(['stretch', 'yawn', 'flap', 'wiggle', 'pose', 'roll', 'belly', 'think', 'cry']); },

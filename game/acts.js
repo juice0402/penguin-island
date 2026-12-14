@@ -11,6 +11,7 @@ import { setExpr } from './face.js';
 import { emote } from './emote.js';
 import { speak } from './talk.js';
 import { evNow } from './events.js';
+import { soloOf } from './persona.js';
 
 const rnd = makeRnd(17);   // ゲームの 乱数とは べつ（見た目だけ）
 export const one = a => a[Math.floor(rnd() * a.length)];
@@ -61,7 +62,7 @@ export function free(o) {
 export function soloAct(h) {
   const G = ctx.G, c = G.clock, cold = evNow() === 'storm' || c >= 19 || c < 8;
   const k = cold && rnd() < .4 ? one(COLD) : h.hunger > .8 && rnd() < .5 ? 'rub' : h.hunger < .15 && rnd() < .25 ? one(FULL)
-    : h.workedAt && ctx.t - h.workedAt < 8 && rnd() < .4 ? one(AFTER) : pickW(SOLO);
+    : h.workedAt && ctx.t - h.workedAt < 8 && rnd() < .4 ? one(AFTER) : pickW(soloOf(h));   // 性格で よく する しぐさ（12/15）
   h.state = 'idle'; h.path = []; h.t = ACTS[k].sec + linger(); startAct(h, k);
 }
 // きまぐれの あとの ひと息（12/14（6）しょーくん「もう少し ゆったり」）

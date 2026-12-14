@@ -16,6 +16,7 @@ import { updStock, stockCapOf, addOver, serve, addStock } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
 import { updHud, hint } from './hud.js';
 import { sproutSize, plantedField } from './plant.js';
+import { keepOfName } from './persona.js';
 
 const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
 const q = new URLSearchParams(location.search);
@@ -54,7 +55,7 @@ export function snapshot() {
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0, b.def.plant ? b.day ?? G.day : 0]),   // 7つめ＝トントンの進み・8つめ＝苗木を 植えた日
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
-    h: G.helpers.map(h => ({ n: h.name, r: 'cRole' in h ? h.cRole : h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1, w: h.wear || null })),
+    h: G.helpers.map(h => ({ n: h.name, r: 'cRole' in h ? h.cRole : h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1, w: h.wear || null, pe: h.pe, lk: h.lk })),
     pw: P.wear || null,   // きせかえ（12/15・{ head, neck, eye }）
   };
 }
@@ -132,7 +133,7 @@ export function loadGame() {
   for (const h of G.helpers) { G.world.remove(h.P.root); const i = G.pick.indexOf(h.P.root); if (i >= 0) G.pick.splice(i, 1); }
   G.helpers.length = 0;
   for (const d of s.h) {
-    const h = mkHelper(...near(...d.t), d.r); Object.assign(h, { name: d.n, auto: d.a, hunger: d.hu, home: blds[d.home] || null }); applyWear(h, d.w);
+    const h = mkHelper(...near(...d.t), d.r, d.lk ? { pe: d.pe, lk: d.lk } : keepOfName(d.n)); Object.assign(h, { name: d.n, auto: d.a, hunger: d.hu, home: blds[d.home] || null }); applyWear(h, d.w);
   }
   G.named = s.g.named;
   standAt(P, near(s.p[0], s.p[1])); P.face = s.p[2]; P.carry = []; for (const k of s.p[3] || []) addStock(k, 1); applyWear(P, s.pw); restack(P);   // 12/14〜 リーダーは 運ばない（前の セーブの 頭の物は 上の欄へ）
