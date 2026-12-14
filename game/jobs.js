@@ -132,7 +132,7 @@ function rescue(b) {
   ctx.fx.float('！', h.pos, 1.1, 'big'); jingle('friend');
   if (G.helpers.length === 1) ctx.fx.toast('はじめての なかま、' + h.name + '！');
   else ctx.fx.toast(h.name + 'が なかまに！');
-  if (!G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');
+  if (G.lv >= 2 && !G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');   // イグルーは Lv2 から
   assignHomes(); updHud(); hint();
 }
 

@@ -8,9 +8,10 @@ export const PLANS = [
   ['ice', 'ice', 'log', 'log', 'log', 'wood'],
   ['ore', 'ore', 'ice', 'log', 'log', 'log'],      // いしの岩（Lv5 から）
 ];
-// BY_LV：にぎわいの Lv が上がったときにくる流氷（仲間はここでだけくる）。toast：流れてくるときのお知らせ
+// BY_LV：にぎわいの Lv が上がったときにくる流氷（仲間は ここと、木のピッケルが できたときの はじめての なかま〔FIRST・drift.js の firstFriend〕だけ）。toast：流れてくるときのお知らせ
+export const FIRST = { plan: ['frozen', 'wood'], toast: 'だれか のってる！' };
 export const BY_LV = {
-  2: { plan: ['frozen', 'wood'], toast: 'だれか のってる！' },
+  2: { plan: ['fishbox', 'wood'] },
   3: { plan: ['bottle', 'wood'] },
   4: { plan: ['frozen', 'fishbox'], toast: 'また だれか のってる！' },
   5: { plan: ['ore', 'ore', 'frozen', 'fishbox'], shape: [4, 3], toast: '大きな 流氷が くる！' },
