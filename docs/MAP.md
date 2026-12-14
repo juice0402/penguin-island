@@ -49,9 +49,9 @@
 - plant.js：苗木（木を切ると ときどき sapDrop・TUNE.sapChance・段階 TUNE.sapStage から）・植えた苗木は b.day から TUNE.sapDays 日の 夜明けに 雪の木 growSaplings（G.planted に入れて セーブ・開いたら plantedField で 夜明けに 生えなおす）・芽の 大きさ sproutSize
 - visits.js：C の できごと。岸の 3マスの海 shoreSpot（アザラシも）・行商の舟 boatIn/boatOut/tapBoat と こうかん makeTrade（G.trade）/tradeCards/doTrade・宝箱 openChest/treasurePlan・流れ星 #star（DOM・transform で 流す・タップで G.evGot）・ためた物へ gain・まわる 舵
 - settings.js：せっていの札（上のカードの ⚙）。音のオンオフ（BGM と効果音いっしょ）・下に音のクレジット（行は JS で .srow を足す）。「最初から」：⚙ → 最初から → たしかめ（何日め・なかま・建てた物が きえる）→ ゲージが いっぱいになるまで ながおし（TUNE.resetHold 秒）で resetGame。押しただけ・はなす・指がはずれると やめる。まわりを さわると とじる・建てるモードと なかまの札は とじる
-- meisho.js：F の 名所と 終わりなし。氷の大すべり台 goBigSlide/updBigSlide（のぼる → 上を歩く → ながく すべる・4秒）・時計塔の はりと かね（6・12・18時）と 工房の 早さ clockK（works.js）・星見台の 望遠鏡と 流れ星の 出やすさ starK（events.js）・夜明けの fDawn（ゆきまつりの島から TUNE.rndLandDays 日ごとに 小さな土地・TUNE.rndLandMax まで）updMeisho
+- meisho.js：F の 名所と 終わりなし。氷の大すべり台 goBigSlide/updBigSlide（のぼる → 上を歩く → ながく すべる・4秒）〔音と しぶきは 前の こまの 位置 h.bsK から 境を こえたかで 出す〕・時計塔の はりと かね（6・12・18時）と 工房の 早さ clockK（works.js）・星見台の 望遠鏡と 流れ星の 出やすさ starK（events.js）・夜明けの fDawn（ゆきまつりの島から TUNE.rndLandDays 日ごとに 小さな土地・TUNE.rndLandMax まで）updMeisho
 - matsuri.js：F の 雪まつり（16〜20時半）。なかまは やぐらで おどる（life.js の lifeThink から matsuriThink・1回ごとの にぎわいは なし）・たいこ・18時から 花火（stage.js の rocket）・おわりに TUNE.matsuriNigi
-- rndland.js：F の 小さな土地。キー 'r:<種>' から いつも同じ 形・中身・色（氷・浜・森・岩・まぜ）。セーブは G.lands の k のまま。海が ふさがっていたら lands.js が ほかの岸を ためし、だめなら すてる
+- rndland.js：F の 小さな土地。キー 'r:<種>' から いつも同じ 形・中身・色（氷・浜・森・岩・まぜ）。待ち列へ 入れるのは queueRnd だけ（くっついた・ながれている・まっている を 数えて TUNE.rndLandMax まで・名所が できたとき〔stage.js〕と 夜明け〔meisho.js の fDawn〕）。セーブは G.lands の k のまま。海が ふさがっていたら lands.js が ほかの岸を ためし、だめなら すてる
 - sit.js：ベンチで ひとやすみ（あそび 'sit'・life.js の updPlay から）。前の マスから ぴょんと すわる（模型の userData.slots 2つ・高さ seatY）→ TUNE.sitSec 秒 → おりる。空いていなければ すぐ おわる。やめるときは yuge.js の endPlay が もとの マスへ
 - scenes-f.js：場面（F）yagurabuild（やぐらの工事）・matsuri（雪まつりの夕方）・yukimatsuri（ゆきまつりの島・氷河のかけら）・meisho（名所4つ・全体）・bigslide・stars・clock・rndland（小さな土地8つ・全体）・gallerym（F の 模型）・z_<種類>（1つを 近くで）
 - scenes-k.js：かざりの場面 galleryf（新しい かざり・昼）・galleryfn（夜・ランタンの色）・bench（ベンチに すわる）・buildf（建てるモードの かざりタブ）

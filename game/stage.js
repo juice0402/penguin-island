@@ -9,7 +9,7 @@ import { allEnts } from './penguins.js';
 import { goPlayAt, nightK } from './life.js';
 import { jingle, sfx } from './sound.js';
 import { updHud } from './hud.js';
-import { newRndKey } from './rndland.js';
+import { queueRnd } from './rndland.js';
 import { treasurePlan } from './visits.js';
 
 export const stageName = () => STAGES[ctx.G.stage || 1]?.name || '';
@@ -17,7 +17,7 @@ export const stageName = () => STAGES[ctx.G.stage || 1]?.name || '';
 // 大工事が できた（build.js の finish から）。F の 名所は 段階を 上げない
 export function stageUp(b) {
   const G = ctx.G, fest = () => { G.fest = { b, t: 0, gone: false, fw: 0, told: false }; };
-  if (b.def.meisho) { fest(); G.driftQ.push({ land: newRndKey(), toast: '小さな 土地が くる！' }, treasurePlan()); ctx.saveSoon?.(); updHud(); return; }   // F：名所は 段階を 上げずに 小さな土地と 宝の流氷
+  if (b.def.meisho) { fest(); queueRnd(); G.driftQ.push(treasurePlan()); ctx.saveSoon?.(); updHud(); return; }   // F：名所は 段階を 上げずに 小さな土地と 宝の流氷
   const next = STAGES[(G.stage || 1) + 1]; if (!next) return;
   G.stage = (G.stage || 1) + 1; fest();
   if (next.land) G.driftQ.push({ land: next.land, toast: LANDS[next.land].toast });

@@ -5,7 +5,7 @@ import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { center } from './build.js';
 import { goTo } from './jobs.js';
-import { newRndKey, isRnd } from './rndland.js';
+import { queueRnd } from './rndland.js';
 import { sfx } from './sound.js';
 
 const built = k => ctx.G.blds.some(b => b.def[k] && !b.site);
@@ -16,15 +16,14 @@ export const starK = () => built('stars') ? TUNE.starObs : 1;   // 流れ星の 
 // 夜明け（events.js の newDay）：ゆきまつりの島から TUNE.rndLandDays 日ごとに 小さな土地（海が うまるまで・TUNE.rndLandMax まで）
 export function fDawn() {
   const G = ctx.G; if ((G.stage || 1) < 6 || G.day % TUNE.rndLandDays) return;
-  const n = (G.lands || []).filter(l => isRnd(l.k)).length + G.driftQ.filter(q => isRnd(q.land)).length;
-  if (n < TUNE.rndLandMax) G.driftQ.push({ land: newRndKey(), toast: '小さな 土地が くる！' });
+  queueRnd();
 }
 
 // 氷の大すべり台：はしごの前（回した向きの うしろ）へ
 export function goBigSlide(h, b) {
   const gr = ctx.G.gr, c = center(b), a = b.rot * Math.PI / 2, lx = -(b.def.w / 2 + .5);
   const [tx, ty] = gr.tileAt(c.X + lx * Math.cos(a), c.Z - lx * Math.sin(a));
-  if (goTo(h, tx, ty, tx, ty, 'play')) { h.play = { type: 'bigslide', b }; return true; }
+  if (goTo(h, tx, ty, tx, ty, 'play')) { h.play = { type: 'bigslide', b }; h.bsK = undefined; return true; }
   return false;
 }
 // のぼる（〜1.4秒）→ 上を あるく（〜1.8）→ ながく すべる（〜3.1）→ ぴょん（4秒で 1まわり）
@@ -37,8 +36,10 @@ export function updBigSlide(h, p) {
   else if (k < 3.1) { const q = (k - 1.8) / 1.3; lx = -.55 + q * 2.0; y = yAt(q); h.sliding = true; }
   else { const q = Math.min(1, (k - 3.1) / .4); lx = 1.45 + q * .55; y = Math.sin(q * Math.PI) * .25; }
   h.pos.x = c.X + lx * ca; h.pos.z = c.Z - lx * sa; h.pos.y = y; h.face = a + Math.PI / 2 * (k < 1.4 ? -1 : 1);
-  if (k >= 1.8 && k - 1 / 60 < 1.8) sfx('whoosh', h.pos, .7);
-  if (k >= 3.1 && k - 1 / 30 < 3.1) { ctx.fx.chips(h.pos, 0xffffff, 8, 1.1); ctx.fx.float('ひゃっほー！', h.pos, 1.3); }
+  const pk = h.bsK ?? k; h.bsK = k;
+  const hit = e => pk <= k ? pk < e && k >= e : pk < e || k >= e;   // 前の こまから 境を こえたか（こまの 長さに よらない・4秒で ひとまわり）
+  if (hit(1.8)) sfx('whoosh', h.pos, .7);
+  if (hit(3.1)) { ctx.fx.chips(h.pos, 0xffffff, 8, 1.1); ctx.fx.float('ひゃっほー！', h.pos, 1.3); }
 }
 
 // 毎こま：時計塔の はり・かね（6・12・18時）・星見台の 望遠鏡・工房の 早さ
