@@ -26,7 +26,9 @@ let wasBuildHidden = true, pickId = null, mode = 'tool', tab = 'tool';   // mode
 const TABS = [['tool', '道具'], ['wear', 'きせかえ'], ['dye', 'そめる']];
 // タブは はじめから 3つとも 出す（12/15 しょーくん「あとで 表示が ズレるのが いや」・まだの 間は 上の ひとことで 進み方を）
 const showTabs = () => mode === 'tool';
-const rows = () => !showTabs() || tab === 'tool' ? TOOLS.map(t => ({ id: t.id, name: t.name, cost: t.cost, desc: t.desc, made: hasTool(t.id), locked: !need(t), lockTx: 'まだ ひみつ', icon: iconImg('t:' + t.id) }))
+// 道具の ならび：作れる物 → まだ ひみつ → できた物（12/15 しょーくん「一度 作った物は 後ろに」・きせかえと 同じ）
+const toolRank = t => t.made ? 2 : t.locked ? 1 : 0;
+const rows = () => !showTabs() || tab === 'tool' ? TOOLS.map(t => ({ id: t.id, name: t.name, cost: t.cost, desc: t.desc, made: hasTool(t.id), locked: !need(t), lockTx: 'まだ ひみつ', icon: iconImg('t:' + t.id) })).sort((a, b) => toolRank(a) - toolRank(b))
   : tab === 'wear' ? wearRows() : dyeRows();
 function seeWear() { if (tab === 'wear') seeW(); }
 export const craftOpen = () => !$('craft').hidden;
