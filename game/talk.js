@@ -17,6 +17,9 @@ const dist = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const look = (a, b) => { a.face = Math.atan2(b.pos.x - a.pos.x, b.pos.z - a.pos.z); };
 const later = (t, e, s, f) => seq.push({ t, e, s, f });
 function say(e, s) { ctx.fx.float(s, e.pos, 1.4); e.talkCd = 10; }
+// しぐさと 交流（acts.js・social.js）から 言う。リーダーは しゃべらない
+export function speak(e, s) { if (e && s && e !== ctx.G.player && e.P.root.visible) say(e, s); }
+export function speakLater(t, e, s) { if (e !== ctx.G.player) later(t, e, s); }
 function onScreen(e) {
   const cam = ctx.camApi, v = cam.v; if (!v) return false;
   const [x, y] = cam.project(e.pos); return x > 24 && x < v.w - 24 && y > v.top + 30 && y < v.top + v.ah - 20;
@@ -60,10 +63,13 @@ export function updTalk(dt) {
   for (const h of G.helpers) if (h.talkCd > 0) h.talkCd -= dt;
   if (!TUNE.talkGap || (gap -= dt) > 0) return;
   gap = TUNE.talkGap * (.7 + rnd() * .6);
-  const can = G.helpers.filter(h => !(h.talkCd > 0) && h.state !== 'sleep' && h.state !== 'eat' && !(h.hunger > 1.2) && h.P.root.visible && onScreen(h));
+  // ねごと（外で ねている 子・ときどき）
+  const zz = G.helpers.filter(h => h.state === 'sleep' && h.P.root.visible && onScreen(h));
+  if (zz.length && rnd() < .25) { ctx.fx.float(one(TALK.sleep), one(zz).pos, 1.1, 'zz'); return; }
+  const can = G.helpers.filter(h => !(h.talkCd > 0) && !h.soc && h.state !== 'sleep' && h.state !== 'eat' && !(h.hunger > 1.2) && h.P.root.visible && onScreen(h));
   if (!can.length) return;
   const a = one(can), b = a.state === 'work' ? null : can.find(o => o !== a && o.state !== 'work' && dist(o, a) < 1.8);
-  if (b && rnd() < .6) { const [x, y] = one(TALK.pair); look(a, b); look(b, a); say(a, x); b.talkCd = 10; later(1, b, y, () => { if (rnd() < .3) { emote(a, 'note'); emote(b, 'note'); } }); return; }
+  if (b && rnd() < .6) { const c = G.clock, [x, y] = one(evNow() === 'storm' ? TALK.pairStorm : c >= 5 && c < 9 ? TALK.pairMorning : c >= 19 ? TALK.pairNight : rnd() < .5 ? TALK.pairDay : TALK.pair); look(a, b); look(b, a); say(a, x); b.talkCd = 10; later(1, b, y, () => { if (rnd() < .3) { emote(a, 'note'); emote(b, 'note'); } }); return; }
   const k = kindOf(a, G); if (!k) return;
   if (EMO_OF[k] && rnd() < .35) { emote(a, EMO_OF[k]); a.talkCd = 10; } else say(a, one(TALK[k]));   // ときどき 言葉の かわりに 絵
 }

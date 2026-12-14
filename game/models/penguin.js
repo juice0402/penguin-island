@@ -14,13 +14,21 @@ export function peng(kind) {
   const H = P.head = new T.Group(); H.position.y = .49; piv.add(H);
   bx(H, .4, .3, .36, 0, .15, 0, C.black, null, true);
   bx(H, .3, .15, .04, 0, .12, .18, C.white);
-  P.eyes = [];
+  // 表情の 部品（12/14・game/face.js が 動かす）：目 P.eyes（中の 箱 P.eyeBox）・にっこり P.smile・ハートの目 P.hearts・なみだ P.tears・ほっぺ P.cheeks・下の くちばし P.jaw
+  P.eyes = []; P.eyeBox = []; P.smile = []; P.hearts = []; P.tears = []; P.cheeks = [];
   for (const s of [-1, 1]) {
     const eye = new T.Group(); eye.position.set(s * .08, .155, .205); H.add(eye); P.eyes.push(eye);
-    bx(eye, .06, .07, .02, 0, 0, 0, C.black); bx(eye, .025, .025, .01, .015, .02, .012, 0xffffff);
-    bx(H, .05, .03, .01, s * .125, .095, .203, C.pink);
+    P.eyeBox.push([bx(eye, .06, .07, .02, 0, 0, 0, C.black), bx(eye, .025, .025, .01, .015, .02, .012, 0xffffff)]);
+    P.cheeks.push(bx(H, .05, .03, .01, s * .125, .095, .203, C.pink));
+    const sm = new T.Group(); sm.position.set(s * .08, .15, .207); sm.visible = false; H.add(sm); P.smile.push(sm);   // ^ ^
+    bx(sm, .042, .017, .012, -.015, 0, 0, C.black).rotation.z = .62; bx(sm, .042, .017, .012, .015, 0, 0, C.black).rotation.z = -.62;
+    const ht = new T.Group(); ht.position.set(s * .08, .155, .208); ht.visible = false; H.add(ht); P.hearts.push(ht);   // ハートの目
+    bx(ht, .028, .028, .012, -.014, .008, 0, 0xff4f86); bx(ht, .028, .028, .012, .014, .008, 0, 0xff4f86); bx(ht, .034, .034, .012, 0, -.008, 0, 0xff4f86).rotation.z = .785;
+    const tr = bx(H, .022, .034, .012, s * .1, .1, .212, 0x6fc2ff); tr.visible = false; P.tears.push(tr);           // なみだ
   }
-  P.beak = bx(H, .12, .07, .1, 0, .085, .24, C.orange);
+  P.beak = bx(H, .12, .04, .1, 0, .1, .24, C.orange);                                   // 上の くちばし
+  P.jaw = new T.Group(); P.jaw.position.set(0, .08, .19); H.add(P.jaw);                  // 下の くちばし（ひらく）
+  bx(P.jaw, .11, .035, .09, 0, -.0175, .05, C.orange); bx(P.jaw, .07, .012, .06, 0, .003, .045, 0xc94a5c);
   P.al = new T.Group(); P.al.position.set(-.245, .46, 0); piv.add(P.al); bx(P.al, .06, .3, .22, 0, -.15, 0, C.black);
   P.ar = new T.Group(); P.ar.position.set(.245, .46, 0); piv.add(P.ar); bx(P.ar, .06, .3, .22, 0, -.15, 0, C.black);
   P.hat = new T.Group(); H.add(P.hat);

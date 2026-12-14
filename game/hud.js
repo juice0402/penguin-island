@@ -1,4 +1,4 @@
-// ペンギン島：画面の上の表示（Lv・時こく・ためた物）・下のヒント・なかまの札
+// ペンギン島：画面の上の表示（Lv・島の名前・もちもの）・下のヒント・なかまの札
 import { ctx } from './state.js';
 import { ITEMS, ROLES, ROLE } from './data/items.js';
 import { STAGES } from './data/stages.js';
@@ -11,18 +11,16 @@ import { hasTool, craftTick, openCraft } from './craft.js';
 
 const $ = id => document.getElementById(id);
 const DISH = '<svg viewBox="0 0 18 18"><rect x="2" y="12" width="14" height="3" rx="1" fill="#c9d6e2"/><rect x="5" y="7" width="8" height="5" rx="1" fill="#ff8a6a"/><rect x="10" y="5" width="2" height="2" fill="#63c04a"/></svg>';
-const PENG = '<svg viewBox="0 0 18 18"><rect x="4" y="3" width="10" height="13" rx="2" fill="#252a33"/><rect x="6" y="8" width="6" height="7" rx="1" fill="#fff"/><rect x="7.5" y="6" width="3" height="2" fill="#ff9a1f"/></svg>';
 
-// アイテムの表から、上の表示を作る（手に入れた物は ぜんぶ 絵と数で ならべる・12/14 しょーくん。タップで くわしく）
+// アイテムの表から、上の表示を作る。手に入れた物は「もちもの」の ボタンに まとめて、タップで ひらく（12/14 しょーくん「上の 行が ふえる → 所持アイテムの ボタンに まとめて 展開」）
 export function buildHud() {
-  $('stats').innerHTML = Object.entries(ITEMS).map(([k, it]) =>
-    `<span class="st" id="st_${k}"${it.hidden ? ' hidden' : ''} title="${it.name}">${it.icon}<b id="s_${k}">0</b></span>`).join('') +
-    `<span class="st" title="テーブルの料理">${DISH}<b id="s_dish">0</b></span>`;
-  $('mItems').innerHTML = Object.entries(ITEMS).map(([k, it]) =>
-    `<span id="m_${k}" data-k="${k}"${it.hidden ? ' hidden' : ''}>${it.icon}${it.name}<b id="mn_${k}">0</b></span>`).join('') +
-    `<span>${DISH}テーブル<b id="mn_dish">0</b></span><span>${PENG}おうち<b id="mn_home">0</b></span>`;
+  $('bagItems').innerHTML = Object.entries(ITEMS).map(([k, it]) =>
+    `<span class="bi" id="st_${k}"${it.hidden ? ' hidden' : ''}>${it.icon}<b id="s_${k}">0</b><small>${it.name}</small></span>`).join('') +
+    `<span class="bi">${DISH}<b id="s_dish">0</b><small>テーブル</small></span>`;
   $('pill').addEventListener('click', () => toggleMore());
   $('more').addEventListener('click', () => toggleMore(false));
+  $('bagBtn').addEventListener('click', () => toggleBag());
+  $('bag').addEventListener('click', () => toggleBag(false));
   // 下の ボタン（12/14 しょーくん）：作る＝その場で 作業台の札・なかま＝一覧
   $('craftBtn').addEventListener('click', () => { closeCrew(); openCraft(); });
   $('crewBtn').addEventListener('click', openCrew);
@@ -44,40 +42,52 @@ export function buildHud() {
 let lastLv = 0, moreT = 0;
 function toggleMore(on = $('more').hidden) {
   $('more').hidden = !on; $('pill').setAttribute('aria-expanded', on); moreT = on ? 8 : 0;
-  if (on) updHud();
+  if (on) { toggleBag(false); updHud(); }
+}
+// もちもの（ひらいたら そのまま・ボタンか 札を タップで とじる）
+function toggleBag(on = $('bag').hidden) {
+  $('bag').hidden = !on; $('bagBtn').setAttribute('aria-expanded', on);
+  if (on) { toggleMore(false); bagNew = false; updHud(); }
 }
 
-// 上の帯には 手に入れた物を ぜんぶ 出す（12/14〜。前の「えらんで 出す」G.bar は 使わない）
+// 手に入れた物は ぜんぶ もちものに 出す（前の「えらんで 出す」G.bar は 使わない）
 const seen = k => !ITEMS[k].hidden || ctx.G.unlock.has(k);
-// ふえた物は ぽよん（なかまが 運んだ物も）
-let lastN = {};
-function bump(el) { el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); }
+// ふえた物は ぽよん（なかまが 運んだ物も）。もちものが とじていれば ボタンが ぽよん
+let lastN = {}, lastSeen = null, bagNew = false;
+function bump(el) { if (!el) return; el.classList.remove('got'); void el.offsetWidth; el.classList.add('got'); }
 
-// リーダーが 手に入れた物：絵が 体から 上の帯の その物へ とぶ（12/14 しょーくん「手に もって 運ぶんじゃなくて 上の欄に」）
+// リーダーが 手に入れた物：絵が 体から もちもの（ひらいていれば その物）へ とぶ（12/14 しょーくん「手に もって 運ぶんじゃなくて 上の欄に」）
 export function flyBar(k, pos) {
   updHud();
-  const app = $('app'), el = $('st_' + k), ic = el?.querySelector('svg'); if (!ic || el.hidden || !ITEMS[k]) return;
+  const app = $('app'), el = $('st_' + k), open = !$('bag').hidden && el && !el.hidden;
+  const ic = (open ? el : $('bagBtn')).querySelector('svg'); if (!ic || !ITEMS[k]) return;
   const [x, y] = ctx.camApi.project({ x: pos.x, y: 1.1, z: pos.z }), a = app.getBoundingClientRect(), r = ic.getBoundingClientRect();
   const d = document.createElement('div'); d.className = 'fly'; d.innerHTML = ITEMS[k].icon;
   d.style.transform = `translate(${x}px,${y}px) scale(1.3)`; app.appendChild(d); void d.offsetWidth;
   d.style.transform = `translate(${r.left - a.left + r.width / 2}px,${r.top - a.top + r.height / 2}px) scale(.9)`;
-  setTimeout(() => { d.remove(); bump(el); }, 560);
+  setTimeout(() => { d.remove(); bump(open ? el : $('bagBtn')); }, 560);
 }
 // 上の欄が いっぱい
 export function fullHint() { hint(ctx.G.lv >= BUILDINGS.warehouse.lv ? 'いっぱい！ 倉庫を 建てよう' : 'いっぱい！', true); }
 
 export function updHud() {
   const G = ctx.G; if (!G) return;
-  const s = G.kitchen.stock, cap = stockCapOf();
+  const s = G.kitchen.stock, cap = stockCapOf(), open = !$('bag').hidden;
+  let full = false, nSeen = 0;
   for (const k in ITEMS) {
     const n = s[k] || 0, el = $('s_' + k), sh = seen(k); el.textContent = n; el.classList.toggle('full', n >= cap);
-    $('mn_' + k).textContent = n + '/' + cap;
-    $('st_' + k).hidden = !sh; $('m_' + k).hidden = !sh;
-    if (sh && n > (lastN[k] ?? n)) bump($('st_' + k));
+    $('st_' + k).hidden = !sh;
+    if (sh) { nSeen++; if (n >= cap) full = true; }
+    if (open && sh && n > (lastN[k] ?? n)) bump($('st_' + k));
     lastN[k] = n;
   }
+  // 新しい 物が 入ったら ボタンに 青い てん・いっぱいの 物が あれば オレンジの てん
+  if (lastSeen !== null && nSeen > lastSeen && !open) bagNew = true;
+  lastSeen = nSeen;
+  const dot = $('bagDot'); dot.hidden = !full && !bagNew; dot.classList.toggle('full', full);
+  $('bagCap').textContent = cap;
   $('crewBtn').hidden = !G.helpers.length;
-  $('s_dish').textContent = $('mn_dish').textContent = G.table.dishes.length;
+  $('s_dish').textContent = G.table.dishes.length;
   $('mn_home').textContent = G.helpers.filter(h => h.home).length + '/' + G.helpers.length;
   $('s_made').textContent = G.made; $('s_peng').textContent = G.helpers.length + '/' + MAP.cap;
   // にぎわいの Lv：上の輪（ふえると ぽよん）と、くわしくの棒
@@ -85,8 +95,8 @@ export function updHud() {
   if (lastLv && G.lv > lastLv) { const pl = $('pill'); pl.classList.remove('up'); void pl.offsetWidth; pl.classList.add('up'); }
   lastLv = G.lv;
   $('lvNum').textContent = G.lv; $('lv').textContent = 'にぎわい Lv' + G.lv;
-  $('stg').textContent = STAGES[G.stage || 1]?.name || '';   // 島の段階
-  $('lvArc').style.strokeDasharray = (p * 100).toFixed(1) + ' 100'; $('barFill').style.width = p * 100 + '%';
+  $('stg').textContent = $('pStg').textContent = STAGES[G.stage || 1]?.name || '';   // 島の段階（上の帯にも）
+  $('lvArc').style.strokeDasharray = (p * 100).toFixed(1) + ' 100'; $('barFill').style.width = $('pFill').style.width = p * 100 + '%';
   $('nigiNext').textContent = b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX';
   const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv && (!d.need || G.unlock.has(d.need)));   // はじめは ピッケルが できてから
   if (any && $('buildBtn').hidden && ctx.mode !== 'build' && $('craft').hidden) { $('buildBtn').hidden = false; $('buildBtn').classList.add('new'); }

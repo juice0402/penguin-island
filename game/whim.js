@@ -6,18 +6,30 @@ import { TUNE } from './data/tune.js';
 import { goPlay } from './life.js';
 import { emote } from './emote.js';
 import { restTalk } from './talk.js';
+import { soloAct, startAct } from './acts.js';
+import { trySocial, comfortNear } from './social.js';
+import { setExpr } from './face.js';
 
+// 12/14 しぐさ（acts.js）と なかま同士の 交流（social.js）を ふやした（しょーくん「一生 見ていても 飽きない」）
 export function whim(h, wander) {
   const r = ctx.rnd(); restTalk(h);
-  if (r < .3) { if (!goPlay(h)) wander(h); }
-  else if (r < .5) wander(h);
-  else if (r < .78) { h.state = 'idle'; h.t = h.nap = TUNE.napSec * (.7 + ctx.rnd() * .6); h.zzT = .8; }   // おひるね
+  if (r < .28 && trySocial(h)) return;                                                              // なかまと 交流
+  if (r < .52) soloAct(h);                                                                            // ひとりの しぐさ
+  else if (r < .66) { if (!goPlay(h)) wander(h); }
+  else if (r < .76) wander(h);
+  else if (r < .9) { h.state = 'idle'; h.t = h.nap = TUNE.napSec * (.7 + ctx.rnd() * .6); h.zzT = .8; }   // おひるね
   else { h.state = 'idle'; h.t = h.dance = 4 + ctx.rnd() * 3; emote(h, 'note'); }                    // その場で おどる
 }
 
 // 毎こま（jobs.js の updHelper）。こけて 動けない間は true
 export function updWhim(h, dt) {
-  if (h.trip > 0) { h.trip -= dt; if (h.trip <= 0) emote(h, 'sweat'); return true; }
+  if (h.trip > 0) {   // こけた あと：えへへ か、なきべそ（そばの なかまが なぐさめに くる ことも）
+    h.trip -= dt; if (h.trip > 0) return true;
+    const r = ctx.rnd(); emote(h, 'sweat');
+    if (r < .35) { h.path = []; h.state = 'idle'; h.t = 99; if (!comfortNear(h)) { h.t = 2.6; startAct(h, 'cry'); } }
+    else setExpr(h, r < .7 ? 'shy' : 'dizzy', 1.2);
+    return true;
+  }
   if (h.nap > 0) {
     h.nap -= dt;
     if (h.state !== 'idle' || h.nap <= 0) { h.nap = 0; ctx.fx.float('はっ', h.pos, 1.2, 'sfx'); emote(h, 'lines'); }   // 目が さめる

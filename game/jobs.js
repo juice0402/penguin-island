@@ -20,6 +20,8 @@ import { sapDrop } from './plant.js';
 import { contestCatch, contestOn } from './contest.js';
 import { greet } from './talk.js';
 import { whim, updWhim } from './whim.js';
+import { quickAct } from './acts.js';
+import { socialArrive } from './social.js';
 import { emote } from './emote.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
@@ -263,6 +265,7 @@ export function updHelper(h, dt) {
   else if (h.state === 'idle') { h.t -= dt; if (h.t <= 0) think(h); }
   else if (h.state === 'work') {
     const tg = h.target, G = ctx.G, K = G.kitchen; if (!tg) { think(h); return; }
+    h.workedAt = ctx.t;   // しごとの あとの しぐさ（acts.js の soloAct）
     if (tg.kind === 'build') { if (workBuild(h, dt)) think(h); return; }
     if (h.role !== (tg.kind === 'ofish' ? 'fish' : tg.kind)) { think(h); return; }
     if (tg.kind === 'ofish') {
@@ -284,7 +287,8 @@ export function updHelper(h, dt) {
 
 function arriveH(h) {
   const tg = h.target, G = ctx.G;
-  if (!tg || tg.kind === 'walk') { h.state = 'idle'; h.t = .6 + ctx.rnd(); return; }
+  if (!tg || tg.kind === 'walk') { h.state = 'idle'; h.t = .6 + ctx.rnd(); if (tg && !h.soc && ctx.rnd() < .3) quickAct(h); return; }   // ついたら ときどき しぐさ（acts.js）
+  if (tg.kind === 'meet' || tg.kind === 'chase' || tg.kind === 'follow') { socialArrive(h); return; }   // 交流（social.js）
   if (arriveLife(h)) return;
   if (tg.kind === 'eat' || tg.kind === 'play') { think(h); return; }
   if (arriveCarry(h, think)) return;
