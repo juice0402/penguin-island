@@ -75,13 +75,15 @@ button.glass{font:inherit;cursor:pointer}
 .pinfo{flex:1;min-width:0;display:grid;gap:5px;padding-right:4px}
 .pinfo b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pinfo .bar{height:5px}
-/* もちもの（12/14 しょーくん「所持アイテムの ボタンに まとめて 展開」）。上の帯は いつも 1行 */
-#bagBtn{pointer-events:auto;position:relative;flex:none;width:46px;height:46px;font-size:8px;letter-spacing:0}
-#bagBtn svg{width:24px;height:24px}
+/* 上の帯（12/14 しょーくん）：左に なかま・まん中に にぎわい・右に ⚙。いつも 1行 */
+#hud .rnd{pointer-events:auto;flex:none;width:46px;height:46px;font-size:8px;letter-spacing:0}
+#hud .rnd svg{width:24px;height:24px}
+/* もちもの（12/14 しょーくん「所持アイテムの ボタンに まとめて 展開」→ 下に 作る・建てる・もちもの）。札は 下の ボタンの 上に ひらく */
+#bagBtn{position:relative}
 #bagBtn.got svg,.bi.got svg{animation:got .42s cubic-bezier(.2,1.6,.4,1)}
-#bagDot{position:absolute;top:2px;right:3px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
+#bagDot{position:absolute;top:4px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
 #bagDot.full{background:var(--full)}
-#bag{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);width:min(calc(100% - 24px),360px);padding:10px 12px 11px;font-size:13px;cursor:pointer}
+#bag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);z-index:3;width:min(calc(100% - 24px),360px);padding:10px 12px 11px;font-size:13px;cursor:pointer}
 .bitems{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 4px;margin-top:8px}
 .bi{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:3px;padding:4px 2px 3px;border-radius:10px;background:var(--chip)}
 .bi small{grid-column:1/-1;text-align:center;font-size:10px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
@@ -153,23 +155,21 @@ button.glass{font:inherit;cursor:pointer}
 /* 下の ボタン（12/14 しょーくん）：作る・建てる・なかま・⚙（右はし）を 同じ高さ・同じ すき間で 1列に そろえる。札が ひらいている間は かくす */
 #dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 #dock>button{pointer-events:auto;flex:none}
-#app:has(#tray:not([hidden])) #dock,#app:has(#craft:not([hidden])) #dock,#app:has(#crew:not([hidden])) #dock,#app:has(#panel:not([hidden])) #dock{visibility:hidden}
+#app:has(#tray:not([hidden])) #dock,#app:has(#tray:not([hidden])) #bag,#app:has(#craft:not([hidden])) #dock,#app:has(#craft:not([hidden])) #bag,#app:has(#crew:not([hidden])) #dock,#app:has(#crew:not([hidden])) #bag,#app:has(#panel:not([hidden])) #dock,#app:has(#panel:not([hidden])) #bag{visibility:hidden}
+#app:has(#bag:not([hidden])) #hint{visibility:hidden}
 .rnd{width:54px;height:54px;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;gap:1px;font:inherit;font-weight:800;font-size:10px;line-height:1;letter-spacing:.04em;cursor:pointer}
 .rnd svg{display:block;width:24px;height:24px}
 .rnd span{white-space:nowrap}
 #setBtn svg{width:26px;height:26px}
 .rnd:active{transform:scale(.94)}
 .rnd::before{display:none}
-/* 建てる（光る氷の まるい帯） */
-#buildBtn{position:relative;display:flex;align-items:center;gap:8px;height:54px;padding:0 26px 0 20px;border-radius:999px;font:inherit;font-weight:800;font-size:17px;letter-spacing:.14em;cursor:pointer;
-  box-shadow:var(--shine),0 0 22px rgba(215,244,255,.75),0 4px 14px rgba(18,70,130,.2);
+/* 建てる：ほかと 同じ まるい ボタン（12/14 しょーくん「作る・建てる・なかまを 同じ 大きさに」）。光る氷で 少しだけ 目立たせる */
+#buildBtn{position:relative;box-shadow:var(--shine),0 0 22px rgba(215,244,255,.75),0 4px 14px rgba(18,70,130,.2);
   background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,var(--bBg) padding-box}
-#buildBtn::before{right:auto;left:24px}
-#buildBtn svg{width:26px;height:26px;flex:none}
 #buildBtn svg rect{fill:var(--txt)}
 #buildBtn svg rect:last-child{fill:var(--acc2)}
-#buildBtn:active{transform:scale(.97)}
-#buildBtn .nb{display:none;position:absolute;top:2px;right:14px;background:var(--gold);color:#3a2400;text-shadow:none;font-size:9px;font-weight:800;letter-spacing:0;padding:0 6px;border-radius:999px}
+/* 新しい 建物が ある：もちものと 同じ 青い てん（まるい ボタンの 中に おさめる） */
+#buildBtn .nb{display:none;position:absolute;top:5px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
 #buildBtn.new .nb{display:block}
 /* 下から出る札（なかま・建てる・せってい） */
 .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;border-radius:22px;--pa:.9}
@@ -251,13 +251,12 @@ button.glass{font:inherit;cursor:pointer}
 @media (max-width:359px){
   #dock{gap:7px}
   .rnd{width:48px;height:48px;font-size:9px;letter-spacing:0}
-  #buildBtn{height:48px;padding:0 16px 0 12px;font-size:15px;letter-spacing:.06em}
 }
 @media (min-width:480px) and (min-height:600px){
   .hbar{max-width:560px}
   #pill{min-height:56px;gap:8px;padding:5px 14px 5px 7px;border-radius:30px}
-  #bagBtn{width:56px;height:56px;font-size:9px}
-  #bagBtn svg{width:28px;height:28px}
+  #hud .rnd{width:56px;height:56px;font-size:9px}
+  #hud .rnd svg{width:28px;height:28px}
   .pinfo b{font-size:17px}
   .ring{width:42px;height:42px}
   .ring b{font-size:18px}
@@ -265,14 +264,12 @@ button.glass{font:inherit;cursor:pointer}
   .bi svg{width:26px;height:26px}
   .bi b{font-size:18px}
   .bi small{font-size:11px}
-  #bag{width:min(calc(100% - 24px),460px)}
+  #bag{width:min(calc(100% - 24px),460px);bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}
   .bitems{grid-template-columns:repeat(5,1fr)}
   .rnd{width:62px;height:62px;font-size:11px}
   .rnd svg{width:28px;height:28px}
   #hint{font-size:14.5px;padding:8px 16px 8px 14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   #toast{font-size:16px;padding:10px 32px}
-  #buildBtn{height:62px;font-size:19px;padding:0 34px 0 26px}
-  #buildBtn svg{width:30px;height:30px}
   #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 94px)}
   .tag{font-size:calc(12.5px * var(--fz,1));padding:3px 9px}
   .tag svg{width:1.36em;height:1.36em}
