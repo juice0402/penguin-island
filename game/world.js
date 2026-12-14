@@ -9,6 +9,7 @@ import { RECIPES } from './data/recipes.js';
 import { blankStock } from './data/items.js';
 import { rock, hole, kitchenStatic, kitchenParts, table, bench } from './models/stalls.js';
 import { iceModel, oreModel, shellNode, kelpNode } from './models/items.js';
+import { berryNode } from './models/town.js';
 import { HP } from './data/tools.js';
 import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
@@ -61,7 +62,7 @@ export function buildWorld() {
     blds: [], bmap: new Map(), chutes: new Map(), cItems: [], nets: new Map(), roads: new Set(), named: 0, bid: 0,
     clock: TUNE.startHour, day: 1,
     unlock: new Set([...RECIPES.filter(r => r.start).map(r => r.id), 'wood']),
-    nigi: 0, lv: 1, stage: 1, lands: [], ev: null, evPrev: '', evLast: 0, evGot: 0, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, world: new T.Group(),
+    nigi: 0, lv: 1, stage: 1, lands: [], ev: null, evPrev: '', evLast: 0, evGot: 0, made: 0, regrow: 0, driftT: TUNE.driftFirst, driftN: 0, driftQ: [], toldCook: false, ate: [], planted: [], world: new T.Group(),
   };
   // 調理台とテーブルは 建てる物（はじめは まだない・地図に K・T があれば そこにある）。G.kitchen.stock が ためた物
   G.kitchen = { built: false, x: -99, y: -99, stock: blankStock(), t: 0, on: false, steam: 0, nag: 3, cooking: null, readyList: [] };
@@ -129,10 +130,11 @@ function floes(R) {
   }
 }
 
-// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木・'shell' 貝・'kelp' 海そう）
-const FIELD = { wood: r => decorModel('tree', r), stone: () => oreModel(), shell: shellNode, kelp: kelpNode };
+// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木・'shell' 貝・'kelp' 海そう・'berry' ベリーの しげみ）
+const FIELD = { wood: r => decorModel('tree', r), stone: () => oreModel(), shell: shellNode, kelp: kelpNode, berry: berryNode };
+export const nodeModel = (give, p) => FIELD[give] ? FIELD[give](ctx.rnd) : iceModel(p);
 export function mkIce(x, y, p, grow, ore) {
-  const G = ctx.G, give = typeof ore === 'string' ? ore : ore ? 'stone' : 'ice', g = FIELD[give] ? FIELD[give](ctx.rnd) : iceModel(p);
+  const G = ctx.G, give = typeof ore === 'string' ? ore : ore ? 'stone' : 'ice', g = nodeModel(give, p);
   g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); g.userData.pick = { kind: 'tile', x, y };
   const b = { x, y, p: give === 'ice' && p, hp: HP[give] || 3, g, shake: 0, grow: grow ? 0 : 1, give };
   if (grow) g.scale.setScalar(.01);

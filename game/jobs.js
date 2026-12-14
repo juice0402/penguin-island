@@ -15,6 +15,8 @@ import { handShops, canWork, workTick } from './works.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
 import { power, hasTool } from './craft.js';
+import { evNow } from './events.js';
+import { sapDrop } from './plant.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -92,21 +94,24 @@ export function pickRole(self) {
 }
 
 // 氷・岩を1回たたく。こわれたら true
+// ほれる物ごとの かけらの色と 音（ないのは 氷）
+const NODE = { wood: [C.pine, 'hammer', 'remove'], stone: [C.rock, 'rock', 'break'], shell: [0xf7b9a3, 'fish', 'break'], kelp: [0x3f9a6b, 'fish', 'break'], berry: [0xd23a5c, 'berry', 'berry'] };
 export function hitIce(b, e) {
-  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', sea = b.give === 'shell' || b.give === 'kelp';
-  const col = wood ? C.pine : b.give === 'stone' ? C.rock : b.give === 'shell' ? 0xf7b9a3 : b.give === 'kelp' ? 0x3f9a6b : C.ice;
+  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', soft = b.give === 'shell' || b.give === 'kelp' || b.give === 'berry';
+  const [col, hitS, endS] = NODE[b.give] || [C.ice, 'ice', 'break'];
   const pw = power(b.give); if (!pw) return false;
-  b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood) fx.chips(b.g.position, 0xffffff, 3, .7);
-  const k = e === G.player ? 1 : .6; sfx(wood ? 'hammer' : b.give === 'stone' ? 'rock' : sea ? 'fish' : 'ice', b.g.position, k);
+  b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood || b.give === 'berry') fx.chips(b.g.position, 0xffffff, 3, .7);
+  const k = e === G.player ? 1 : .6; sfx(hitS, b.g.position, k);
   if (b.give === 'stone' && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
   if (b.hp > .01) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
-  removeIce(b); sfx(wood ? 'remove' : 'break', b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
+  removeIce(b); sfx(endS, b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
   if (wood && !G.unlock.has('wood')) { G.unlock.add('wood'); updHud(); }
+  if (wood) sapDrop(e);   // 木を切ると ときどき 苗木（plant.js）
   if (e === G.player) setTimeout(() => hint(), 0);
   const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
   for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
-  if (sea && !G.unlock.has(b.give)) { G.unlock.add(b.give); fx.toast(iname(b.give) + ' ゲット！'); updHud(); }
+  if (soft && !G.unlock.has(b.give)) { G.unlock.add(b.give); fx.toast(iname(b.give) + ' ゲット！'); updHud(); }
   if (b.give === 'stone' && !G.unlock.has('stone')) { G.unlock.add('stone'); fx.toast('いし ゲット！'); document.getElementById('buildBtn').classList.add('new'); updHud(); }
   if (b.p) rescue(b);
   return true;
@@ -121,13 +126,15 @@ function rescue(b) {
   assignHomes(); updHud(); hint();
 }
 
-// 釣れた（k：'fish' か 桟橋の 'bigfish'）
+// 釣れた（k：'fish' か 桟橋の 'bigfish'）。大漁の日は さかなが TUNE.bigCatch 倍（頭に のるだけ）
 export function catchFish(e, tg, k = 'fish') {
-  const G = ctx.G, gr = G.gr, fx = ctx.fx, big = k !== 'fish'; e.carry.push(k); restack(e);
+  const G = ctx.G, gr = G.gr, fx = ctx.fx, big = k !== 'fish', cap = e === G.player ? TUNE.pcap : TUNE.helperCap;
+  const n = !big && evNow() === 'bigcatch' ? Math.max(1, Math.min(TUNE.bigCatch, cap - e.carry.length)) : 1;   // 大漁の日
+  for (let i = 0; i < n; i++) e.carry.push(k); restack(e);
   const hx = gr.wx(tg.x), hz = gr.wz(tg.y);
   fx.chips({ x: hx, z: hz }, 0x9fd8ff, big ? 12 : 6, big ? 1.6 : 1.2); sfx('fish', { x: hx, z: hz }, e === G.player ? 1 : .6);
   const f = item(k); f.position.set(hx, .1, hz); G.world.add(f); fx.part(f, (e.pos.x - hx) * 1.6, 4, (e.pos.z - hz) * 1.6, .55, 12, 9);
-  fx.float(iname(k) + '+1', e.pos, 1.3, big ? 'big' : undefined); e.joy = big ? .7 : .35;
+  fx.float(iname(k) + '+' + n, e.pos, 1.3, big || n > 1 ? 'big' : undefined); e.joy = big ? .7 : .35;
   if (big && !G.unlock.has(k)) { G.unlock.add(k); fx.toast(iname(k) + ' ゲット！'); updHud(); }
 }
 // 桟橋（できている・前が 海）。沖づりの竿が あって 大きな魚が いっぱいでない とき

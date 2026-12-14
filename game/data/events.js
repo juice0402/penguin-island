@@ -17,4 +17,8 @@ export const EVENTS = {
   treasure: { stage: 2, day: 3, w: .7, from: 8, to: 16, dawn: '海が キラキラ してる…' },
   // 行商：舟で きて、ためた物と こうかん（data/trade.js）
   peddler: { stage: 3, day: 2, w: 1.2, from: 8, to: 17, dawn: '行商の 舟が くるみたい', start: '行商の 舟が きた！', end: '行商の 舟が かえっていく' },
+  // クジラ：沖を ゆっくり 通る（しおふき）。おきている子は ながめる（にぎわい+・whale.js）
+  whale: { stage: 3, day: 2, w: 1, from: 9, to: 16, dawn: 'きょうは 沖に クジラが くるかも', start: 'クジラだ！', end: 'クジラが 行っちゃった' },
+  // 大漁の日：つれる数が TUNE.bigCatch 倍・しかけ網も 早い・つり穴で 魚が はねる
+  bigcatch: { stage: 3, day: 2, w: 1, from: 6, to: 18, dawn: 'きょうは 大漁の日！', end: '大漁の日 おしまい' },
 };

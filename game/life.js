@@ -9,6 +9,8 @@ import { doorOf, center } from './build.js';
 import { clockHud } from './hud.js';
 import { regrowAll } from './world.js';
 import { newDay, shelter, storming } from './events.js';
+import { growSaplings } from './plant.js';
+import { whalePos } from './whale.js';
 
 // ---------- 時こく ----------
 export const isNight = h => h >= 21 || h < 5.5;
@@ -50,7 +52,7 @@ export function updClock(dt) {
   G.clock += dt * 24 / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
   if (G.clock >= 24) { G.clock -= 24; G.day++; }
   if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('おやすみの じかん');
-  if (was < 6 && G.clock >= 6) { regrowAll(); ctx.fx.toast(G.day + '日め の あさ！'); newDay(); }   // 夜明けの できごとの くじ
+  if (was < 6 && G.clock >= 6) { regrowAll(); ctx.fx.toast(G.day + '日め の あさ！'); growSaplings(); newDay(); }   // 夜明けの できごとの くじ
   // おひる・ばんごはんは、みんなで テーブルへ
   for (const [hr, txt] of [[12, 'おひるごはん！'], [18, 'ばんごはん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
     ctx.fx.toast(txt); for (const h of G.helpers) if (h.state !== 'sleep') h.hunger = Math.max(h.hunger, 1);
@@ -202,6 +204,7 @@ export function updLife(h, dt, think) {
 // あそびの中身（おどる・すべり台・雪だま・海をながめる）
 export function updPlay(h, dt, think) {
   const p = h.play || { type: 'look' }, G = ctx.G; h.t += dt;
+  if (p.type === 'whale') { const w = whalePos(); if (w) h.face = Math.atan2(w.x - h.pos.x, w.z - h.pos.z); }   // クジラの ほうを 見る
   if (p.type === 'warm') { if (storming()) h.t = 0; else { h.play = null; think(h); } return; }   // ふぶきの間は 集まって ぶるぶる
   if (p.type === 'slide' && p.b) {
     // はしごを のぼって（0〜1.2秒）・すべって（〜2秒）・下で ぴょん
@@ -227,6 +230,7 @@ export function updPlay(h, dt, think) {
     h.pos.y = 0; h.sliding = h.climb = false;
     if (p.b && p.b.def.play) { addNigi(TUNE.playNigi); ctx.fx.float('たのしい！ +' + TUNE.playNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }
     if (p.type === 'sky') { addNigi(TUNE.skyNigi); ctx.fx.float('きれい… +' + TUNE.skyNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }   // オーロラ
+    if (p.type === 'whale') { addNigi(TUNE.whaleNigi); ctx.fx.float('すごい… +' + TUNE.whaleNigi, h.pos, 1.4); ctx.fx.hearts(h.pos); }   // クジラ
     if (p.type === 'slide' && p.b) { const [tx, ty] = G.gr.tileAt(h.pos.x, h.pos.z); if (!G.gr.walk(tx, ty)) { h.pos.x = p.x0; h.pos.z = p.z0; } h.stand = G.gr.tileAt(h.pos.x, h.pos.z); }
     h.play = null; h.playDone = ctx.t; think(h);
   }

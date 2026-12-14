@@ -10,6 +10,9 @@ export const OFFERS = [
   { give: { himono: 2 }, get: { brick: 3 } },
   { give: { shell: 4 }, get: { salt: 3 } },
   { give: { kelp: 4 }, get: { fish: 5 } },
+  { give: { plank: 3 }, get: { brick: 3 } },
+  { give: { smoked: 2 }, get: { himono: 3 } },
+  { give: { berry: 4 }, get: { plank: 2 } },
 ];
 export const TRADE_N = 3;
 
@@ -19,4 +22,4 @@ export const RARE = ['float', 'anchor', 'wheel', 'starstone'];
 export const RARE_PRICE = { fish: 8, salt: 3 };
 
 // 宝箱：まだない めずらしい かざり1つ（ぜんぶ あれば なし）＋ 下から1つ
-export const TREASURE = [{ brick: 3 }, { salt: 3 }, { wood: 6 }, { bigfish: 2 }, { shell: 3, kelp: 3 }];
+export const TREASURE = [{ brick: 3 }, { salt: 3 }, { wood: 6 }, { bigfish: 2 }, { shell: 3, kelp: 3 }, { plank: 4 }, { berry: 4 }];

@@ -5,13 +5,12 @@ import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { MAP } from './data/maps.js';
 import { LANDS } from './data/stages.js';
-import { landTile, mkIce, landBounds, mapOrigin } from './world.js';
+import { landTile, mkIce, landBounds, mapOrigin, nodeModel } from './world.js';
 import { rock, hole } from './models/stalls.js';
-import { iceModel, oreModel, shellNode, kelpNode } from './models/items.js';
 
 // ほれる物の 文字 → mkIce の種類（夜明けに生えなおす）
-const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp' };
-const fieldModel = ch => ch === 'o' ? oreModel() : ch === 's' ? shellNode(ctx.rnd) : ch === 'k' ? kelpNode(ctx.rnd) : iceModel(false);
+const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: 'berry' };
+const fieldModel = ch => nodeModel(FIELD[ch], false);
 
 const isLand = (x, y) => { const G = ctx.G; return G.gr.inside(x, y) && G.grid[y][x] !== '~'; };
 

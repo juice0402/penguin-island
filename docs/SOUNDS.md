@@ -35,6 +35,7 @@
 | toast | お知らせ（ジングルの あと6秒は 鳴らさない） | koe-irai・sfx:wyzowl/notifications/notification-message-in-soft（Wyzowl・CC0） |
 | tap | 画面の ボタン（ピッ） | C・コードの音（engine/audio.js の tone） |
 | tapWorld | 島を タップ（ポッ・ごく小さく） | C・コードの音 |
+| saw・berry・plant・spout | 製材台（ギコ）・ベリーを つむ（ぷちっ）・苗木（ぽこっ）・クジラの しおふき（ぶしゅー）（D） | C・コードの音 |
 
 - 足音は 入れていない（回数が 多すぎる）。なかまの音は 0.6 倍・画面の外は はなれるほど 小さく・同じ音は sfx.js の gap 秒 あける・一度に 12 まで
 - CC BY の音は 使っていない（Oculus は なし）

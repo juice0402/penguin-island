@@ -13,13 +13,14 @@ export const TOOLS = [
 
 // 1回たたくと へる かたさ（木 4・氷 3・いし 5）。0 は ほれない
 // 木：くちばし 1・おの 2 ／ 氷：木のピッケル 1・石のピッケル 1.5 ／ いし：木のピッケル .34（かたい）・石のピッケル 1
-// 貝・海そう（かたさ 2）：たも網 1
+// 貝・海そう（かたさ 2）：たも網 1 ／ ベリー（かたさ 2）：くちばしで 1
 // HP：ほれる物の かたさ  NEED：0 のとき「〇〇が いるよ」の道具
-export const HP = { ice: 3, stone: 5, wood: 4, shell: 2, kelp: 2 };
+export const HP = { ice: 3, stone: 5, wood: 4, shell: 2, kelp: 2, berry: 2 };
 export const NEED = { ice: 'ピッケル', stone: 'ピッケル', shell: 'たも網', kelp: 'たも網' };
 export const POWER = {
   shell: has => has('tamo') ? 1 : 0,
   kelp: has => has('tamo') ? 1 : 0,
+  berry: () => 1,
   wood: has => has('axe') ? 2 : 1,
   ice: has => has('spick') ? 1.5 : has('pick') ? 1 : 0,
   stone: has => has('spick') ? 1 : has('pick') ? .34 : 0,
