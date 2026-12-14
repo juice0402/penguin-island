@@ -9,6 +9,7 @@ import { setRole } from './penguins.js';
 import { stockCapOf } from './kitchen.js';
 import { hasTool, craftTick, openCraft } from './craft.js';
 import { openWear, closeWear } from './wear.js';
+import { personaOf } from './data/persona.js';
 
 const $ = id => document.getElementById(id);
 const tx = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };   // 同じなら 書かない（0.5秒ごとの 書きなおしで 画面を 描きなおさない・12/14）
@@ -142,7 +143,8 @@ export function openPanel(h) { closeCrew(); panelH = h; $('panel').hidden = fals
 export function closePanel() { panelH = null; $('panel').hidden = true; }
 export function drawPanel() {
   const h = panelH; if (!h) return;
-  $('pName').textContent = h.name; $('pDo').textContent = doing(h);
+  const pn = $('pName'), pk = document.createElement('small'); pn.textContent = h.name; pk.textContent = personaOf(h)?.name || ''; pn.append(pk);   // 名前の よこに 性格（12/15）
+  $('pDo').textContent = doing(h);
   $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
   sw($('pHunger'), Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)).toFixed(1) + '%');
   $('pHunger').classList.toggle('low', h.hunger >= 1);
@@ -157,7 +159,7 @@ export function closeCrew() { $('crew').hidden = true; }
 const roleTx = h => h.auto ? 'おまかせ' : ROLE[h.role]?.name || '';
 function drawCrew(all) {
   const hs = ctx.G.helpers, L = $('crewList'); $('crewN').textContent = hs.length + '/' + MAP.cap;
-  if (all || L.children.length !== hs.length + 1) { L.innerHTML = '<button type="button" data-i="p"><b>リーダー</b><span>きせかえ</span><small></small></button>' + hs.map((h, i) => `<button type="button" data-i="${i}"><b>${h.name}</b><span>${roleTx(h)}</span><small>${doing(h)}</small></button>`).join(''); return; }
+  if (all || L.children.length !== hs.length + 1) { L.innerHTML = '<button type="button" data-i="p"><b>リーダー</b><span>きせかえ</span><small></small></button>' + hs.map((h, i) => `<button type="button" data-i="${i}"><b>${h.name}<i>${personaOf(h)?.name || ''}</i></b><span>${roleTx(h)}</span><small>${doing(h)}</small></button>`).join(''); return; }
   hs.forEach((h, i) => { const r = L.children[i + 1]; r.children[1].textContent = roleTx(h); r.children[2].textContent = doing(h); });   // 0.5秒ごとは 字だけ（押している 途中で 作りなおさない）
 }
 // 上の数・くわしく・札は 0.5秒ごとに書きかえる

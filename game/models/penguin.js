@@ -3,35 +3,42 @@
 import { T, bx } from '../../engine/core.js';
 import { C } from '../data/colors.js';
 import { tone } from '../data/wear.js';
+import { lookCols } from '../data/persona.js';
 
-export function peng(kind) {
+// lk：なかまの 見た目（data/persona.js の 番号の ならび）。ないときは リーダーと 同じ（くろ・まんまるの 目・まゆげ なし）
+export function peng(kind, lk) {
   const root = new T.Group(), piv = new T.Group(); root.add(piv);
-  const P = { root, piv };
-  P.fl = new T.Group(); P.fl.position.set(-.11, 0, .05); root.add(P.fl); bx(P.fl, .14, .06, .18, 0, .03, .02, C.orange);
-  P.fr = new T.Group(); P.fr.position.set(.11, 0, .05); root.add(P.fr); bx(P.fr, .14, .06, .18, 0, .03, .02, C.orange);
-  bx(piv, .46, .44, .4, 0, .29, 0, C.black, null, true);
-  bx(piv, .34, .34, .05, 0, .27, .2, C.white);
+  const P = { root, piv }, L = lk ? lookCols(lk) : null, BK = L?.body ?? C.black, WH = L?.belly ?? C.white, OR = L?.beak ?? C.orange, EY = L?.eye || { w: .06, h: .07, t: 0 };
+  P.fl = new T.Group(); P.fl.position.set(-.11, 0, .05); root.add(P.fl); bx(P.fl, .14, .06, .18, 0, .03, .02, OR);
+  P.fr = new T.Group(); P.fr.position.set(.11, 0, .05); root.add(P.fr); bx(P.fr, .14, .06, .18, 0, .03, .02, OR);
+  bx(piv, .46, .44, .4, 0, .29, 0, BK, null, true);
+  bx(piv, .34, .34, .05, 0, .27, .2, WH);
   // 頭（首 y .49 でまわる）
   const H = P.head = new T.Group(); H.position.y = .49; piv.add(H);
-  bx(H, .4, .3, .36, 0, .15, 0, C.black, null, true);
-  bx(H, .3, .15, .04, 0, .12, .18, C.white);
+  bx(H, .4, .3, .36, 0, .15, 0, BK, null, true);
+  bx(H, .3, .15, .04, 0, .12, .18, WH);
   // 表情の 部品（12/14・game/face.js が 動かす）：目 P.eyes（中の 箱 P.eyeBox）・にっこり P.smile・ハートの目 P.hearts・なみだ P.tears・ほっぺ P.cheeks・下の くちばし P.jaw
-  P.eyes = []; P.eyeBox = []; P.smile = []; P.hearts = []; P.tears = []; P.cheeks = [];
+  // まゆげ P.brows（12/15・なかまの 見た目）・目の もとの かたむき P.eyeT と まゆげの P.browT（face.js が 表情に たす）
+  P.eyes = []; P.eyeBox = []; P.smile = []; P.hearts = []; P.tears = []; P.cheeks = []; P.brows = []; P.eyeT = EY.t; P.browT = L?.brow?.t || 0;
   for (const s of [-1, 1]) {
-    const eye = new T.Group(); eye.position.set(s * .08, .155, .205); H.add(eye); P.eyes.push(eye);
-    P.eyeBox.push([bx(eye, .06, .07, .02, 0, 0, 0, C.black), bx(eye, .025, .025, .01, .015, .02, .012, 0xffffff)]);
-    P.cheeks.push(bx(H, .05, .03, .01, s * .125, .095, .203, C.pink));
+    const eye = new T.Group(); eye.position.set(s * .08, .155, .205); eye.rotation.z = s * EY.t; H.add(eye); P.eyes.push(eye);
+    const hl = EY.w * .42, box = [bx(eye, EY.w, EY.h, .02, 0, 0, 0, C.black), bx(eye, hl, hl, .01, EY.w * .25, EY.h * .29, .012, 0xffffff)];
+    if (EY.two) box.push(bx(eye, hl * .5, hl * .5, .01, -EY.w * .22, -EY.h * .22, .012, 0xffffff));   // きらきら：小さな 光を もう1つ
+    P.eyeBox.push(box);
+    P.cheeks.push(bx(H, .05, .03, .01, s * .125, .095, .203, L?.cheek ?? C.pink));
+    const bw = L?.brow;   // まゆげ（体の 色で しろ か こげ茶）
+    if (bw) { const g = new T.Group(); g.position.set(s * (.08 + (bw.x || 0)), .222 + (bw.y || 0), .2); g.rotation.z = s * bw.t; g.userData.y = g.position.y; H.add(g); bx(g, bw.w, bw.h, .014, 0, 0, 0, L.browC); P.brows.push(g); }
     const sm = new T.Group(); sm.position.set(s * .08, .15, .207); sm.visible = false; H.add(sm); P.smile.push(sm);   // ^ ^
     bx(sm, .042, .017, .012, -.015, 0, 0, C.black).rotation.z = .62; bx(sm, .042, .017, .012, .015, 0, 0, C.black).rotation.z = -.62;
     const ht = new T.Group(); ht.position.set(s * .08, .155, .208); ht.visible = false; H.add(ht); P.hearts.push(ht);   // ハートの目
     bx(ht, .028, .028, .012, -.014, .008, 0, 0xff4f86); bx(ht, .028, .028, .012, .014, .008, 0, 0xff4f86); bx(ht, .034, .034, .012, 0, -.008, 0, 0xff4f86).rotation.z = .785;
     const tr = bx(H, .022, .034, .012, s * .1, .1, .212, 0x6fc2ff); tr.visible = false; P.tears.push(tr);           // なみだ
   }
-  P.beak = bx(H, .12, .04, .1, 0, .1, .24, C.orange);                                   // 上の くちばし
+  P.beak = bx(H, .12, .04, .1, 0, .1, .24, OR);                                   // 上の くちばし
   P.jaw = new T.Group(); P.jaw.position.set(0, .08, .19); H.add(P.jaw);                  // 下の くちばし（ひらく）
-  bx(P.jaw, .11, .035, .09, 0, -.0175, .05, C.orange); bx(P.jaw, .07, .012, .06, 0, .003, .045, 0xc94a5c);
-  P.al = new T.Group(); P.al.position.set(-.245, .46, 0); piv.add(P.al); bx(P.al, .06, .3, .22, 0, -.15, 0, C.black);
-  P.ar = new T.Group(); P.ar.position.set(.245, .46, 0); piv.add(P.ar); bx(P.ar, .06, .3, .22, 0, -.15, 0, C.black);
+  bx(P.jaw, .11, .035, .09, 0, -.0175, .05, OR); bx(P.jaw, .07, .012, .06, 0, .003, .045, 0xc94a5c);
+  P.al = new T.Group(); P.al.position.set(-.245, .46, 0); piv.add(P.al); bx(P.al, .06, .3, .22, 0, -.15, 0, BK);
+  P.ar = new T.Group(); P.ar.position.set(.245, .46, 0); piv.add(P.ar); bx(P.ar, .06, .3, .22, 0, -.15, 0, BK);
   P.hat = new T.Group(); H.add(P.hat);
   // きせかえ（12/15・data/wear.js）：頭と 目もとは 頭の 中・首は 体の 中
   P.wear = { head: new T.Group(), eye: new T.Group(), neck: new T.Group() }; H.add(P.wear.head, P.wear.eye); piv.add(P.wear.neck);

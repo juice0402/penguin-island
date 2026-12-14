@@ -10,19 +10,25 @@ import { soloAct, startAct } from './acts.js';
 import { trySocial, comfortNear } from './social.js';
 import { tryObj } from './objact.js';
 import { setExpr } from './face.js';
+import { personaOf } from './data/persona.js';
 
 // 12/14 しぐさ（acts.js）と なかま同士の 交流（social.js）を ふやした（しょーくん「一生 見ていても 飽きない」）
 // 12/14（6）物に むけた しぐさ（objact.js）を 足した・なかまが ふえると ゆったり（whimP）
+// 性格の きまぐれ（data/persona.js の whim・12/15）：のんびり屋は おひるね・げんきっ子と おちゃめは おどる を すこし 多めに
 export function whim(h, wander) {
-  const r = ctx.rnd(); restTalk(h);
+  const r = ctx.rnd(), pw = personaOf(h)?.whim; restTalk(h);
+  if (pw?.nap && ctx.rnd() < pw.nap) { nap(h); return; }
+  if (pw?.dance && ctx.rnd() < pw.dance) { dance(h); return; }
   if (r < .24 && trySocial(h)) return;                                                              // なかまと 交流
   if (r < .46 && tryObj(h)) return;                                                                 // そばの 物に しぐさ
   if (r < .62) soloAct(h);                                                                            // ひとりの しぐさ
   else if (r < .72) { if (!goPlay(h)) wander(h); }
   else if (r < .78) wander(h);
-  else if (r < .9) { h.state = 'idle'; h.t = h.nap = TUNE.napSec * (.7 + ctx.rnd() * .6); h.zzT = .8; }   // おひるね
-  else { h.state = 'idle'; h.t = h.dance = 4 + ctx.rnd() * 3; emote(h, 'note'); }                    // その場で おどる
+  else if (r < .9) nap(h);   // おひるね
+  else dance(h);              // その場で おどる
 }
+function nap(h) { h.state = 'idle'; h.t = h.nap = TUNE.napSec * (.7 + ctx.rnd() * .6); h.zzT = .8; }
+function dance(h) { h.state = 'idle'; h.t = h.dance = 4 + ctx.rnd() * 3; emote(h, 'note'); }
 // きまぐれの わりあい：なかまが 3人より 多いと 少しずつ ふえる（12/14（6）しょーくん「なかまが 増えたら 自動化が 進むから ゆったり」）
 export const whimP = () => Math.max(TUNE.whimChance, Math.min(TUNE.whimMax, TUNE.whimChance + Math.max(0, ctx.G.helpers.length - 3) * TUNE.whimCrew));
 

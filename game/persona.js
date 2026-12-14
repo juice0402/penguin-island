@@ -1,0 +1,40 @@
+// なかまの 個性（12/15）：あたらしい なかまの 性格 pe と 見た目 lk を きめる（表は data/persona.js）
+// 性格は いまの なかまに 少ない物から（6人までは みんな ちがう）・目と まゆげは 6わり 性格に にあう形・のこりは でたらめ
+// 前の セーブの なかま（pe・lk なし）は 名前と 読む じゅんばんから きめる（開くたびに 同じ）
+import { makeRnd } from '../engine/core.js';
+import { ctx } from './state.js';
+import { PERSONA, BODY, BELLY, BEAK, CHEEK, EYES, BROWS } from './data/persona.js';
+import { SOLO } from './data/acts.js';
+
+export const nextKeep = [];   // 場面・確かめ用：つぎの mkHelper に わたす { pe, lk }
+
+const pickOf = (r, a) => a[Math.floor(r() * a.length)];
+const idx = (r, n) => Math.floor(r() * n);
+function roll(r, pe) {
+  const p = PERSONA.find(q => q.id === pe) || PERSONA[0], used = new Set(ctx.G?.helpers.map(h => h.lk?.[0]) || []);
+  const free = BODY.map((_, i) => i).filter(i => !used.has(i));   // 体の色は いまの なかまと かさならない ように（10人まで）
+  return [free.length ? pickOf(r, free) : idx(r, BODY.length), r() < .6 ? pickOf(r, p.eyes) : idx(r, EYES.length), r() < .6 ? pickOf(r, p.brows) : idx(r, BROWS.length),
+    r() < .55 ? 0 : idx(r, BEAK.length), idx(r, CHEEK.length), r() < .75 ? 0 : 1 % BELLY.length];
+}
+function pickPe(r) {
+  const n = {}; for (const h of ctx.G?.helpers || []) n[h.pe] = (n[h.pe] || 0) + 1;
+  const min = Math.min(...PERSONA.map(p => n[p.id] || 0));
+  return pickOf(r, PERSONA.filter(p => (n[p.id] || 0) === min)).id;
+}
+// あたらしい なかま（keep が あれば それ）
+export function newKeep(keep) {
+  if (keep?.pe && keep.lk) return keep;
+  if (nextKeep.length) return nextKeep.shift();
+  const r = ctx.rnd, pe = pickPe(r); return { pe, lk: roll(r, pe) };
+}
+// 前の セーブの なかま：名前から
+export function keepOfName(name) {
+  let s = 7; for (const ch of String(name)) s = (s * 31 + ch.charCodeAt(0)) % 2147483629;
+  const r = makeRnd(s + 1); r(); r();   // はじめの 数は 名前が にていると にるので すてる
+  const pe = pickPe(r); return { pe, lk: roll(r, pe) };   // 性格は 読みこんだ 子に 少ない物から（読む じゅんばんは いつも 同じ）
+}
+// 性格の おもさを 強める（表の 3 → 5 倍・2 → 3 倍。性格が 見て わかる くらいに）
+export const amp = m => (m ? 1 + (m - 1) * 2 : 1);
+// ひとりの しぐさの おもさ（性格で かける）
+const SOLO_BY = Object.fromEntries(PERSONA.map(p => [p.id, SOLO.map(([k, w]) => [k, w * amp(p.solo[k])])]));
+export const soloOf = e => SOLO_BY[e.pe] || SOLO;

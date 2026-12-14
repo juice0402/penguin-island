@@ -1,5 +1,5 @@
 // ペンギンの 表情（12/14 しょーくん「一生 見ていても 飽きない 表情」）
-// 部品は models/penguin.js（目 P.eyes・にっこり P.smile・ハートの目 P.hearts・なみだ P.tears・ほっぺ P.cheeks・下の くちばし P.jaw）
+// 部品は models/penguin.js（目 P.eyes・にっこり P.smile・ハートの目 P.hearts・なみだ P.tears・ほっぺ P.cheeks・下の くちばし P.jaw・まゆげ P.brows〔12/15 なかまの 個性〕）
 // 表情は e.expr（{ k 種類, t のこりの秒}）。ないときは していることで きまる（autoExpr）。penguins.js の animEnt から 毎こま
 import { ctx } from './state.js';
 
@@ -56,7 +56,9 @@ export function updFace(e, dt, tt, shut, hard) {
     const h = hard || (shut && on) ? .15 : (f.eye || 1) * (f.big || 1);
     near(ey.scale, 'y', h, Math.min(1, dt * 30)); near(ey.scale, 'x', f.big || 1, q);
     if (f.spin && !hard) ey.rotation.z -= dt * 14 * s;
-    else { const r = Math.atan2(Math.sin(ey.rotation.z), Math.cos(ey.rotation.z)); ey.rotation.z = r + (s * (f.tilt || 0) - r) * q; }
+    else { const r = Math.atan2(Math.sin(ey.rotation.z), Math.cos(ey.rotation.z)); ey.rotation.z = r + (s * ((f.tilt || 0) + (P.eyeT || 0)) - r) * q; }   // P.eyeT：その子の 目の 形（たれ目・つり目）
+    const bw = P.brows?.[i];   // まゆげ：表情の かたむきに ついていく・びっくりで 上へ・目を ほそめると 下へ
+    if (bw) { near(bw.position, 'y', bw.userData.y + ((f.big || 1) - 1) * .06 + (f.eye && f.eye < .5 ? -.008 : 0), q); bw.rotation.z += (s * ((P.browT || 0) + (f.tilt || 0) * .9) - bw.rotation.z) * q; }
     const c = P.cheeks[i], cv = f.cheek || 1; near(c.scale, 'x', .05 * cv, q); near(c.scale, 'y', .03 * cv, q);
     const tr = P.tears[i]; tr.visible = !!f.tear;
     if (f.tear) { const u = (tt * 1.6 + i * .45) % 1; tr.position.y = .11 - u * .17; tr.scale.y = .034 * (1 - u * .5); }
