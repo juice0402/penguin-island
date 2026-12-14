@@ -19,6 +19,19 @@ body{font:600 15px/1.4 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP
 /* 画面の あたたかい光（右上から ひだまり・下は ほんのり夕日・まわりは 少し こい青）。強さは mood.js が opacity で */
 #mood{position:absolute;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(90% 55% at 82% -6%,rgba(255,208,140,.36),rgba(255,208,140,0) 70%),radial-gradient(120% 50% at 50% 115%,rgba(255,176,110,.18),rgba(255,176,110,0) 70%),radial-gradient(140% 95% at 50% 48%,rgba(10,40,100,0) 58%,rgba(10,40,100,.24))}
+/* できごとの空（events.js が class と opacity を）。ふぶき：白い もや＋2つの雪の層が ななめに流れる／オーロラ：上に みどりと むらさきの光の帯がゆれる。動きは transform だけ */
+#wx{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;overflow:hidden}
+#wx::before,#wx::after{content:'';position:absolute;inset:-140px;will-change:transform}
+#wx.storm{background:linear-gradient(rgba(232,240,250,.62),rgba(214,228,243,.42))}
+#wx.storm::before{background:radial-gradient(circle,#fff 2.4px,rgba(214,228,243,.9) 3px,rgba(255,255,255,0) 3.8px) 0 0/58px 58px;animation:wxA .75s linear infinite}
+#wx.storm::after{background:radial-gradient(circle,#fff 3.6px,rgba(200,218,238,.85) 4.4px,rgba(255,255,255,0) 5.4px) 0 0/97px 97px;animation:wxB 1.25s linear infinite}
+@keyframes wxA{to{transform:translate3d(-58px,58px,0)}}
+@keyframes wxB{to{transform:translate3d(-97px,97px,0)}}
+#wx.aurora::before{inset:-10% -20% 45%;background:radial-gradient(42% 46% at 28% 34%,rgba(90,255,180,.72),rgba(90,255,180,0) 70%),radial-gradient(38% 40% at 72% 26%,rgba(170,120,255,.6),rgba(170,120,255,0) 70%),radial-gradient(64% 36% at 50% 52%,rgba(70,225,210,.45),rgba(70,225,210,0) 72%);animation:wxC 7s ease-in-out infinite alternate}
+#wx.aurora::after{inset:-6% -10% 52%;background:repeating-linear-gradient(90deg,rgba(130,255,200,0) 0 16px,rgba(150,255,210,.36) 18px,rgba(130,255,200,0) 22px);-webkit-mask-image:linear-gradient(rgba(0,0,0,0),#000 30%,rgba(0,0,0,0));mask-image:linear-gradient(rgba(0,0,0,0),#000 30%,rgba(0,0,0,0));animation:wxD 4.5s ease-in-out infinite alternate}
+@keyframes wxC{from{transform:translate3d(-5%,0,0) scaleY(1)}to{transform:translate3d(5%,2%,0) scaleY(1.12)}}
+@keyframes wxD{from{transform:translate3d(-24px,0,0) skewX(-6deg)}to{transform:translate3d(24px,0,0) skewX(6deg)}}
+@media (prefers-reduced-motion:reduce){#wx::before,#wx::after{animation:none}}
 /* 板（.glass・.sheet）：すきとおった空色の板に白く光るふち。角は左上と右下を切る */
 /* 色（ふつう＝氷：半とうめいの白い氷・黒い字。#app.wtxt＝青い板・白い字）。--pT・--pB は板の上と下の色・--pa は とうめい度（mood.js が TUNE.uiAlpha から・下の札は .9） */
 #app{--txt:#0d2c47;--sub:#3b5b75;--ts:0 0 2px rgba(255,255,255,.95),0 0 6px rgba(255,255,255,.75);--lnS:rgba(16,50,79,.16);--acc2:#2a86d6;--trk:rgba(16,50,79,.13);--chip:rgba(16,50,79,.07);--danger:#c2392b;--full:#d9680f;
@@ -73,6 +86,7 @@ button.glass{font:inherit;cursor:pointer}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
 .mrow.sub{font-weight:600;font-size:12px;margin-top:9px;padding-top:8px;border-top:1px solid var(--lnS)}
 .mrow b{font-weight:800;font-variant-numeric:tabular-nums}
+.mrow.stg{margin-top:6px;font-weight:600;font-size:12px}
 .clock{font-size:12px;white-space:nowrap;background:var(--chip);color:var(--txt);padding:2px 8px}
 .clock i{font-style:normal;color:#e07a20}
 .clock.night{background:rgba(10,30,70,.4);color:#fff;text-shadow:none}

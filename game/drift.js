@@ -12,6 +12,7 @@ import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf, restack } from './penguins.js';
 import { updHud, hint } from './hud.js';
 import { sfx } from './sound.js';
+import { spawnLand, dockLand } from './lands.js';
 
 // opts.plan：のってくる物（なければ材料をランダム・いしの岩は Lv5 から）  opts.shape：[横, 縦]  opts.near：リーダーの近くにくっつける  opts.dur：着くまでの秒  opts.toast：お知らせ
 export function spawnDrift(opts = {}) {
@@ -60,6 +61,7 @@ export function spawnDrift(opts = {}) {
 }
 
 function dock(d) {
+  if (d.land) return dockLand(d);   // 段階の 大きな土地
   const G = ctx.G, gr = G.gr; d.g.position.set(0, 0, 0);
   for (const [x, y] of d.tiles) { G.grid[y][x] = '.'; G.reserved.delete(gr.key(x, y)); }
   for (const c of d.cargo) {
@@ -73,8 +75,8 @@ function dock(d) {
 let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
 export function updDrift(dt) {
   const G = ctx.G; G.driftT -= dt;
-  // Lv のごほうびの流氷を先に。なければ、時間で材料の流氷
-  if (!G.drifts.length && G.driftQ.length && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
+  // Lv のごほうびの流氷・段階の土地（お祝いの あと）を先に。なければ、時間で材料の流氷
+  if (!G.drifts.length && G.driftQ.length && !G.fest && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (q.land ? spawnLand(q.land) : spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery; spawnDrift(); }
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);

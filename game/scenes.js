@@ -8,7 +8,9 @@ import { spawnDrift } from './drift.js';
 import { autoAct } from './player.js';
 import { pickRole, think } from './jobs.js';
 import { updStock, stockCapOf } from './kitchen.js';
-import { place, whyNot } from './build.js';
+import { place, whyNot, finish, siteLook } from './build.js';
+import { startEv } from './events.js';
+import { spawnLand } from './lands.js';
 import { assignHomes, setClock, sleepNow, goPlay } from './life.js';
 import { openBuild, pickType } from './buildui.js';
 import { updHud, clockHud } from './hud.js';
@@ -94,6 +96,36 @@ const SCENES = {
     const h = G.helpers[1]; setRole(h, 'craft'); h.auto = false; think(h);
     stand(G.player, b.x - 1, b.y + 1, 0); updStock(); updHud();
   },
+  // 大工事：たき火の広場の工事中（材料が 6わり＝土台と 骨組み）・はこび係が 運ぶ
+  big() {
+    village(10); const G = ctx.G, K = G.kitchen, b = put('campfire', K.x, K.y - 4, 0, false); if (!b) return;
+    for (const [k, n] of Object.entries(b.def.cost)) b.have[k] = Math.ceil(n * .62); siteLook(b);
+    Object.assign(K.stock, { wood: 8, ice: 8, fish: 6 }); updStock(); stand(G.player, b.x + 3, b.y + 1, -Math.PI / 2);
+  },
+  // お祝い：たき火の広場が できた夜（みんな おどる・花火 → こおりの村 → 岩の土地が 流れてくる）
+  fest() {
+    village(19.2); const G = ctx.G, K = G.kitchen, b = put('campfire', K.x, K.y - 4, 0, false); if (!b) return;
+    b.have = { ...b.def.cost }; finish(b); for (const h of G.helpers) h.hunger = 0; stand(G.player, b.x + 3, b.y + 1, -Math.PI / 2);
+  },
+  // こおりの村：岩の土地が くっついた島（東）
+  rock() {
+    village(10); const G = ctx.G, K = G.kitchen; G.stage = 2;
+    const b = put('campfire', K.x, K.y - 4); if (b) { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
+    const d = spawnLand('rock'); if (d && d.g) { d.dur = .05; d.t = 0; } ctx.fx.toastClear();
+    stand(G.player, K.x + 5, K.y, Math.PI / 2); updHud();
+  },
+  // ふぶき（ひる）：なかまは たき火の広場に集まる
+  storm() {
+    village(11.5); const G = ctx.G, K = G.kitchen, b = put('campfire', K.x, K.y - 4); if (b) { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
+    startEv('storm'); ctx.fx.toastClear(); for (const h of G.helpers) { h.hunger = 0; h.state = 'idle'; h.t = .1; }
+  },
+  // オーロラ（よる）：おきている子は 見上げる
+  aurora() {
+    village(19.8); const G = ctx.G; startEv('aurora'); ctx.fx.toastClear();
+    for (const e of [G.player, ...G.helpers]) { e.hunger = 0; e.play = { type: 'sky' }; e.state = 'play'; e.t = 0; e.path = []; }
+  },
+  // アザラシ（あさ）：島の そばの流氷で ひなたぼっこ
+  seals() { village(8); const G = ctx.G, K = G.kitchen; startEv('seals'); ctx.fx.toastClear(); stand(G.player, K.x - 4, K.y, -Math.PI / 2); },
   // 作業台：もくざい5で、つりざおが作れる
   craft() {
     const G = ctx.G, B = G.bench; G.kitchen.stock.wood = 5; G.unlock.add('wood');

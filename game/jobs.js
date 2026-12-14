@@ -78,7 +78,7 @@ function wander(h) {
 export function pickRole(self) {
   const G = ctx.G, s = G.kitchen.stock, n = {}; for (const r of ROLES) n[r] = 0;
   for (const h of G.helpers) if (h !== self) n[h.role]++;
-  let siteIce = 0; for (const b of sites()) siteIce += Math.max(0, (b.def.cost.ice || 0) - (b.have.ice || 0));
+  let siteIce = 0; for (const b of sites()) siteIce += Math.min(b.def.big ? 3 : 99, Math.max(0, (b.def.cost.ice || 0) - (b.have.ice || 0)));
   const need = {
     fish: !hasTool('rod') || stockFull('fish') ? 0 : Math.max(0, 4 - (s.fish || 0)) + 1,
     ice: (hasTool('pick') && !stockFull('ice') ? Math.max(0, 4 - (s.ice || 0)) + siteIce : 0) + (stockFull('wood') ? 0 : Math.max(0, 3 - (s.wood || 0))),
@@ -202,7 +202,7 @@ export function think(h) {
   // 夕方は、ときどき あそぶ
   if (G.clock >= 17.5 && ctx.rnd() < .3 && goPlay(h)) return;
   let ok = false;
-  if (h.role !== 'carry' && sites().length && !G.helpers.some(o => o.role === 'carry')) ok = siteWork(h);
+  if (h.role !== 'carry' && sites().length && !G.helpers.some(o => o.role === 'carry')) ok = siteWork(h, true);
   if (!ok) ok = roleWork(h);
   if (ok) { h.noWorkSince = null; return; }
   // 仕事がない：しばらく続いたら（おまかせの子は）ほかの係へ。それまでは あそぶ

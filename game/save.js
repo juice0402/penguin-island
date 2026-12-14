@@ -9,7 +9,8 @@ import { C } from './data/colors.js';
 import { cargoModel } from './models/cargo.js';
 import { baseRows, mapOrigin, landTile, mkIce, removeIce, walk, landBounds, cutDeco } from './world.js';
 import { mkHelper, restack, tileOf } from './penguins.js';
-import { place, total } from './build.js';
+import { place, siteLook } from './build.js';
+import { landKeys, rebuildLands } from './lands.js';
 import { updStock, stockCapOf, addOver, serve } from './kitchen.js';
 import { assignHomes, setClock } from './life.js';
 import { updHud, clockHud, hint } from './hud.js';
@@ -36,13 +37,14 @@ export function snapshot() {
   dish(P.dish);
   // 流れている とちゅうの流氷は、もういちど ながれてくるように 先頭へ
   const driftQ = G.drifts.map(d => {
+    if (d.land) return { land: d.land, toast: d.toast };
     const xs = d.tiles.map(t => t[0]), ys = d.tiles.map(t => t[1]);
     return { plan: d.cargo.map(c => c.kind), shape: [Math.max(...xs) - Math.min(...xs) + 1, Math.max(...ys) - Math.min(...ys) + 1], toast: d.toast };
   }).concat(G.driftQ);
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null },
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null, stage: G.stage || 1, lands: G.lands || [], ev: G.ev || null, evPrev: G.evPrev || '', evLast: G.evLast || 0, evGot: G.evGot || 0 },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, { stone: 1, wood: 2 }[b.give] || 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
@@ -96,18 +98,21 @@ export function loadGame() {
   if (!s.g.craftV) { G.unlock.add('t_rod'); G.unlock.add('t_pick'); if (G.unlock.has('stone')) G.unlock.add('t_spick'); }
   for (const k of s.g.decoCut || []) { cutDeco(k % G.W, Math.floor(k / G.W), true); const t = G.ice.get(k); if (t && t.give === 'wood') removeIce(t); }   // かたづけた かざり（前は木も）
   // くっついた流氷の土地
+  // 段階の 大きな土地（G.lands）は 形から つくりなおす。ほかは 流氷の色で
+  const own = landKeys();
   if (s.land.length) {
     const S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]), g = new T.Group();
-    for (const [x, y] of s.land) { G.grid[y][x] = '.'; landTile(add, gr.wx(x), gr.wz(y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]); }
+    for (const [x, y] of s.land) { G.grid[y][x] = '.'; if (own.has(gr.key(x, y))) continue; landTile(add, gr.wx(x), gr.wz(y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]); }
     batch(S, g); G.world.add(g);
   }
+  rebuildLands();
   for (const b of [...G.ice.values()]) if (s.g.craftV || b.give !== 'wood') removeIce(b);
   for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, ore === 2 ? 'wood' : !!ore);
   for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
   // 建物（できている物は、上から おりてこないで その場に）
   const blds = s.blds.map(([type, x, y, rot, site, have, t]) => {
     const b = place(type, x, y, rot, !site);
-    if (site) { b.have = { ...have }; if (t > 0) { b.t = t; b.m.scale.y = Math.max(.02, t / total(b)); } } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
+    if (site) { b.have = { ...have }; if (t > 0) b.t = t; siteLook(b); } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
     return b;
   });
   // 調理台とテーブルが 地図にあったころの セーブ（craftV 2 より前）：もとの場所に できている物として置く

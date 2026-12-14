@@ -129,6 +129,7 @@ export function buildTap(cx, cy) {
   const [x, y] = pk.kind === 'ground' ? G.gr.tileAt(pk.x, pk.z) : [pk.x, pk.y], b = bAt(x, y);
   if (!b) { if (U.tool) msg('建物が ないよ'); return; }
   if ((U.tool === 'del' || U.tool === 'move') && b.def.fixed) { msg(b.def.name + 'は うごかせないよ'); return; }
+  if (U.tool === 'del' && b.def.big && !b.site) { msg(b.def.name + 'は こわせないよ'); return; }
   if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を こわしたよ'); return; }
   if (U.tool === 'move') {
     U.moving = b; b.g.visible = false; U.tool = 'moving'; U.type = b.type; U.rot = b.rot;

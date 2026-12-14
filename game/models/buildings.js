@@ -98,6 +98,32 @@ const MODELS = {
     bx(g, .98, .04, .98, 0, .02, 0, 0xa7aaa3);
     for (const [x, z] of [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]]) bx(g, .44, .012, .44, x, .045, z, 0xb9bcb5);
   },
+  // たき火の広場（大工事・3×3）。見た目は 3つに分けて育つ：土台 → 骨組み → 完成（g.userData.stages。build.js の siteLook）
+  campfire(g) {
+    const [base, frame, top] = [0, 1, 2].map(() => { const s = new T.Group(); g.add(s); return s; });
+    // 土台：ふみかためた雪・まわりの石・まん中の かまど石
+    bx(base, 2.86, .05, 2.86, 0, .025, 0, 0xe4eaf3);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; bx(base, .24, .1 + (i % 3) * .03, .2, Math.cos(a) * 1.28, .06, Math.sin(a) * 1.28, i % 2 ? C.rock : C.rock2, null, true).rotation.y = -a; }
+    bx(base, .74, .03, .74, 0, .065, 0, 0x4a4038);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; bx(base, .2, .16, .16, Math.cos(a) * .42, .1, Math.sin(a) * .42, i % 2 ? 0x9aa5b2 : C.rock2, null, true).rotation.y = -a; }
+    // 骨組み：丸太の ベンチ（手前は あける）・まきの山・はしらと まき置き
+    for (const [x, z, r] of [[0, -.98, 0], [-.98, 0, 1], [.98, 0, 1]]) {
+      const s = new T.Group(); s.position.set(x, 0, z); s.rotation.y = r * Math.PI / 2; frame.add(s);
+      bx(s, 1.0, .2, .26, 0, .2, 0, C.wood2, null, true); bx(s, .02, .18, .22, .51, .2, 0, C.woodL); bx(s, .02, .18, .22, -.51, .2, 0, C.woodL);
+      for (const lx of [-.34, .34]) bx(s, .1, .12, .1, lx, .06, 0, C.wood2);
+    }
+    for (const r of [.6, -.6]) bx(frame, .66, .1, .1, 0, .14, 0, C.wood2, null, true).rotation.y = r;
+    for (const [x, z, rx, rz] of [[.12, 0, 0, .5], [-.12, 0, 0, -.5], [0, .12, -.5, 0], [0, -.12, .5, 0]]) { const m = bx(frame, .07, .5, .07, x, .32, z, C.wood); m.rotation.x = rx; m.rotation.z = rz; }
+    for (const x of [-1.25, 1.25]) bx(frame, .08, .9, .08, x, .45, -1.25, C.wood2, null, true);
+    for (let i = 0; i < 3; i++) { bx(frame, .46, .11, .11, 1.12, .07 + i * .11, 1.02 + (i % 2) * .05 - .05, C.wood2, null, true); bx(frame, .015, .1, .1, 1.35, .07 + i * .11, 1.02 + (i % 2) * .05 - .05, C.woodL); }
+    // 完成：火（いつも光る）・たいまつ・小さな旗
+    const f = glowBox(top, .3, .3, .3, 0, .34, 0, 0xffb347, 0xff6a00), f2 = glowBox(top, .15, .26, .15, 0, .52, 0, 0xfff2a8, 0xffd04a);
+    for (const m of [f, f2]) { m.material.emissiveIntensity = 1.3; m.userData.keep = true; m.userData.flame = true; }
+    for (const x of [-1.25, 1.25]) { glowBox(top, .15, .16, .15, x, .98, -1.25, 0xffe7a8, 0xffb020); bx(top, .19, .04, .19, x, .89, -1.25, C.grey); }
+    bx(top, 2.5, .015, .015, 0, .86, -1.25, 0xfff3dc);
+    for (let i = 0; i < 7; i++) bx(top, .13, .15, .01, -1 + i * .333, .78, -1.25, [C.red, C.yellow, C.blue][i % 3]);
+    g.userData.glows = top.userData.glows; g.userData.stages = [base, frame, top];
+  },
 };
 
 // 工事中（わく・看板・うすい形）
