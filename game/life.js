@@ -54,6 +54,8 @@ function glows() {
 
 export function updClock(dt) {
   const G = ctx.G, was = G.clock;
+  // はじめての なかまを 助けるまでは 朝の まま（12/14 しょーくん「夜に 助けると お礼の あと すぐ 寝ちゃう」）。前の セーブで 夜なら 朝へ
+  if (!G.helpers.length) { if (isNight(G.clock)) G.clock = TUNE.startHour; sky(); glows(); return; }
   G.clock += dt * 24 / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
   if (G.clock >= 24) { G.clock -= 24; G.day++; }
   if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('おやすみの じかん');
