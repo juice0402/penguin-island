@@ -12,7 +12,7 @@
 - voxbatch.js：毎こまの まとめ描き createVoxBatch → sync()（描く前に呼ぶ）。mat() の箱を材料の種類ごとの InstancedMesh で描く。箱そのものは見えない材料で残るので、動き・見える見えない・タップはそのまま。材料を毎こま変える箱には userData.live = true
 - camera.js：正射影カメラ。角度 setAngles・映す範囲 setBounds・1画面に全部 fit・ついていく follow・指でずらす pan（free になる）・2本指 zoomBy・画面→世界の向き screenToWorldDir・タップの当たり pick
 - grid.js：マス目（key・wx/wz・tileAt・adj）と道さがし（bfs・distMap）
-- fx.js：かけら・湯気・ハート・雪しぶき・しぐさの 絵 emote（SVG・arc で 山なり）・擬音 float(…, 'sfx') は 山なりに 落ちる arcOut（12/14・セリフは 上へ）・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect（木や氷などは 物を光らせず 足もとの地面を 大きめに・TUNE.selRim/selGlow）。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
+- fx.js：かけら・湯気・ハート・雪しぶき・しぐさの 絵 emote（SVG・arc で 山なり）・擬音 float(…, 'sfx') は 体から ちょこんと 出て 少しだけ 山なり arcOut（12/14・ちぢんで 消える・セリフは 上へ）・浮かぶ文字（画面の 中に おさめる・出す所が 画面の外なら 出さない）・お知らせ（toast）・タップの光 mark・えらんだ物をうすく光らせる select/unselect（木や氷などは 物を光らせず 足もとの地面を 大きめに・TUNE.selRim/selGlow）。お知らせは 同じ文を かさねない・まつのは4つまで・出たとき onToast
 - audio.js：音 createAudio（BGM のループ music＝クロスフェード・ジングル jingle＝曲を小さく・効果音 play〔同じ音は gap 秒あける・12まで〕・コードの短い音 tone・オンオフ setOn・大きさ setVol）。最初のタッチで resume・うしろに回すと止める・読めない音は鳴らさないだけ
 - input.js：mode 'tap'（タップ・ドラッグ onDrag・2本指 onPinch・つかむ onGrab/onGrabMove/onGrabEnd）／'stick'（下をさわるとスティック・キーボード）・スワイプは入口だけ
 - tunepanel.js：?dev=1（#dev・window.__DEV__ でも）のときの調整パネル・?scene=名前
