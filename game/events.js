@@ -110,7 +110,8 @@ function updSeals(dt) {
   for (const q of s.list) {
     const h = q.m.userData.head, tl = q.m.userData.tail;
     h.rotation.z = .15 + Math.max(0, Math.sin(t * .7 + q.ph)) * .5; tl.rotation.z = Math.sin(t * 2.2 + q.ph) * .3;
-    if (q.roll > 0) { q.roll -= dt; q.m.rotation.x = Math.sin((1 - q.roll / 1.2) * Math.PI) * 1.4; } else if (Math.sin(t * .37 + q.ph) > .998) q.roll = 1.2;
+    // ころん：よこに ころがる間は 体の はしが 氷に しずまないよう 持ち上げる（むなびれの はし .21・おわりは 0 に もどす）
+    if (q.roll > 0) { q.roll -= dt; const a = Math.sin((1 - Math.max(0, q.roll) / 1.2) * Math.PI) * 1.4; q.m.rotation.x = a; q.m.position.y = -.2 + Math.max(0, .21 * Math.sin(a) - .02 * Math.cos(a)); } else if (Math.sin(t * .37 + q.ph) > .998) q.roll = 1.2;
   }
 }
 // タップ：1日1回 さかなを くれる（にぎわいも +1）
