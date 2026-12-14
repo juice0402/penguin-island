@@ -4,7 +4,7 @@ import { ctx } from './state.js';
 import { TOOLS, POWER } from './data/tools.js';
 import { ITEMS } from './data/items.js';
 import { updStock, addNigi } from './kitchen.js';
-import { updHud, hint, closePanel } from './hud.js';
+import { updHud, hint, closePanel, closeCrew } from './hud.js';
 import { sfx } from './sound.js';
 import { tradeCards, doTrade } from './visits.js';
 
@@ -35,7 +35,7 @@ export function mountCraft() {
 
 export function openCraft(m = 'tool') {
   if (ctx.mode === 'build') return;
-  closePanel(); pickId = null; mode = m; draw();
+  closePanel(); closeCrew(); pickId = null; mode = m; draw();
   const ok = $('craft').querySelector('[data-c="ok"]'); ok.textContent = m === 'trade' ? 'こうかん' : '作る';
   $('craft').setAttribute('aria-label', m === 'trade' ? '行商' : '作業台');
   if (!craftOpen()) { wasBuildHidden = $('buildBtn').hidden; $('buildBtn').hidden = true; $('hint').classList.add('off'); }

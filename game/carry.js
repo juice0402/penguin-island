@@ -4,12 +4,12 @@ import { TUNE } from './data/tune.js';
 import { goAdj, goNear, rectAdj, deliverTo } from './jobs.js';
 import { restack, faceTo, tileOf } from './penguins.js';
 import { dropPoints, stuckPiles, takePile, takeNet, hub } from './logistics.js';
-import { sites, stillNeed, ready, putIn, hammer, center } from './build.js';
+import { sites, stillNeed, ready, putIn, putStock, hammer, center } from './build.js';
 import { takeReady, readyWaiting, tableFree, serve, updStock, iname, stockFull } from './kitchen.js';
 import { updHud } from './hud.js';
 import { sfx } from './sound.js';
 
-const capOf = e => e === ctx.G.player ? TUNE.pcap : TUNE.helperCap;
+const capOf = () => TUNE.helperCap;   // 頭に のせて 運ぶのは なかまだけ（12/14〜）
 const near = (e, x, y) => { const [a, b] = tileOf(e); return Math.abs(a - x) + Math.abs(b - y); };
 
 // 運びこむ所のまわり（いちばん近い所を goNear がえらぶ）
@@ -26,11 +26,15 @@ export function siteWork(e, small) {
 export function siteFor(e, b) {
   const G = ctx.G, s = G.kitchen.stock, around = rectAdj(b.x, b.y, b.w, b.h);
   if (ready(b)) { if (goNear(e, around, b.x, b.y, 'build')) { e.job = { b }; return true; } return false; }
+  // リーダーは 上の欄（ためた物）から そのまま 入れる（12/14 しょーくん・頭には のせない）
+  if (e === G.player) {
+    if (Object.keys(stillNeed(b)).some(k => (s[k] || 0) > 0) && goNear(e, around, b.x, b.y, 'site')) { e.job = { b }; return true; }
+    return false;
+  }
   if (e.carry.some(k => (b.have[k] || 0) < (b.def.cost[k] || 0))) { if (goNear(e, around, b.x, b.y, 'site')) { e.job = { b }; return true; } }
-  // ためた物から 取りに行くのは なかまだけ（リーダーは 頭の物を 入れるだけ・12/12 しょーくん）
   // 大工事へは ためた物を TUNE.bigKeep だけ のこす（料理や ふつうの工事のぶん）
   const need = stillNeed(b), keep = b.def.big ? TUNE.bigKeep : 0;
-  if (e !== G.player && Object.keys(need).some(k => (s[k] || 0) > keep) && e.carry.length < capOf(e)) {
+  if (Object.keys(need).some(k => (s[k] || 0) > keep) && e.carry.length < capOf(e)) {
     const K = hub(); if (goNear(e, dropTiles(), K.x, K.y, 'take')) { e.job = { b }; return true; }
   }
   return false;
@@ -73,8 +77,10 @@ export function arriveCarry(e, think) {
   }
   if (k === 'site') {
     const b = e.job && e.job.b; if (!b) return think(e), true;
-    putIn(b, e); restack(e); faceTo(e, b.x, b.y);
+    if (e === G.player) { if (Object.keys(putStock(b)).length) ctx.fx.float('いれたよ', e.pos, 1.3); } else putIn(b, e);
+    restack(e); faceTo(e, b.x, b.y);
     if (ready(b)) { e.state = 'work'; e.t = 0; e.target.kind = 'build'; return true; }
+    if (e === G.player) { const n = Object.entries(stillNeed(b)); if (n.length) ctx.fx.float(n.map(([a, m]) => iname(a) + m).join(' ') + ' たりない', e.pos, 1.8, 'warn'); }
     e.job = null; think(e); return true;
   }
   if (k === 'build') {

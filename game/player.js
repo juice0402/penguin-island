@@ -9,12 +9,13 @@ import { siteFor, arriveCarry, workBuild } from './carry.js';
 import { bAt, ready, center, stillNeed, pierFront } from './build.js';
 import { tapBoat } from './visits.js';
 import { NEED } from './data/tools.js';
-import { claimDish, eatDish, iname } from './kitchen.js';
+import { claimDish, eatDish, iname, stockFull } from './kitchen.js';
+import { contestOn } from './contest.js';
 import { goPlayAt, updPlay, arriveLife } from './life.js';
 import { tapSeal } from './events.js';
 import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
-import { hint, openPanel, closePanel, panelOf } from './hud.js';
+import { hint, openPanel, closePanel, panelOf, fullHint, closeCrew } from './hud.js';
 import { hasTool, power, openCraft, closeCraft } from './craft.js';
 import { whyIdle, workTick, workOf, autoInfo } from './works.js';
 import { endPlay } from './yuge.js';
@@ -75,11 +76,11 @@ function workP(P, dt) {
   const tg = P.target, G = ctx.G;
   if (tg.kind === 'ice') {
     const b = G.ice.get(G.gr.key(tg.x, tg.y)); if (!b) { nextIce(P); return; }
-    if (P.carry.length >= TUNE.pcap) { full(P); return; }
+    if (!b.p && stockFull(b.give)) { full(P); return; }   // 上の欄が いっぱい（12/14・氷づけの なかまは 助ける）
     P.t += dt; if (P.t >= TUNE.iceHit) { P.t = 0; if (hitIce(b, P)) nextIce(P); }
   } else if (tg.kind === 'fish' || tg.kind === 'ofish') {
-    if (P.carry.length >= TUNE.pcap) { full(P); return; }
     const big = tg.kind === 'ofish';
+    if (stockFull(big ? 'bigfish' : 'fish') && !contestOn()) { full(P); return; }
     P.t += dt; if (P.t >= (big ? TUNE.oFishTime : TUNE.fishTime)) { P.t = 0; catchFish(P, tg, big ? 'bigfish' : 'fish'); }
   } else if (tg.kind === 'kitchen') { if (P.carry.length) deliver(P); }
   else if (tg.kind === 'table') {
@@ -95,7 +96,6 @@ function workP(P, dt) {
 
 // ほり終わったら：TUNE.autoIceReach が 0 なら そこで休む（タップした氷だけ・12/12）。1 より上なら となり→近くの氷へ 続けてほる
 function nextIce(P) {
-  if (P.carry.length >= TUNE.pcap) { full(P); return; }
   if (TUNE.autoIceReach <= 0) { rest(P); return; }
   const G = ctx.G, [x, y] = tileOf(P);
   for (const [dx, dy] of D4) {
@@ -107,7 +107,8 @@ function nextIce(P) {
   rest(P);
 }
 
-function full(P) { rest(P); hint(ctx.G.blds.some(b => b.site) ? 'いっぱい！ 工事へ' : ctx.G.kitchen.built ? 'いっぱい！ 調理台へ' : 'いっぱい！ 作業台へ', true); }
+// 上の欄が いっぱい（12/14〜 リーダーは 運ばない）
+function full(P) { rest(P); ctx.fx.float('いっぱい', P.pos, 1.5, 'warn'); fullHint(); }
 
 // タップ：なかまなら札をひらく。ほかは、そこへ行って仕事をする
 export function onTapWorld(cx, cy) {
@@ -118,7 +119,7 @@ export function onTapWorld(cx, cy) {
   if (pk.kind === 'seal') { tapSeal(); return; }   // できごとの アザラシ
   if (pk.kind === 'boat') { closePanel(); closeCraft(); tapBoat(); return; }   // 行商の舟
   if (pk.kind === 'traveler') { tapTraveler(); return; }   // 旅のペンギン
-  closePanel(); closeCraft();
+  closePanel(); closeCraft(); closeCrew();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
   fx.mark(gr.wx(x), gr.wz(y)); hint();
@@ -133,8 +134,11 @@ export function onTapWorld(cx, cy) {
   const iceB = k === 'ice' && G.ice.get(gr.key(x, y));
   if ((k === 'fish' && !hasTool('rod')) || (iceB && !power(iceB.give))) {
     const t = k === 'fish' ? 'つりざお' : NEED[iceB.give] || 'ピッケル';
-    fx.float(t + 'が いるよ', P.pos, 1.5, 'warn'); hint('作業台で ' + t + 'を 作ろう'); return;
+    fx.float(t + 'が いるよ', P.pos, 1.5, 'warn'); hint('「作る」で ' + t + 'を 作ろう'); return;
   }
+  // 上の欄が いっぱいなら 行かない（釣り大会の間は つる）
+  const fk = iceB ? (iceB.p ? null : iceB.give) : k === 'fish' ? 'fish' : null;
+  if (fk && stockFull(fk) && !(fk === 'fish' && contestOn())) { fx.float('いっぱい', P.pos, 1.5, 'warn'); fullHint(); return; }
   const b = bAt(x, y);
   if (k === 'site') {
     if (siteFor(P, b)) return;
@@ -144,7 +148,8 @@ export function onTapWorld(cx, cy) {
   if (k === 'bld') {
     // 桟橋：沖づり（桟橋の上に立って 前の海へ）
     if (b.def.pier && !b.site) {
-      if (!hasTool('orod')) { fx.float('沖づりの竿が いるよ', P.pos, 1.5, 'warn'); hint('作業台で 沖づりの竿を 作ろう'); return; }
+      if (!hasTool('orod')) { fx.float('沖づりの竿が いるよ', P.pos, 1.5, 'warn'); hint('「作る」で 沖づりの竿を 作ろう'); return; }
+      if (stockFull('bigfish') && !contestOn()) { fx.float('いっぱい', P.pos, 1.5, 'warn'); fullHint(); return; }
       const [fx2, fy2] = pierFront(b); if (goTo(P, b.x, b.y, fx2, fy2, 'ofish')) return;
       fx.toast('だれか いるよ'); return;
     }
