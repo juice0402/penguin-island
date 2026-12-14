@@ -40,14 +40,15 @@ export function updPlayer(dt) {
 }
 
 // 向かっている物・しごと中の物（なかまの札をひらいているときは、その子）を うすく光らせる
-const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4, craft: .4, ofish: 0 };
+// 物が 立っている所は 物を 光らせずに、足もとの 地面を 少し大きめに 光らせる（12/14 しょーくん）
+const TALL = { ice: 1, kitchen: 1, table: 1, bench: 1, site: 1, build: 1, net: 1, craft: 1 };
 function updSelect(P) {
   const tg = P.target, gr = ctx.G.gr, h = panelOf();
   if (h && h.P.root.visible) { ctx.fx.select(h.pos.x, h.pos.z, 1); return; }
   if ((P.state === 'walk' || P.state === 'work') && tg && tg.x !== undefined && tg.kind !== 'walk') {
     const b = bAt(tg.x, tg.y);
     if (b && !b.def.road && !b.def.chute) { const c = center(b); ctx.fx.select(c.X, c.Z, 0); }
-    else ctx.fx.select(gr.wx(tg.x), gr.wz(tg.y), SHELL[tg.kind] || 0);
+    else ctx.fx.select(gr.wx(tg.x), gr.wz(tg.y), 0, TALL[tg.kind] ? TUNE.selRim : .98, TALL[tg.kind] ? TUNE.selGlow : 1);
   } else ctx.fx.unselect();
 }
 

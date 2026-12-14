@@ -5,7 +5,7 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
   const F = { parts: [], floats: [], marker: null, sel: null, time: 0 };
   // うすく光る材料（重ねると明るくなる・うしろを消さない）
   const glowMat = new T.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: .3, blending: T.AdditiveBlending, depthWrite: false });
-  const markMat = glowMat.clone();
+  const markMat = glowMat.clone(), plateMat = glowMat.clone();
   const W = () => getWorld();
   const part = (m, vx, vy, vz, life, g, spin) => F.parts.push({ m, vx, vy, vz, life, g, spin, base: m.scale.clone() });
   F.part = part;
@@ -47,14 +47,15 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
     F.marker = { m, life: .5 };
   };
 
-  // えらんでいる物をうすく光らせる（下の四角＋ shell の高さぶんの箱。shell 0 は四角だけ）
-  F.select = (X, Z, shell) => {
+  // えらんでいる物をうすく光らせる（下の四角＋ shell の高さぶんの箱。shell 0 は四角だけ・w は 四角の 大きさ・a は 四角の 明るさの 倍）
+  F.select = (X, Z, shell, w = .98, a = 1) => {
     if (!F.sel || F.sel.parent !== W()) {
       F.sel?.parent?.remove(F.sel); F.sel = new T.Group();
-      const plate = new T.Mesh(BOX, glowMat); plate.scale.set(.98, .03, .98); plate.position.y = .03; F.sel.add(plate);
+      const plate = new T.Mesh(BOX, plateMat); plate.name = 'plate'; plate.position.y = .03; F.sel.add(plate);
       const box = new T.Mesh(BOX, glowMat); box.name = 'shell'; F.sel.add(box); W().add(F.sel);
     }
     F.sel.visible = true; F.sel.position.set(X, 0, Z);
+    F.sel.getObjectByName('plate').scale.set(w, .03, w); F.selA = a;
     const sh = F.sel.getObjectByName('shell'); sh.visible = !!shell;
     if (shell) { sh.scale.set(.96, shell, .96); sh.position.y = shell / 2; }
   };
@@ -89,7 +90,7 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
       mk.m.scale.set(s, .03, s); markMat.opacity = .7 * (1 - k);
       if (mk.life <= 0) { mk.m.parent?.remove(mk.m); F.marker = null; }
     }
-    F.time += dt; glowMat.opacity = .16 + .12 * (.5 + .5 * Math.sin(F.time * 5));
+    F.time += dt; glowMat.opacity = .16 + .12 * (.5 + .5 * Math.sin(F.time * 5)); plateMat.opacity = Math.min(1, glowMat.opacity * (F.selA || 1));
   };
 
   F.clear = () => { F.parts.length = 0; F.floats.forEach(f => f.d.remove()); F.floats.length = 0; F.marker = null; F.sel = null; };
