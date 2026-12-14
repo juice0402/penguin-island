@@ -81,7 +81,7 @@ button.glass{font:inherit;cursor:pointer}
 /* もちもの（12/14 しょーくん「所持アイテムの ボタンに まとめて 展開」→ 下に 作る・建てる・もちもの）。札は 下の ボタンの 上に ひらく */
 #bagBtn{position:relative}
 #bagBtn.got svg,.bi.got svg{animation:got .42s cubic-bezier(.2,1.6,.4,1)}
-#bagDot{position:absolute;top:4px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
+#bagDot{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
 #bagDot.full{background:var(--full)}
 #bag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 80px);z-index:3;width:min(calc(100% - 24px),360px);padding:10px 12px 11px;font-size:13px;cursor:pointer}
 .bitems{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 4px;margin-top:8px}
@@ -163,13 +163,16 @@ button.glass{font:inherit;cursor:pointer}
 #setBtn svg{width:26px;height:26px}
 .rnd:active{transform:scale(.94)}
 .rnd::before{display:none}
+/* 下の 3つ（作る・もちもの・建てる）は 同じ 大きさの 角丸の 板（12/14 しょーくん「文字も バッジも 入りきってない」→ まるい ボタンを やめた）。上の なかま・⚙ は まるい まま */
+#dock .rnd{width:80px;height:56px;border-radius:18px;gap:3px;font-size:11.5px;letter-spacing:.04em}
+#dock .rnd svg{width:24px;height:24px}
 /* 建てる：ほかと 同じ まるい ボタン（12/14 しょーくん「作る・建てる・なかまを 同じ 大きさに」）。光る氷で 少しだけ 目立たせる */
 #buildBtn{position:relative;box-shadow:var(--shine),0 0 22px rgba(215,244,255,.75),0 4px 14px rgba(18,70,130,.2);
   background:linear-gradient(118deg,var(--facet) 0 20%,rgba(255,255,255,0) 20.5%) padding-box,var(--bBg) padding-box}
 #buildBtn svg rect{fill:var(--txt)}
 #buildBtn svg rect:last-child{fill:var(--acc2)}
-/* 新しい 建物が ある：もちものと 同じ 青い てん（まるい ボタンの 中に おさめる） */
-#buildBtn .nb{display:none;position:absolute;top:5px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
+/* 新しい 建物が ある：もちものと 同じ 青い てん（ボタンの 中に おさめる） */
+#buildBtn .nb{display:none;position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
 #buildBtn.new .nb{display:block}
 /* 下から出る札（なかま・建てる・せってい） */
 .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:4;width:min(calc(100% - 20px),460px);padding:14px 14px 12px;border-radius:22px;--pa:.9}
@@ -251,6 +254,7 @@ button.glass{font:inherit;cursor:pointer}
 @media (max-width:359px){
   #dock{gap:7px}
   .rnd{width:48px;height:48px;font-size:9px;letter-spacing:0}
+  #dock .rnd{width:74px;height:52px;font-size:11px}
 }
 @media (min-width:480px) and (min-height:600px){
   .hbar{max-width:560px}
@@ -268,6 +272,8 @@ button.glass{font:inherit;cursor:pointer}
   .bitems{grid-template-columns:repeat(5,1fr)}
   .rnd{width:62px;height:62px;font-size:11px}
   .rnd svg{width:28px;height:28px}
+  #dock .rnd{width:104px;height:66px;border-radius:22px;font-size:14px}
+  #dock .rnd svg{width:28px;height:28px}
   #hint{font-size:14.5px;padding:8px 16px 8px 14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   #toast{font-size:16px;padding:10px 32px}
   #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 94px)}
