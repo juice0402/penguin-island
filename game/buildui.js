@@ -4,7 +4,7 @@ import { BUILDINGS, CATS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { buildingModel, ghostModel } from './models/buildings.js';
 import { DIRS } from './logistics.js';
-import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt } from './build.js';
+import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt, pierRot } from './build.js';
 import { closePanel, hint } from './hud.js';
 import { sfx } from './sound.js';
 
@@ -35,6 +35,8 @@ export function closeBuild() {
 }
 
 // 建てられるのに まだ 建てていない物（タブの ひし形）
+// めずらしい かざり（secret）は 手に入るまで 出さない
+const hidden = d => d.secret && !ctx.G.unlock.has(d.need);
 const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.blds.some(b => b.type === t);
 const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && isNew(t, d));
 
@@ -42,7 +44,7 @@ function drawCards() {
   const tabs = CATS.filter(([c]) => Object.values(BUILDINGS).some(d => d.cat === c));   // 中身のない タブは 出さない
   if (!tabs.some(([c]) => c === U.cat)) U.cat = tabs[0][0];
   $('tTabs').innerHTML = tabs.map(([c, n]) => `<button type="button" data-cat="${c}"${c === U.cat ? ' class="on"' : ''}>${n}${fresh(c) ? '<i></i>' : ''}</button>`).join('');
-  $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat).map(([t, d]) => {
+  $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat && !hidden(d)).map(([t, d]) => {
     const lock = lockText(d), ok = !lock;
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
     return `<button type="button" class="bc${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
@@ -81,7 +83,7 @@ function makeGhost() {
   clearGhost(); const d = BUILDINGS[U.type], [w, h] = dims(d, U.rot);
   const g = ghostModel(w, h), m = buildingModel(U.type); m.rotation.y = U.rot * Math.PI / 2;
   m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.ghost = 1; o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
-  g.add(m); U.ghost = g; ctx.G.world.add(g);
+  g.add(m); g.userData.m = m; U.ghost = g; ctx.G.world.add(g);
 }
 function clearGhost() {
   if (!U.ghost) return; U.ghost.parent?.remove(U.ghost);
@@ -96,6 +98,7 @@ function at(px, pz) {
 function setAnchor(x, y) {
   const G = ctx.G, gr = G.gr, [w, h] = dims(BUILDINGS[U.type], U.rot); U.x = x; U.y = y;
   U.ghost.position.set(gr.wx(x) + (w - 1) / 2, 0, gr.wz(y) + (h - 1) / 2);
+  if (BUILDINGS[U.type].pier) { const r = pierRot(x, y); if (r >= 0) { U.rot = r; U.ghost.userData.m.rotation.y = r * Math.PI / 2; } }   // 桟橋は 沖を 向く
   const why = whyNot(U.type, x, y, U.rot, U.moving); U.ghost.userData.setOk(!why);
   const d = BUILDINGS[U.type], lk = d.instant && !U.moving ? lack(d) : [];
   msg(why || (lk.length ? lk.join('・') + 'が たりないよ' : U.moving ? 'ここに 移す？' : d.instant ? 'ここに 置く？' : 'ここに 建てる？'));

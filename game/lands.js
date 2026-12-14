@@ -7,14 +7,23 @@ import { MAP } from './data/maps.js';
 import { LANDS } from './data/stages.js';
 import { landTile, mkIce, landBounds, mapOrigin } from './world.js';
 import { rock, hole } from './models/stalls.js';
-import { iceModel, oreModel } from './models/items.js';
+import { iceModel, oreModel, shellNode, kelpNode } from './models/items.js';
+
+// ほれる物の 文字 → mkIce の種類（夜明けに生えなおす）
+const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp' };
+const fieldModel = ch => ch === 'o' ? oreModel() : ch === 's' ? shellNode(ctx.rnd) : ch === 'k' ? kelpNode(ctx.rnd) : iceModel(false);
 
 const isLand = (x, y) => { const G = ctx.G; return G.gr.inside(x, y) && G.grid[y][x] !== '~'; };
 
-// どこに くっつくか（左上のマス）。海が ふさがっていたら null
+// どこに くっつくか（左上のマス）。海が ふさがっていたら（桟橋など）岸に そって ずらす。だめなら null
 function spot(L) {
+  const ew = L.side === 'e' || L.side === 'w';
+  for (const o of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const at = spotAt(L, ew ? 0 : o, ew ? o : 0); if (at) return at; }
+  return null;
+}
+function spotAt(L, ox, oy) {
   const G = ctx.G, O = mapOrigin(), R = L.rows, h = R.length, w = R[0].length;
-  const cx = O.ox + (MAP.rows[0].length >> 1) + (L.dx || 0), cy = O.oy + (MAP.rows.length >> 1) + (L.dy || 0);
+  const cx = O.ox + (MAP.rows[0].length >> 1) + (L.dx || 0) + ox, cy = O.oy + (MAP.rows.length >> 1) + (L.dy || 0) + oy;
   let x0 = cx - (w >> 1), y0 = cy - (h >> 1);
   const rowEnds = (r, last) => { const s = R[r]; let i = last ? s.length - 1 : 0; while (s[i] === '~' && i >= 0 && i < s.length) i += last ? -1 : 1; return i; };
   const colEnds = (c, last) => { let j = last ? h - 1 : 0; while (j >= 0 && j < h && R[j][c] === '~') j += last ? -1 : 1; return j; };
@@ -65,7 +74,7 @@ function settle(list, fresh) {
   for (const [x, y, ch] of list) {
     G.grid[y][x] = ch === 'R' ? 'R' : ch === 'F' ? 'F' : '.';
     if (ch === 'F') { G.holes.push({ x, y }); G.pick.push(pickBox(G.world, 1, .4, 1, gr.wx(x), .2, gr.wz(y), { kind: 'tile', x, y })); }
-    if (ch === 'o' || ch === 'i') { const kind = ch === 'o' ? 'stone' : undefined; G.field.push([x, y, false, kind]); if (fresh) mkIce(x, y, false, false, kind); }
+    if (ch in FIELD) { const kind = FIELD[ch]; G.field.push([x, y, false, kind]); if (fresh) mkIce(x, y, false, false, kind); }
   }
 }
 
@@ -78,7 +87,7 @@ export function spawnLand(key) {
   const items = [];
   for (const [x, y, ch] of list) {
     G.reserved.add(gr.key(x, y));
-    if (ch === 'o' || ch === 'i') { const m = ch === 'o' ? oreModel() : iceModel(false); m.position.set(gr.wx(x), 0, gr.wz(y)); g.add(m); items.push(m); }
+    if (ch in FIELD) { const m = fieldModel(ch); m.position.set(gr.wx(x), 0, gr.wz(y)); g.add(m); items.push(m); }
   }
   const D = TUNE.driftDist * 1.8, dir = { e: [1, 0], w: [-1, 0], s: [0, 1], n: [0, -1] }[L.side];
   g.position.set(dir[0] * D, 0, dir[1] * D); G.world.add(g);

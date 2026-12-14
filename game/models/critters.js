@@ -1,6 +1,7 @@
 // 模型：できごとの いきもの と つもった雪（絵はコードだけ）
 import { T, bx } from '../../engine/core.js';
 import { C } from '../data/colors.js';
+import { peng } from './penguin.js';
 
 // アザラシ（まん中が 0・頭が +x）。動く所：g.userData.head・g.userData.tail
 export function sealModel(rnd) {
@@ -34,4 +35,19 @@ export function snowPile(rnd) {
   bx(g, .3 + rnd() * .1, .08, .28, (rnd() - .5) * .1, .13, (rnd() - .5) * .1, C.snow2);
   if (rnd() < .5) bx(g, .16, .06, .14, (rnd() - .5) * .2, .19, 0, 0xffffff);
   return g;
+}
+
+// 行商の舟（長さ 3マス・まん中が 0・長い向きが x）。商人の ペンギン g.userData.who（P）
+export function boatModel() {
+  const g = new T.Group();
+  bx(g, 2.3, .3, .86, 0, -.3, 0, C.wood2, null, true); bx(g, 2.2, .05, .72, 0, -.13, 0, C.wood);
+  for (const s of [-1, 1]) { bx(g, 2.3, .08, .06, 0, -.12, s * .42, C.woodL); bx(g, .34, .26, .6 - .1, s * 1.27, -.26, 0, C.wood2, null, true); bx(g, .2, .2, .3, s * 1.48, -.22, 0, C.wood2); }
+  for (const [x, z] of [[-.55, -.32], [.15, -.32], [-.55, .32], [.15, .32]]) bx(g, .05, .74, .05, x, .22, z, C.wood2);
+  for (let i = 0; i < 4; i++) bx(g, .2, .04, .82, -.55 + .1 + i * .2, .6, 0, i % 2 ? 0xffffff : C.red, null, true);
+  bx(g, .32, .22, .28, -.85, -.01, -.14, C.wood, null, true); bx(g, .28, .2, .24, -.82, .2, -.12, C.wood);
+  bx(g, .26, .1, .2, -.84, .35, -.12, 0x6aa6d6); bx(g, .22, .14, .2, .62, -.04, .18, 0xc9a77a); bx(g, .18, .06, .16, .62, .06, .18, 0xffffff);
+  bx(g, .05, .9, .05, 1.0, .3, 0, C.wood2); bx(g, .32, .2, .02, 1.17, .66, 0, 0xffc83a);
+  const P = peng('helper'); P.root.position.set(-.2, -.12, .05); P.root.rotation.y = Math.PI / 2; g.add(P.root);
+  bx(P.hat, .66, .04, .6, 0, .32, 0, 0xe8c97a); bx(P.hat, .34, .14, .32, 0, .4, 0, 0xe8c97a); bx(P.hat, .35, .04, .33, 0, .36, 0, C.red);
+  g.userData.who = P; return g;
 }

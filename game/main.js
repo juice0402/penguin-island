@@ -26,6 +26,8 @@ import { updSound, sfx, toastSound, mountSound } from './sound.js';
 import { updMood } from './mood.js';
 import { mountCraft } from './craft.js';
 import { updStage } from './stage.js';
+import { updWorks } from './works.js';
+import { STAGES } from './data/stages.js';
 import { updEvents, startEv } from './events.js';
 import { sites, siteLook } from './build.js';
 
@@ -44,9 +46,10 @@ ctx.input = createInput({
 const more = () => { const s = ctx.G.kitchen.stock; for (const k in ITEMS) { s[k] = (s[k] || 0) + 10; ctx.G.unlock.add(k); } updStock(); updHud(); };
 const bigFill = () => { for (const b of sites()) if (b.def.big) { b.have = { ...b.def.cost }; siteLook(b); } };   // 大工事の材料を ぜんぶ入れる
 const ev = (id, h) => () => { startEv(id); setClock(h); };
+const stagePlus = () => { const G = ctx.G; if (STAGES[(G.stage || 1) + 1]) { G.stage = (G.stage || 1) + 1; const l = STAGES[G.stage].land; if (l) G.driftQ.push({ land: l, toast: '大きな 土地が くる！' }); updHud(); ctx.fx.toast(STAGES[G.stage].name); } };   // 大工事なしで 段階を上げる（確かめ用）
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'ペンギン島の調整', toast: s => ctx.fx.toast(s), onChange: layout,
-  actions: [['にぎわい+5', () => addNigi(5)], ['なかま+1', addFriend], ['材料+10', more], ['あさ', () => setClock(6.2)], ['ゆうがた', () => setClock(17.5)], ['よる', () => setClock(21.1)], ['大工事の材料', bigFill], ['ふぶき', ev('storm', 9.9)], ['オーロラ', ev('aurora', 19.3)], ['アザラシ', ev('seals', 8)], ['最初から', resetGame]],
+  actions: [['にぎわい+5', () => addNigi(5)], ['なかま+1', addFriend], ['材料+10', more], ['あさ', () => setClock(6.2)], ['ゆうがた', () => setClock(17.5)], ['よる', () => setClock(21.1)], ['大工事の材料', bigFill], ['ふぶき', ev('storm', 9.9)], ['オーロラ', ev('aurora', 19.3)], ['アザラシ', ev('seals', 8)], ['流れ星', ev('star', 20.2)], ['宝の流氷', ev('treasure', 7.9)], ['行商', ev('peddler', 7.9)], ['段階+1', stagePlus], ['最初から', resetGame]],
 });
 
 // 画面の大きさ・カメラの角度・映す範囲を合わせる
@@ -81,7 +84,7 @@ function tick(dt) {
   if (G) {
     updClock(dt); updEvents(dt);   // できごとは 空の色の あと
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
-    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt); updStage(dt);
+    updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updBuild(dt); updStage(dt); updWorks(dt);
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     ctx.fx.update(dt); updMood(dt); updPanel(dt); autoSave(dt); updSound();

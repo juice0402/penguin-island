@@ -4,9 +4,11 @@ import { TUNE } from './data/tune.js';
 import { D4 } from '../engine/grid.js';
 import { actKind } from './world.js';
 import { tileOf, faceTo, restack } from './penguins.js';
-import { stepPath, goAdj, goNear, rectAdj, nearestIce, hitIce, catchFish, deliver } from './jobs.js';
+import { stepPath, goAdj, goNear, goTo, rectAdj, nearestIce, hitIce, catchFish, deliver } from './jobs.js';
 import { siteFor, arriveCarry, workBuild } from './carry.js';
-import { bAt, ready, center, stillNeed } from './build.js';
+import { bAt, ready, center, stillNeed, pierFront } from './build.js';
+import { tapBoat } from './visits.js';
+import { NEED } from './data/tools.js';
 import { claimDish, eatDish, iname } from './kitchen.js';
 import { goPlayAt, updPlay, arriveLife } from './life.js';
 import { tapSeal } from './events.js';
@@ -14,7 +16,7 @@ import { putOnChute } from './logistics.js';
 import { pickupAt } from './drift.js';
 import { hint, openPanel, closePanel, panelOf } from './hud.js';
 import { hasTool, power, openCraft, closeCraft } from './craft.js';
-import { whyIdle, workTick } from './works.js';
+import { whyIdle, workTick, workOf, autoInfo } from './works.js';
 
 const rest = P => { P.state = 'idle'; P.target = null; P.play = null; P.pos.y = 0; };
 
@@ -36,7 +38,7 @@ export function updPlayer(dt) {
 }
 
 // 向かっている物・しごと中の物（なかまの札をひらいているときは、その子）を うすく光らせる
-const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4, craft: .4 };
+const SHELL = { ice: .9, kitchen: .6, table: .5, bench: .7, site: .3, build: .3, net: .4, craft: .4, ofish: 0 };
 function updSelect(P) {
   const tg = P.target, gr = ctx.G.gr, h = panelOf();
   if (h && h.P.root.visible) { ctx.fx.select(h.pos.x, h.pos.z, 1); return; }
@@ -55,6 +57,7 @@ function arriveP(P) {
   const jb = P.job && P.job.b, again = e => { if (jb && jb.site && siteFor(e, jb)) return; rest(e); };
   if (arriveCarry(P, again)) { hint(); return; }
   if (tg.kind === 'drop') { deliver(P); rest(P); return; }
+  if (tg.kind === 'trade') { faceTo(P, tg.x, tg.y); rest(P); openCraft('trade'); return; }   // 行商の舟
   if (tg.kind === 'bench') { const told = G.toldCook; G.toldCook = true; faceTo(P, tg.x, tg.y); deliver(P); G.toldCook = told; rest(P); openCraft(); return; }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(P, tg.x, tg.y);
@@ -71,9 +74,10 @@ function workP(P, dt) {
     const b = G.ice.get(G.gr.key(tg.x, tg.y)); if (!b) { nextIce(P); return; }
     if (P.carry.length >= TUNE.pcap) { full(P); return; }
     P.t += dt; if (P.t >= TUNE.iceHit) { P.t = 0; if (hitIce(b, P)) nextIce(P); }
-  } else if (tg.kind === 'fish') {
+  } else if (tg.kind === 'fish' || tg.kind === 'ofish') {
     if (P.carry.length >= TUNE.pcap) { full(P); return; }
-    P.t += dt; if (P.t >= TUNE.fishTime) { P.t = 0; catchFish(P, tg); }
+    const big = tg.kind === 'ofish';
+    P.t += dt; if (P.t >= (big ? TUNE.oFishTime : TUNE.fishTime)) { P.t = 0; catchFish(P, tg, big ? 'bigfish' : 'fish'); }
   } else if (tg.kind === 'kitchen') { if (P.carry.length) deliver(P); }
   else if (tg.kind === 'table') {
     // テーブルの料理を、ひとつずつ食べる
@@ -109,6 +113,7 @@ export function onTapWorld(cx, cy) {
   if (!pk) return;
   if (pk.kind === 'helper') { closeCraft(); openPanel(pk.h); fx.mark(pk.h.pos.x, pk.h.pos.z); return; }
   if (pk.kind === 'seal') { tapSeal(); return; }   // できごとの アザラシ
+  if (pk.kind === 'boat') { closePanel(); closeCraft(); tapBoat(); return; }   // 行商の舟
   closePanel(); closeCraft();
   const [x, y] = pk.kind === 'ground' ? gr.tileAt(pk.x, pk.z) : [pk.x, pk.y];
   const k = actKind(x, y); if (!k) return;
@@ -123,7 +128,7 @@ export function onTapWorld(cx, cy) {
   // 道具が まだないとき（つり穴はつりざお・氷はピッケル）
   const iceB = k === 'ice' && G.ice.get(gr.key(x, y));
   if ((k === 'fish' && !hasTool('rod')) || (iceB && !power(iceB.give))) {
-    const t = k === 'fish' ? 'つりざお' : 'ピッケル';
+    const t = k === 'fish' ? 'つりざお' : NEED[iceB.give] || 'ピッケル';
     fx.float(t + 'が いるよ', P.pos, 1.5, 'warn'); hint('作業台で ' + t + 'を 作ろう'); return;
   }
   const b = bAt(x, y);
@@ -133,6 +138,14 @@ export function onTapWorld(cx, cy) {
     fx.float(Object.entries(stillNeed(b)).map(([k, n]) => iname(k) + n).join(' ') + ' たりない', P.pos, 1.5, 'warn'); hint(); return;
   }
   if (k === 'bld') {
+    // 桟橋：沖づり（桟橋の上に立って 前の海へ）
+    if (b.def.pier && !b.site) {
+      if (!hasTool('orod')) { fx.float('沖づりの竿が いるよ', P.pos, 1.5, 'warn'); hint('作業台で 沖づりの竿を 作ろう'); return; }
+      const [fx2, fy2] = pierFront(b); if (goTo(P, b.x, b.y, fx2, fy2, 'ofish')) return;
+      fx.toast('だれか いるよ'); return;
+    }
+    // ひとりでに できる工房（塩田）は ようすだけ
+    if (b.def.work && !b.site && workOf(b).auto) { const c = center(b); fx.float(autoInfo(b), { x: c.X, z: c.Z }, 1.4, whyIdle(b) ? 'warn' : undefined); return; }
     if (b.def.work && !b.site) {
       const w = whyIdle(b); if (w) { fx.float(w, P.pos, 1.5, 'warn'); return; }
       if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'craft')) return;

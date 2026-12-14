@@ -8,7 +8,8 @@ import { TUNE } from './data/tune.js';
 import { RECIPES } from './data/recipes.js';
 import { blankStock } from './data/items.js';
 import { rock, hole, kitchenStatic, kitchenParts, table, bench } from './models/stalls.js';
-import { iceModel, oreModel } from './models/items.js';
+import { iceModel, oreModel, shellNode, kelpNode } from './models/items.js';
+import { HP } from './data/tools.js';
 import { decorModel } from './models/decor.js';
 import { mkEnt, mkHelper, allEnts, tileOf } from './penguins.js';
 import { updStock, serve } from './kitchen.js';
@@ -23,10 +24,10 @@ export function baseRows() {
   return out;
 }
 
-// 歩けるマス：雪で、氷も建物もない
+// 歩けるマス：雪（か 桟橋 P）で、氷も建物もない
 export function walk(x, y) {
-  const G = ctx.G, k = G.gr.key(x, y);
-  return G.gr.inside(x, y) && G.grid[y][x] === '.' && !G.ice.has(k) && !G.built.has(k) && !G.deco.has(k);
+  const G = ctx.G, k = G.gr.key(x, y), c = G.gr.inside(x, y) && G.grid[y][x];
+  return (c === '.' || c === 'P') && !G.ice.has(k) && !G.built.has(k) && !G.deco.has(k);
 }
 
 // 島のかざり（氷の柱）：通れない。上に建てると かたづく（かたづけた所は G.decoCut でセーブ）。雪の木は ほれる物（mkIce の 'wood'）
@@ -128,11 +129,12 @@ function floes(R) {
   }
 }
 
-// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木）
+// ほれる物（p：中に仲間・grow：にょきっと生える・ore：true か 'stone' で いしの岩・'wood' で 雪の木・'shell' 貝・'kelp' 海そう）
+const FIELD = { wood: r => decorModel('tree', r), stone: () => oreModel(), shell: shellNode, kelp: kelpNode };
 export function mkIce(x, y, p, grow, ore) {
-  const G = ctx.G, give = ore === 'wood' ? 'wood' : ore ? 'stone' : 'ice', g = give === 'wood' ? decorModel('tree', ctx.rnd) : give === 'stone' ? oreModel() : iceModel(p);
+  const G = ctx.G, give = typeof ore === 'string' ? ore : ore ? 'stone' : 'ice', g = FIELD[give] ? FIELD[give](ctx.rnd) : iceModel(p);
   g.position.set(G.gr.wx(x), 0, G.gr.wz(y)); g.userData.pick = { kind: 'tile', x, y };
-  const b = { x, y, p: give === 'ice' && p, hp: { ice: 3, stone: 5, wood: 4 }[give], g, shake: 0, grow: grow ? 0 : 1, give };
+  const b = { x, y, p: give === 'ice' && p, hp: HP[give] || 3, g, shake: 0, grow: grow ? 0 : 1, give };
   if (grow) g.scale.setScalar(.01);
   G.ice.set(G.gr.key(x, y), b); G.world.add(g); G.pick.push(g); return b;
 }

@@ -11,4 +11,10 @@ export const EVENTS = {
   aurora: { stage: 1, day: 2, w: 1, from: 19.5, to: 5.5, dawn: 'こんやは オーロラが 見えそう', start: 'オーロラ！' },
   // アザラシ：流氷で ひなたぼっこ。タップすると 1日1回 さかなを くれる
   seals: { stage: 1, day: 2, w: 1, from: 6.5, to: 17.5, dawn: 'アザラシが あそびに きた！', end: 'アザラシが かえっていく' },
+  // 流れ星：夜に ときどき 流れる（画面の上）。タップで おねがい → 次の朝 宝の流氷
+  star: { stage: 2, day: 2, w: 1, from: 20, to: 4.5, dawn: 'こんやは 流れ星が 見えそう', start: '流れ星！ タップで おねがい' },
+  // 宝の流氷：キラキラの流氷に 宝箱（めずらしい かざり・材料）
+  treasure: { stage: 2, day: 3, w: .7, from: 8, to: 16, dawn: '海が キラキラ してる…' },
+  // 行商：舟で きて、ためた物と こうかん（data/trade.js）
+  peddler: { stage: 3, day: 2, w: 1.2, from: 8, to: 17, dawn: '行商の 舟が くるみたい', start: '行商の 舟が きた！', end: '行商の 舟が かえっていく' },
 };

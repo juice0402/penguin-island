@@ -16,6 +16,9 @@ import { openBuild, pickType } from './buildui.js';
 import { updHud, clockHud } from './hud.js';
 import { TOOLS } from './data/tools.js';
 import { giveTool, openCraft } from './craft.js';
+import { treasurePlan, starNow } from './visits.js';
+import { pierFront } from './build.js';
+import { cargoModel } from './models/cargo.js';
 
 // (cx,cy) のまわりで、置ける所をさがして置く
 function put(type, cx, cy, rot = 0, done = true) {
@@ -50,6 +53,29 @@ function village(hour) {
   assignHomes(); stand(P, K.x + 1, K.y + 2, Math.PI);
   spawnDrift({ ...BY_LV[5], dur: .05 }); ctx.fx.toastClear();
   setClock(hour); updStock(); updHud(); clockHud();
+}
+
+// 上から おりてこないで その場に
+function still(b) { if (b) { ctx.G.anims = ctx.G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; } return b; }
+function landNow(k) { const d = spawnLand(k); if (d && d.g) { d.dur = .05; d.t = 0; } }
+// こおりの村（段階2）：たき火の広場・岩の土地
+function village2(hour) {
+  village(hour); const G = ctx.G, K = G.kitchen; G.stage = 2;
+  still(put('campfire', K.x, K.y - 4)); landNow('rock'); ctx.fx.toastClear(); updHud();
+}
+// さかなの港（段階3）：灯台・貝の浜・桟橋・塩田・干し台・かまど・めずらしい かざり
+function harbor(hour) {
+  village2(hour); const G = ctx.G, K = G.kitchen, P = G.player; G.stage = 3;
+  for (const u of ['brick', 'salt', 'himono', 'bigfish', 'shell', 'kelp', 'r_float', 'r_wheel', 'r_star']) G.unlock.add(u);
+  still(put('lighthouse', K.x + 5, K.y - 5)); landNow('beach');
+  const ov = G.blds.find(b => b.type === 'oven'); if (ov) { ov.have = { ...ov.def.cost }; finish(ov, true); still(ov); }
+  still(put('saltpan', K.x - 5, K.y + 4)); const dr = still(put('dryrack', K.x - 3, K.y + 2));
+  for (const [t, dx, dy] of [['float', 2, 3], ['wheel', -1, -3], ['starstone', 3, -2]]) still(put(t, K.x + dx, K.y + dy));
+  const pr = still(put('pier', K.x, K.y + 4));
+  Object.assign(K.stock, { fish: 6, salt: 4, wood: 6, stone: 8, brick: 4, shell: 2, kelp: 2, bigfish: 1, himono: 1 }); updStock();
+  if (pr) { stand(P, pr.x, pr.y); const [fx, fy] = pierFront(pr); P.target = { x: fx, y: fy, kind: 'ofish' }; P.state = 'work'; P.t = 0; faceTo(P, fx, fy); }
+  const h = G.helpers[4]; if (h && dr) { setRole(h, 'craft'); h.auto = false; think(h); }
+  ctx.fx.toastClear(); updHud();
 }
 
 const SCENES = {
@@ -126,6 +152,41 @@ const SCENES = {
   },
   // アザラシ（あさ）：島の そばの流氷で ひなたぼっこ
   seals() { village(8); const G = ctx.G, K = G.kitchen; startEv('seals'); ctx.fx.toastClear(); stand(G.player, K.x - 4, K.y, -Math.PI / 2); },
+  // 見はりの灯台の工事中（こおりの村・材料 6わり＝土台と 下の塔）
+  light() {
+    village2(10); const G = ctx.G, K = G.kitchen; G.unlock.add('brick'); still(put('cutter', K.x + 2, K.y - 2));
+    const b = put('lighthouse', K.x + 5, K.y - 5, 0, false); if (!b) return;
+    for (const [k, n] of Object.entries(b.def.cost)) b.have[k] = Math.ceil(n * .62); siteLook(b);
+    Object.assign(K.stock, { stone: 8, brick: 4, wood: 6 }); updStock(); stand(G.player, b.x - 1, b.y + 3, Math.PI);
+  },
+  // さかなの港（ひる）：リーダーは 桟橋で 沖づり・なかまは 貝ひろい・干し台
+  harbor() { harbor(10); },
+  // さかなの港の夜：灯台の 光の帯
+  beam() {
+    harbor(21.5); const G = ctx.G, b = G.blds.find(q => q.type === 'lighthouse');
+    if (b) { G.player.state = 'idle'; G.player.target = null; stand(G.player, b.x + 1, b.y + 4, Math.PI); }
+  },
+  // 行商の舟（あさ）
+  peddler() { harbor(9.5); startEv('peddler'); ctx.fx.toastClear(); },
+  // 行商の こうかんの札
+  trade() { harbor(9.5); startEv('peddler'); ctx.fx.toastClear(); setTimeout(() => openCraft('trade'), 600); },
+  // 流れ星（よる・こおりの村）
+  star() { village2(20.4); startEv('star'); ctx.fx.toastClear(); starNow(.2); },
+  // 宝の流氷（あさ・こおりの村）：キラキラの流氷が リーダーの近くに
+  treasure() { village2(8.5); nearDrift({ ...treasurePlan(), near: true, dur: 1.2 }); },
+  // 建てるモード：桟橋の見本（岸の前の海）
+  pierbuild() { village2(10); openBuild(); pickType('pier'); },
+  // 見本：C の 模型を ならべる（灯台・塩田・干し台・桟橋・かざり・貝・海そう・宝箱・行商の舟）
+  gallery() {
+    const G = ctx.G, B = G.bench, P = G.player; G.stage = 3; setClock(10);
+    for (const u of ['r_float', 'r_anchor', 'r_wheel', 'r_star']) G.unlock.add(u);
+    still(put('lighthouse', B.x, B.y - 4)); still(put('saltpan', B.x - 3, B.y + 3)); still(put('dryrack', B.x + 2, B.y + 3));
+    [['float', -3, 1], ['anchor', -2, 2], ['wheel', 3, 1], ['starstone', 3, 2]].forEach(([t, dx, dy]) => still(put(t, B.x + dx, B.y + dy)));
+    still(put('pier', B.x, B.y + 5));
+    for (const [k, dx, dy] of [['shell', -1, 2], ['kelp', 1, 2]]) if (!whyNot('igloo', B.x + dx, B.y + dy, 0) || G.gr.walk(B.x + dx, B.y + dy)) mkIce(B.x + dx, B.y + dy, false, false, k);
+    const t = { kind: 'treasure', x: B.x, y: B.y + 2 }; t.m = cargoModel('treasure'); t.m.position.set(G.gr.wx(t.x), 0, G.gr.wz(t.y)); G.world.add(t.m); G.cargo.set(G.gr.key(t.x, t.y), t);
+    startEv('peddler'); setClock(10); ctx.fx.toastClear(); stand(P, B.x + 1, B.y + 1, Math.PI);
+  },
   // 作業台：もくざい5で、つりざおが作れる
   craft() {
     const G = ctx.G, B = G.bench; G.kitchen.stock.wood = 5; G.unlock.add('wood');

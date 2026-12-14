@@ -17,6 +17,8 @@ import { updHud, clockHud, hint } from './hud.js';
 
 const KEY = 'penguin-island-save', VER = 2;   // 版2（12/12）：広い海（MAP.size）。版1は ずらして読む（fromV1）
 const q = new URLSearchParams(location.search);
+// 氷の4つめ（ほれる物の種類）：0 氷・1 いし・2 木・3 貝・4 海そう
+const ORE = [false, 'stone', 'wood', 'shell', 'kelp'];
 export const sceneFixed = q.has('scene') || /scene=/.test(location.hash);
 let timer = 0, off = false;
 
@@ -24,7 +26,7 @@ let timer = 0, off = false;
 export function snapshot() {
   const G = ctx.G, gr = G.gr, K = G.kitchen, P = G.player, cap = stockCapOf();
   const base = baseRows(), land = [];
-  for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] !== '~' && base[y][x] === '~') land.push([x, y]);
+  for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] !== '~' && G.grid[y][x] !== 'P' && base[y][x] === '~') land.push([x, y]);   // 桟橋（P）は 建物から つくりなおす
   const stock = { ...K.stock }, over = [...(K.over || [])], dishes = [];
   const put = k => { if (!(k in stock)) return; if (stock[k] < cap) stock[k]++; else if (over.length < TUNE.overCap) over.push(k); };
   const dish = d => d && dishes.push([d.kind, d.val]);
@@ -44,8 +46,8 @@ export function snapshot() {
   const blds = G.blds.slice().sort((a, b) => a.id - b.id);
   return {
     v: VER, W: G.W, H: G.H, at: Date.now(),
-    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null, stage: G.stage || 1, lands: G.lands || [], ev: G.ev || null, evPrev: G.evPrev || '', evLast: G.evLast || 0, evGot: G.evGot || 0 },
-    land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, { stone: 1, wood: 2 }[b.give] || 0]),
+    g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null, stage: G.stage || 1, lands: G.lands || [], ev: G.ev || null, evPrev: G.evPrev || '', evLast: G.evLast || 0, evGot: G.evGot || 0, trade: G.trade || null },
+    land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, ORE.indexOf(b.give) > 0 ? ORE.indexOf(b.give) : 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0]),   // 7つめ＝トントンの進み
     stock, over, dishes,
@@ -107,7 +109,7 @@ export function loadGame() {
   }
   rebuildLands();
   for (const b of [...G.ice.values()]) if (s.g.craftV || b.give !== 'wood') removeIce(b);
-  for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, ore === 2 ? 'wood' : !!ore);
+  for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, ORE[ore] || false);
   for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
   // 建物（できている物は、上から おりてこないで その場に）
   const blds = s.blds.map(([type, x, y, rot, site, have, t]) => {

@@ -25,4 +25,5 @@ export const CARGO = {
   bottle: { unlock: 'yaki', big: 'レシピ！', toast: 'やき魚が 作れるように！' },
   frozen: { frozen: true },
   ore: { ore: true },     // いしの岩（ほると いし）
+  treasure: { treasure: true },   // 宝箱（ひろうと data/trade.js の TREASURE）
 };

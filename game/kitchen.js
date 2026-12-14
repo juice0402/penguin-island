@@ -17,7 +17,8 @@ const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テー�
 const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
 const flies = [];   // 放物線で飛んでいる物（材料→なべ・料理→テーブル）
 
-const canCook = (K, r) => K.built && ctx.G.unlock.has(r.id) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
+// auto の料理は 材料が そろえば 作れる・oven は 石のかまどが できてから
+const canCook = (K, r) => K.built && (r.auto || ctx.G.unlock.has(r.id)) && (!r.oven || ctx.G.blds.some(b => b.def.boost && !b.site)) && Object.entries(r.need).every(([k, n]) => (K.stock[k] || 0) >= n);
 export const nextRecipe = () => RECIPES.find(q => canCook(ctx.G.kitchen, q));
 
 // いま料理している子の数（リーダーも）
@@ -42,6 +43,7 @@ export function updKitchen(dt) {
     if (r) {
       for (const [k, n] of Object.entries(r.need)) K.stock[k] -= n;
       K.cooking = { r, t: 0 }; updStock(); updHud();
+      if (!G.unlock.has(r.id)) { G.unlock.add(r.id); fx.toast('新しい 料理！ ' + r.name); }   // auto の料理を はじめて 作る
       let i = 0;
       for (const [k, n] of Object.entries(r.need)) for (let j = 0; j < n; j++, i++) {
         const m = item(k); m.scale.setScalar(.8);
