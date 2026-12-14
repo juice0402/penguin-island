@@ -19,6 +19,7 @@ import { evNow } from './events.js';
 import { sapDrop } from './plant.js';
 import { contestCatch, contestOn } from './contest.js';
 import { greet } from './talk.js';
+import { whim, updWhim } from './whim.js';
 import { emote } from './emote.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
@@ -166,7 +167,7 @@ export function deliver(e) {
   if (over) ctx.fx.float('前に 置いたよ', e.pos, 1.9, 'warn');
   if (e === G.player) {
     // 置き場も いっぱいなら、リーダーは ぽいっ（頭に のこさない）
-    if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
+    if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3, 'sfx'); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
     if (over || keep.length) hint('いっぱい！ 倉庫を 建てよう', true); else hint();
     if (!G.toldCook && got.length && G.kitchen.built) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
   }
@@ -226,6 +227,9 @@ export function think(h) {
   }
   if (lifeThink(h)) return;
   if (h.dish && goAdj(h, G.table.x, G.table.y, 'serve')) return;
+  // きまぐれ（12/14 しょーくん「ずっと お仕事じゃなくて 気まぐれ・五分五分」）：手が あいたら TUNE.whimChance で あそぶ・ぶらぶら・おひるね・おどる（whim.js・つぎは 仕事へ）
+  if (!h.carry.length && !h.rested && !contestOn() && ctx.rnd() < TUNE.whimChance) { h.rested = true; whim(h, wander); return; }
+  h.rested = false;
   const b = h.job && h.job.b;
   if (b && b.site && h.carry.length && goNear(h, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'site')) return;
   h.job = null;
@@ -252,6 +256,7 @@ export function updHelper(h, dt) {
   if (h.waitFull > 0) h.waitFull -= dt;
   if (h.pop > 0) { h.pop -= dt; return; }
   if (updLife(h, dt, think)) return;
+  if (updWhim(h, dt)) return;   // ずてっと こけている間（whim.js）
   // おなかがすいて、テーブルに料理があれば、手を止めて食べに行く
   if (h.state === 'work' && h.hunger >= 1 && h.target?.kind !== 'build' && ctx.G.table.dishes.some(freeDish)) { think(h); return; }
   if (h.state === 'walk') { h.moving = true; if (stepPath(h, dt, TUNE.helperWalk)) arriveH(h); }
@@ -287,8 +292,8 @@ function arriveH(h) {
     deliver(h); faceTo(h, tg.x, tg.y);
     // いっぱいで入らなかった物：魚は ぱくっと食べる・ほかは ぽいっ
     if (h.carry.length) {
-      if (h.carry.includes('fish')) { h.hunger = Math.max(0, h.hunger - .4); ctx.fx.float('ぱくっ', h.pos, 1.3); }
-      else ctx.fx.float('ぽいっ', h.pos, 1.3);
+      if (h.carry.includes('fish')) { h.hunger = Math.max(0, h.hunger - .4); ctx.fx.float('ぱくっ', h.pos, 1.3, 'sfx'); }
+      else ctx.fx.float('ぽいっ', h.pos, 1.3, 'sfx');
       ctx.fx.chips(h.pos, 0xffffff, 4, .8); h.carry = []; restack(h);
     }
     // おまかせの子は、運んだら 足りない仕事を 考えなおす
@@ -297,7 +302,7 @@ function arriveH(h) {
   }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(h, tg.x, tg.y);
-    if (c) { putOnChute(c, h.carry); ctx.fx.float('すーっ', h.pos, 1.2); h.carry = []; restack(h); }
+    if (c) { putOnChute(c, h.carry); ctx.fx.float('すーっ', h.pos, 1.2, 'sfx'); h.carry = []; restack(h); }
     h.state = 'idle'; h.t = .3; return;
   }
   if (tg.kind === 'ice' && !G.ice.has(G.gr.key(tg.x, tg.y))) { think(h); return; }

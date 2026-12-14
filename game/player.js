@@ -66,7 +66,7 @@ function arriveP(P) {
   if (tg.kind === 'bench') { const told = G.toldCook; G.toldCook = true; faceTo(P, tg.x, tg.y); deliver(P); G.toldCook = told; rest(P); openCraft(); return; }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(P, tg.x, tg.y);
-    if (c && P.carry.length) { putOnChute(c, P.carry); P.carry = []; ctx.fx.float('すーっ', P.pos, 1.2); restack(P); }
+    if (c && P.carry.length) { putOnChute(c, P.carry); P.carry = []; ctx.fx.float('すーっ', P.pos, 1.2, 'sfx'); restack(P); }
     rest(P); return;
   }
   if (tg.kind === 'ice' && !G.ice.has(G.gr.key(tg.x, tg.y))) { nextIce(P); return; }

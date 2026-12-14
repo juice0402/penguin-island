@@ -78,7 +78,7 @@ export function arriveCarry(e, think) {
   }
   if (k === 'site') {
     const b = e.job && e.job.b; if (!b) return think(e), true;
-    if (e === G.player) { if (Object.keys(putStock(b)).length) nod(e); }   // 入れたら うなずく（リーダーは しゃべらない） else putIn(b, e);
+    if (e === G.player) { if (Object.keys(putStock(b)).length) nod(e); } else putIn(b, e);   // リーダーは 入れたら うなずく（しゃべらない）
     restack(e); faceTo(e, b.x, b.y);
     if (ready(b)) { e.state = 'work'; e.t = 0; e.target.kind = 'build'; return true; }
     if (e === G.player) { const n = Object.entries(stillNeed(b)); if (n.length) ctx.fx.float(n.map(([a, m]) => iname(a) + m).join(' ') + ' たりない', e.pos, 1.8, 'warn'); }

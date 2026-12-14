@@ -28,7 +28,7 @@ export function greet(h) {
   const G = ctx.G, P = G.player;
   const host = G.helpers.length === 1 ? P : G.helpers.filter(o => o !== h && o.state !== 'sleep' && o.P.root.visible && dist(o, h) < 6).sort((a, b) => dist(a, h) - dist(b, h))[0] || P;
   h.t = 3.4; gap = Math.max(gap, 6);
-  later(.5, h, one(TALK.thaw), () => emote(h, 'lines'));
+  later(.5, h, '', () => { emote(h, 'lines'); ctx.fx.float(one(TALK.thaw), h.pos, 1.3, 'sfx'); });   // ぶるるっ（擬音は 山なり）
   later(1.3, h, one(TALK.thanks), () => { look(h, host); emote(h, 'sweat'); });
   if (host === P) later(2.1, P, '', () => { look(P, h); nod(P); });
   else later(2.1, host, one(TALK.welcome), () => { look(host, h); host.joy = .8; });
@@ -40,6 +40,9 @@ export function waveTalk(e) {
   if (e === ctx.G.player || e.talkCd > 0 || rnd() >= .5) return;
   say(e, one(TALK.wave)); if (!ctx.G.player.moving || rnd() < .5) nod(ctx.G.player);
 }
+
+// ひとやすみの はじめ（jobs.js の think）：ときどき「ふぅ」
+export function restTalk(h) { if (!(h.talkCd > 0) && rnd() < .3 && h.P.root.visible && onScreen(h)) say(h, one(TALK.rest)); }
 
 // していることで ひとりごとの 種類
 function kindOf(h, G) {

@@ -52,7 +52,7 @@ export function animEnt(e, dt) {
   else { let da = e.face - P.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); P.root.rotation.y += da * Math.min(1, dt * 12); }
   // まばたき（ねているときは目をとじる）
   e.blink -= dt; if (e.blink <= 0) e.blink = 2 + ctx.rnd() * 3;
-  const shut = st === 'sleep' || (st === 'wake' && e.t > .9) || e.blink < .12;
+  const shut = st === 'sleep' || e.nap > 0 || (st === 'wake' && e.t > .9) || e.blink < .12;
   for (const ey of P.eyes) ey.scale.y += ((shut ? .15 : 1) - ey.scale.y) * Math.min(1, dt * 30);
   // なかまは、リーダーが近くを通ると 手をふる
   if (!isP) {
@@ -106,6 +106,9 @@ export function animEnt(e, dt) {
   if (e.wave > 0) { az = 2.5 + Math.sin(tt * 16) * .35; hz = .12; }
   if (e.joy > 0) { py = Math.max(py, Math.sin(Math.min(1, e.joy) * Math.PI) * .35); az = 2.6; al = -2.6; }
   if (e.nod > 0) hx = Math.max(0, Math.sin((1 - e.nod / .8) * Math.PI * 4)) * .5;   // うなずく（2回・emote.js の nod）
+  if (e.nap > 0) { hx = .38; hy = 0; sy = .93 + Math.sin(tt * 2) * .025; az = .15; al = -.15; }                          // おひるね（whim.js）
+  if (e.dance > 0) { py = Math.abs(Math.sin(tt * 8)) * .18; az = 1.5 + Math.sin(tt * 8); al = -(1.5 - Math.sin(tt * 8)); e.face += dt * 3; }   // その場で おどる
+  if (e.trip > 0) { lx = 1.35; az = 1.4; al = -1.4; py = 0; hx = -.3; }                                                  // ずてっ（まえに こける）
   if (e.slide) { ax = 0; az = 1.35; al = -1.35; lx = 1.45; }
 
   lerp(P.ar.rotation, 'x', ax, k); lerp(P.ar.rotation, 'z', az, k); lerp(P.al.rotation, 'x', alx, k); lerp(P.al.rotation, 'z', al, k);
