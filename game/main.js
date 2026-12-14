@@ -23,6 +23,7 @@ import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, 
 import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
 import { updMood } from './mood.js';
+import { mountCraft } from './craft.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
@@ -36,7 +37,7 @@ ctx.input = createInput({
   onDrag: (dx, dy) => camApi.pan(dx, dy), onPinch: r => camApi.zoomBy(r),
 });
 // 確かめ用のボタン（?dev=1 の調整パネルの下）
-const more = () => { const s = ctx.G.kitchen.stock; for (const k of ['fish', 'ice', 'wood', 'stone']) s[k] = (s[k] || 0) + 10; updStock(); updHud(); };
+const more = () => { const s = ctx.G.kitchen.stock; for (const k of ['fish', 'ice', 'wood', 'stone']) s[k] = (s[k] || 0) + 10; ctx.G.unlock.add('wood'); ctx.G.unlock.add('stone'); updStock(); updHud(); };
 mountTunePanel({
   btn: $('tuneBtn'), tune: TUNE, rows: TUNE_UI, label: 'ペンギン島の調整', toast: s => ctx.fx.toast(s), onChange: layout,
   actions: [['にぎわい+5', () => addNigi(5)], ['なかま+1', addFriend], ['材料+10', more], ['あさ', () => setClock(6.2)], ['ゆうがた', () => setClock(17.5)], ['よる', () => setClock(21.1)], ['最初から', resetGame]],
@@ -82,7 +83,7 @@ function tick(dt) {
 }
 
 ctx.input.setMode('tap');
-buildHud(); mountBuildUi(); mountSettings(); mountSound(); buildWorld(); updHud(); clockHud(); hint(); layout();
+buildHud(); mountBuildUi(); mountCraft(); mountSettings(); mountSound(); buildWorld(); updHud(); clockHud(); hint(); layout();
 new ResizeObserver(layout).observe(stageEl);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;

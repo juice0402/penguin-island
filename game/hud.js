@@ -6,6 +6,8 @@ import { MAP } from './data/maps.js';
 import { BUILDINGS } from './data/buildings.js';
 import { setRole } from './penguins.js';
 import { stockCapOf } from './kitchen.js';
+import { hasTool } from './craft.js';
+import { ready, stillNeed } from './build.js';
 
 const $ = id => document.getElementById(id);
 const DISH = '<svg viewBox="0 0 18 18"><rect x="2" y="12" width="14" height="3" rx="1" fill="#c9d6e2"/><rect x="5" y="7" width="8" height="5" rx="1" fill="#ff8a6a"/><rect x="10" y="5" width="2" height="2" fill="#63c04a"/></svg>';
@@ -55,8 +57,8 @@ export function updHud() {
   $('lvNum').textContent = G.lv; $('lv').textContent = 'にぎわい Lv' + G.lv;
   $('lvArc').style.strokeDasharray = (p * 100).toFixed(1) + ' 100'; $('barFill').style.width = p * 100 + '%';
   $('nigiNext').textContent = b > a ? 'あと ' + Math.max(1, Math.ceil(b - G.nigi)) : 'MAX';
-  const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv);
-  if (any && $('buildBtn').hidden && ctx.mode !== 'build') { $('buildBtn').hidden = false; $('buildBtn').classList.add('new'); }
+  const any = Object.values(BUILDINGS).some(d => G.lv >= d.lv && (!d.need || G.unlock.has(d.need)));   // はじめは ピッケルが できてから
+  if (any && $('buildBtn').hidden && ctx.mode !== 'build' && $('craft').hidden) { $('buildBtn').hidden = false; $('buildBtn').classList.add('new'); }
 }
 
 // 時こく（何日め・何時・あさ／ひる／ゆうがた／よる）
@@ -67,17 +69,26 @@ export function clockHud() {
   $('clock').classList.toggle('night', ph === 'よる');
 }
 
-// 下のヒント：ひとりぐらしの間と、なかまが来てから しばらく（札を ひらくか 40秒で 出さない）・いっぱいの知らせ
-let tipTimer = 0;
+// はじめの ヒント（12/12）：木を つつく → 木のピッケル → 氷 → 調理台 → つりざお → テーブル → 料理。'' は ふつうの ヒントへ
+// 調理台とテーブルが できたら ヒントは おしまい（12/12 しょーくん「くどい」）。工事の材料は リーダーが自分で運ぶ（倉庫からは取らない）
+function startTip(G) {
+  const has = k => (G.kitchen.stock[k] || 0) + G.player.carry.filter(q => q === k).length;
+  const bOf = t => G.blds.find(b => b.type === t);
+  const tool = (id, name, wood) => hasTool(id) ? '' : has('wood') >= wood ? '作業台で ' + name + 'を 作ろう' : '木を つついてみよう';
+  const site = (t, name) => {
+    const b = bOf(t); if (b && !b.site) return ''; if (!b) return name + 'を 建てよう';
+    if (ready(b)) return '工事を タップしよう';
+    const need = Object.keys(stillNeed(b)); if (G.player.carry.some(k => need.includes(k))) return '工事へ はこぼう';
+    return need[0] === 'ice' ? '氷を ほって 工事へ' : '木を つついて 工事へ';
+  };
+  return tool('pick', 'ピッケル', 3) || site('kitchen', '調理台') || tool('rod', 'つりざお', 2) || site('table', 'テーブル');
+}
+
+// 下のヒント：はじめの流れ（startTip・調理台とテーブルが できるまで）と、できごとの知らせ（txt・warn）
 export function hint(txt, warn) {
   const el = $('hint'), G = ctx.G;
-  const alone = G && !G.helpers.length;
-  const t = txt || (
-    alone && G.table.dishes.length && G.nigi < 3 ? '料理を タップして 食べよう'
-    : alone ? '氷や つり穴を タップしよう'
-    : ctx.tipDone ? '' : 'なかまを タップしてみよう');
+  const t = txt || (G && startTip(G)) || '';
   el.textContent = t; el.hidden = !t; el.classList.toggle('warn', !!warn);
-  if (!alone && !txt && t && !tipTimer) tipTimer = setTimeout(() => { ctx.tipDone = true; hint(); }, 40000);
 }
 
 // ---------- なかまの札（名前・していること・おなか・係） ----------
@@ -95,7 +106,7 @@ function doing(h) {
   if (h.state === 'play') return h.play?.type === 'look' ? '海を ながめ中' : h.play?.type === 'ball' ? '雪がっせん' : DOING.play;
   return DOING[h.state] || DOING.idle;
 }
-export function openPanel(h) { panelH = h; $('panel').hidden = false; drawPanel(); if (!ctx.tipDone) { ctx.tipDone = true; hint(); } }
+export function openPanel(h) { panelH = h; $('panel').hidden = false; drawPanel(); }
 export function closePanel() { panelH = null; $('panel').hidden = true; }
 export function drawPanel() {
   const h = panelH; if (!h) return;

@@ -9,8 +9,12 @@ import { updHud } from './hud.js';
 export const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 
 // 物を運びこめる所（調理台・倉庫）：[x0, y0, w, h, 建物]
+// みんなの まん中（調理台が できるまでは 作業台）
+export const hub = () => (ctx.G.kitchen.built ? ctx.G.kitchen : ctx.G.bench);
+
 export function dropPoints() {
-  const G = ctx.G, K = G.kitchen, out = [[K.x, K.y, 1, 1, null]];
+  const G = ctx.G, K = G.kitchen, B = G.bench, out = B ? [[B.x, B.y, 1, 1, null]] : [];
+  if (K.built) out.push([K.x, K.y, 1, 1, null]);
   for (const b of G.blds) if (!b.site && b.def.drop) out.push([b.x, b.y, b.w, b.h, b]);
   return out;
 }
@@ -54,7 +58,7 @@ export function putOnChute(c, items) {
 
 // 受けとる所：調理台か倉庫なら true
 function receiver(x, y) {
-  const G = ctx.G, K = G.kitchen; if (x === K.x && y === K.y) return true;
+  const G = ctx.G, K = G.kitchen, B = G.bench; if ((K.built && x === K.x && y === K.y) || (B && x === B.x && y === B.y)) return true;
   const b = G.bmap.get(G.gr.key(x, y)); return !!(b && !b.site && b.def.drop);
 }
 

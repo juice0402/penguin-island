@@ -13,6 +13,7 @@ import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.
 import { sites } from './build.js';
 import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
+import { power, hasTool } from './craft.js';
 
 // 道にそって進む（石の道の上は早い）。着いたら true
 export function stepPath(e, dt, sp) {
@@ -31,7 +32,7 @@ export function goNear(e, tiles, x, y, kind) {
   const taken = new Set(); for (const o of allEnts()) if (o !== e && o.stand) taken.add(gr.key(o.stand[0], o.stand[1]));
   let goals = new Set(tiles.filter(c => !taken.has(gr.key(c[0], c[1]))).map(c => gr.key(c[0], c[1])));
   if (!goals.size) goals = new Set(tiles.map(c => gr.key(c[0], c[1])));
-  if (kind !== 'cook' && G.kitchen && goals.size > 1) goals.delete(gr.key(G.kitchen.x, G.kitchen.y - 1));
+  if (kind !== 'cook' && G.kitchen.built && goals.size > 1) goals.delete(gr.key(G.kitchen.x, G.kitchen.y - 1));
   const [sx, sy] = tileOf(e), p = gr.bfs(sx, sy, goals); if (!p) return false;
   e.path = p; e.target = { x, y, kind }; e.stand = p.length ? p[p.length - 1] : [sx, sy]; e.state = 'walk';
   return true;
@@ -57,7 +58,7 @@ export function nearestIce(e, ok) {
   const G = ctx.G, gr = G.gr, [sx, sy] = tileOf(e), dist = gr.distMap(sx, sy); let best = null, bd = 1e9;
   const taken = new Set(allEnts().filter(o => o !== e && o.target && o.target.kind === 'ice').map(o => gr.key(o.target.x, o.target.y)));
   for (const b of G.ice.values()) {
-    if (b.grow < 1 || (ok && !ok(b))) continue; let d = 1e9;
+    if (b.grow < 1 || !power(b.give) || (ok && !ok(b))) continue; let d = 1e9;
     for (const [ax, ay] of gr.adj(b.x, b.y)) { const dd = dist.get(gr.key(ax, ay)); if (dd !== undefined && dd < d) d = dd; }
     if (d < 1e9 && taken.has(gr.key(b.x, b.y))) d += 6;
     if (d < bd) { bd = d; best = b; }
@@ -78,8 +79,8 @@ export function pickRole(self) {
   for (const h of G.helpers) if (h !== self) n[h.role]++;
   let siteIce = 0; for (const b of sites()) siteIce += Math.max(0, (b.def.cost.ice || 0) - (b.have.ice || 0));
   const need = {
-    fish: stockFull('fish') ? 0 : Math.max(0, 4 - (s.fish || 0)) + 1,
-    ice: stockFull('ice') ? 0 : Math.max(0, 4 - (s.ice || 0)) + siteIce,
+    fish: !hasTool('rod') || stockFull('fish') ? 0 : Math.max(0, 4 - (s.fish || 0)) + 1,
+    ice: (hasTool('pick') && !stockFull('ice') ? Math.max(0, 4 - (s.ice || 0)) + siteIce : 0) + (stockFull('wood') ? 0 : Math.max(0, 3 - (s.wood || 0))),
     cook: nextRecipe() || G.kitchen.cooking ? 4 : 0,
     carry: sites().length * 3 + [...G.nets.values()].filter(q => q.fish).length + (G.cItems.some(i => i.stuck) ? 2 : 0),
   };
@@ -90,11 +91,15 @@ export function pickRole(self) {
 
 // 氷・岩を1回たたく。こわれたら true
 export function hitIce(b, e) {
-  const G = ctx.G, fx = ctx.fx, col = b.give === 'stone' ? C.rock : C.ice;
-  b.hp--; b.shake = .18; fx.chips(b.g.position, col, 4, .9);
-  const k = e === G.player ? 1 : .6; sfx(b.give === 'stone' ? 'rock' : 'ice', b.g.position, k);
-  if (b.hp > 0) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
-  removeIce(b); sfx('break', b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, 0xffffff, 5, 1);
+  const G = ctx.G, fx = ctx.fx, wood = b.give === 'wood', col = wood ? C.pine : b.give === 'stone' ? C.rock : C.ice;
+  const pw = power(b.give); if (!pw) return false;
+  b.hp -= pw; b.shake = .18; fx.chips(b.g.position, col, 4, .9); if (wood) fx.chips(b.g.position, 0xffffff, 3, .7);
+  const k = e === G.player ? 1 : .6; sfx(wood ? 'hammer' : b.give === 'stone' ? 'rock' : 'ice', b.g.position, k);
+  if (b.give === 'stone' && pw < 1 && e === G.player && !b.told) { b.told = true; fx.float('かたい…', e.pos, 1.5); }
+  if (b.hp > .01) { if (b.give === 'ice') crack(b.g, ctx.rnd); return false; }
+  removeIce(b); sfx(wood ? 'remove' : 'break', b.g.position, k); fx.chips(b.g.position, col, 10, 1.3); fx.chips(b.g.position, wood ? C.wood : 0xffffff, 5, 1);
+  if (wood && !G.unlock.has('wood')) { G.unlock.add('wood'); updHud(); }
+  if (e === G.player) setTimeout(() => hint(), 0);
   const cap = e === G.player ? TUNE.pcap : TUNE.helperCap, n = Math.max(0, Math.min(2, cap - e.carry.length));
   for (let i = 0; i < n; i++) e.carry.push(b.give); restack(e);
   if (n) fx.float(iname(b.give) + '+' + n, e.pos, 1.2);
@@ -133,7 +138,7 @@ export function deliver(e) {
     // 置き場も いっぱいなら、リーダーは ぽいっ（頭に のこさない）
     if (keep.length) { ctx.fx.float('ぽいっ', e.pos, 1.3); ctx.fx.chips(e.pos, 0xffffff, 4, .8); e.carry = []; restack(e); }
     if (over || keep.length) hint('いっぱい！ 倉庫を 建てよう', true); else hint();
-    if (!G.toldCook && got.length) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
+    if (!G.toldCook && got.length && G.kitchen.built) { G.toldCook = true; ctx.fx.toast('そばに いると 料理が すすむよ'); }
   }
   return got.reduce((a, [, c]) => a + c, 0);
 }
@@ -151,7 +156,7 @@ const OUT = { fish: 'fish', ice: 'ice' };
 function roleWork(h) {
   const G = ctx.G, K = G.kitchen;
   if (h.role === 'fish') {
-    if (stockFull('fish')) return false;
+    if (!hasTool('rod') || stockFull('fish')) return false;
     let best = null, bn = 1e9;
     for (const o of G.holes) {
       const n = G.helpers.filter(z => z !== h && z.target && z.target.kind === 'fish' && z.target.x === o.x && z.target.y === o.y).length + ctx.rnd() * .5;
@@ -161,6 +166,7 @@ function roleWork(h) {
   }
   if (h.role === 'ice') { const b = nearestIce(h, q => !stockFull(q.give)); return !!b && goAdj(h, b.x, b.y, 'ice'); }
   if (h.role === 'cook') {
+    if (!K.built) return false;
     if (K.cooking || nextRecipe()) return goTo(h, K.x, K.y - 1, K.x, K.y, 'cook') || goAdj(h, K.x, K.y, 'cook');
     return readyWaiting() && serveWork(h);
   }

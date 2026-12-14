@@ -4,8 +4,8 @@ import { BUILDINGS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { buildingModel, ghostModel } from './models/buildings.js';
 import { DIRS } from './logistics.js';
-import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, bAt } from './build.js';
-import { closePanel } from './hud.js';
+import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt } from './build.js';
+import { closePanel, hint } from './hud.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -29,13 +29,13 @@ export function openBuild() {
 }
 export function closeBuild() {
   setTool(null); ctx.mode = null;
-  $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false;
+  $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false; hint();
 }
 
 function drawCards() {
   const G = ctx.G;
   $('tCards').innerHTML = Object.entries(BUILDINGS).map(([t, d]) => {
-    const ok = unlocked(d), lock = G.lv < d.lv ? 'Lv' + d.lv + 'で' : d.need && !G.unlock.has(d.need) ? (ITEMS[d.need]?.name || d.need) + 'が いる' : '';
+    const lock = lockText(d), ok = !lock;
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
     return `<button type="button" class="bc${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
       `<b>${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
@@ -94,7 +94,7 @@ function setAnchor(x, y) {
 }
 
 function rotate() {
-  if (!U.ghost) return; const c = U.ghost.position.clone();
+  if (!U.ghost || BUILDINGS[U.type]?.norot) return; const c = U.ghost.position.clone();
   U.rot = (U.rot + 1) % 4; makeGhost(); at(c.x, c.z);
 }
 
@@ -110,7 +110,7 @@ function confirm() {
     setTool(null); msg(d.name + 'を 置いたよ'); return;
   }
   place(U.type, U.x, U.y, U.rot, false); sfx('place'); setTool(null);
-  msg('なかまが 建てるよ！');
+  msg(ctx.G.helpers.length ? 'なかまが 建てるよ！' : '材料を はこんでね');
 }
 
 // 建てるモードのタップ
@@ -120,6 +120,7 @@ export function buildTap(cx, cy) {
   const pk = ctx.camApi.pick(dom, G.pick.filter(o => o.userData.pick?.kind !== 'helper'), cx, cy); if (!pk) return;
   const [x, y] = pk.kind === 'ground' ? G.gr.tileAt(pk.x, pk.z) : [pk.x, pk.y], b = bAt(x, y);
   if (!b) { if (U.tool) msg('建物が ないよ'); return; }
+  if ((U.tool === 'del' || U.tool === 'move') && b.def.fixed) { msg(b.def.name + 'は うごかせないよ'); return; }
   if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を こわしたよ'); return; }
   if (U.tool === 'move') {
     U.moving = b; b.g.visible = false; U.tool = 'moving'; U.type = b.type; U.rot = b.rot;

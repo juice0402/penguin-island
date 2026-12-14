@@ -3,7 +3,11 @@
 // instant：材料をすぐ使って、その場で建つ（工事なし）  repeat：続けて置ける
 // home：住める数  store：ためられる数がふえる  drop：材料を運びこめる  door：前に入口  play：あそび方
 // boost：料理が早くなる  road：道  chute：すべり台  light：夜に光る  on：置ける場所（F＝つり穴）
+// need は アイテムか道具（t_〇〇）  after：先に できている建物  max：建てられる数  fixed：移す・こわすが できない  norot：回さない
+// kitchen・table：調理台とテーブル（できたら kitchen.js の setupKitchen・setupTable）
 export const BUILDINGS = {
+  kitchen: { name: '調理台', w: 1, h: 1, cost: { wood: 2, ice: 3 }, lv: 1, need: 't_pick', max: 1, fixed: true, norot: true, kitchen: true, desc: '料理が できる' },
+  table: { name: 'テーブル', w: 1, h: 1, cost: { wood: 3 }, lv: 1, need: 't_rod', after: 'kitchen', max: 1, fixed: true, norot: true, table: true, desc: 'みんなで 食べる' },
   igloo: { name: 'イグルー', w: 2, h: 2, cost: { ice: 6 }, lv: 2, home: 2, door: true, desc: '2人の おうち' },
   snowman: { name: 'ゆきだるま', w: 1, h: 1, cost: { ice: 2 }, lv: 2, instant: true, play: 'dance', desc: 'みんなが おどる' },
   warehouse: { name: '倉庫', w: 2, h: 2, cost: { wood: 3, ice: 2 }, lv: 3, store: 10, drop: true, door: true, desc: 'ためられる数 +10' },

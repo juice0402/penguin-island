@@ -49,6 +49,16 @@ export function mixChunks(group, kinds) {
   }
 }
 
+// 作業台：木の台に のこぎり・かなづち・木ぎれ。下に たな
+export function bench(add, X, Z) {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(.09, .5, .09, X + sx * .38, .25, Z + sz * .26, C.wood2);
+  add(.94, .1, .7, X, .54, Z, C.wood); add(.94, .03, .1, X, .6, Z + .3, C.woodL);
+  add(.8, .05, .56, X, .16, Z, C.wood2); add(.3, .12, .2, X - .2, .25, Z, C.woodL);
+  add(.4, .02, .14, X - .12, .61, Z - .08, 0xb8c2cc); add(.12, .05, .08, X + .14, .62, Z - .08, C.wood2);
+  add(.05, .05, .24, X + .3, .62, Z + .08, C.wood); add(.12, .08, .07, X + .3, .64, Z - .06, 0x6f7a86);
+  add(.18, .14, .14, X - .28, .66, Z + .14, C.wood); add(.03, .15, .15, X - .19, .66, Z + .14, C.woodL);
+}
+
 export function table(add, X, Z) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(.06, .38, .06, X + sx * .36, .19, Z + sz * .26, C.wood2);
   add(.9, .07, .68, X, .41, Z, C.wood); add(.9, .012, .22, X, .45, Z, 0x8fcdf2);

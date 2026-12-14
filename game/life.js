@@ -88,7 +88,7 @@ function goSleep(h) {
   const b = h.home;
   if (b) { const d = doorOf(b); if (d && goTo(h, d.sx, d.sy, d.sx, d.sy, 'home')) return; }
   // おうちのない子は、テーブルのそばで まるくなって ねる
-  const G = ctx.G, gr = G.gr, T2 = G.table, tiles = [];
+  const G = ctx.G, gr = G.gr, T2 = G.table.built ? G.table : G.bench, tiles = [];
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (gr.walk(T2.x + dx, T2.y + dy)) tiles.push([T2.x + dx, T2.y + dy]);
   if (goNear(h, tiles, T2.x, T2.y, 'sleepOut')) return;
   h.state = 'sleep'; h.t = 0;
