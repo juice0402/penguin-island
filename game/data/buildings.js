@@ -62,10 +62,10 @@ export const BUILDINGS = {
   // 島を深くする F：雪まつりの やぐら（島に ランタンが lanterns こ いる・できると ゆきまつりの島 と 雪まつり）
   yagura: { name: '雪まつりの やぐら', w: 3, h: 3, cost: { plank: 30, smoked: 10, berry: 20 }, lv: 8, big: 5, max: 1, lanterns: 5, play: 'dance', light: true, cat: 'big', desc: 'お祭りが できる' },
   // 名所（ゆきまつりの島から・1つずつ。できると 小さな土地と 宝の流氷。段階は 上がらない＝終わりなし）
-  bigslide: { name: '氷の大すべり台', w: 3, h: 3, cost: { glacier: 20, ice: 30, plank: 10 }, lv: 8, big: 6, meisho: true, max: 1, play: 'bigslide', cat: 'big', desc: 'ながーく すべる' },
+  clocktower: { name: '時計塔', w: 3, h: 3, cost: { brick: 40, plank: 25, glacier: 5 }, lv: 8, big: 6, meisho: true, max: 1, clock: true, light: true, cat: 'big', desc: '工房が 早くなる' },
   observatory: { name: '星見台', w: 3, h: 3, cost: { brick: 30, plank: 20, glacier: 10 }, lv: 8, big: 6, meisho: true, max: 1, play: 'stars', stars: true, cat: 'big', desc: '流れ星が ふえる' },
   garden: { name: '雪像の庭', w: 3, h: 3, cost: { ice: 40, stone: 20, glacier: 15 }, lv: 8, big: 6, meisho: true, max: 1, play: 'admire', cat: 'big', desc: 'みんなが 見にくる' },
-  clocktower: { name: '時計塔', w: 3, h: 3, cost: { brick: 40, plank: 25, glacier: 5 }, lv: 8, big: 6, meisho: true, max: 1, clock: true, light: true, cat: 'big', desc: '工房が 早くなる' },
+  bigslide: { name: '氷の大すべり台', w: 3, h: 3, cost: { glacier: 20, ice: 30, plank: 10 }, lv: 8, big: 6, meisho: true, max: 1, play: 'bigslide', cat: 'big', desc: 'ながーく すべる' },
 };
 
 // 建てるモードの タブ（中身が1つもない タブは 出さない）
