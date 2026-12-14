@@ -3,6 +3,7 @@
 // 形の文字は data/stages.js の LANDS と 同じ。くっつく岸は 種で えらび、海が ふさがっていたら lands.js が ほかの岸を ためす
 import { makeRnd } from '../engine/core.js';
 import { ctx } from './state.js';
+import { TUNE } from './data/tune.js';
 
 // 小島の 種類：col 色・pool ほれる物の 文字（多いほど 出やすい）・done くっついたときの お知らせ
 const KINDS = [
@@ -16,6 +17,12 @@ const cache = new Map();
 
 export const isRnd = k => typeof k === 'string' && k.startsWith('r:');
 export const newRndKey = () => 'r:' + (1 + Math.floor(ctx.rnd() * 2e9));
+// 小さな土地を 待ち列へ（くっついた・ながれている・まっている 物を ぜんぶ 数えて TUNE.rndLandMax まで）。名所（stage.js）と 夜明け（meisho.js の fDawn）から
+export function queueRnd() {
+  const G = ctx.G, n = (G.lands || []).filter(l => isRnd(l.k)).length + G.drifts.filter(d => isRnd(d.land)).length + G.driftQ.filter(q => isRnd(q.land)).length;
+  if (n >= TUNE.rndLandMax) return false;
+  G.driftQ.push({ land: newRndKey(), toast: '小さな 土地が くる！' }); return true;
+}
 
 // 種から 土地の表（LANDS と 同じ形）。rnd：ほかの岸も ためしてよい
 export function rndLand(k) {
