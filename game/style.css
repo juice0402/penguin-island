@@ -180,12 +180,15 @@ button.glass{font:inherit;cursor:pointer}
 .pr small{display:block;font-size:9px;opacity:.7}
 #tMsg{font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
 .cards{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
-.bc{flex:none;width:112px;scroll-snap-align:start;display:grid;gap:3px;text-align:left;padding:8px!important;min-height:92px!important;align-content:start;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)!important}
-.bc b{font-size:13px}
-.bc .cost{display:flex;gap:6px;font-size:12px}
-.bc .cost span{display:flex;align-items:center;gap:1px}
-.bc svg{width:15px;height:15px}
-.bc small{font-size:10px;font-weight:600;line-height:1.3;color:var(--sub)}
+/* 建てる カード（12/14 しょーくん「改行や 小さい字が 気になる」）：名前も 文も 1行・字は 12px 以上。大工事は 横長 */
+.bc{flex:none;width:150px;scroll-snap-align:start;display:grid;gap:4px;text-align:left;padding:8px 9px!important;min-height:84px!important;align-content:start;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)!important}
+.bc b{font-size:14px;line-height:1.25;white-space:nowrap}
+.bc .cost{display:flex;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.bc .cost span{display:flex;align-items:center;gap:2px}
+.bc svg{width:16px;height:16px}
+.bc small{font-size:12px;font-weight:700;line-height:1.3;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc.big{width:232px}
+.bc.big b{font-size:16px}
 .bc.on small{color:inherit;opacity:.8}
 .bc:disabled{opacity:.45;cursor:default}
 .bc .cost .lack{color:var(--danger)}

@@ -50,8 +50,9 @@ export function closeBuild() {
 }
 
 // 建てられるのに まだ 建てていない物（タブの ひし形）
-// めずらしい かざり（secret）は 手に入るまで 出さない・大工事は いまの 段階の物まで（先の 楽しみを のこす・12/14 しょーくん）
-const hidden = d => (d.secret && !ctx.G.unlock.has(d.need)) || (d.big && d.big > (ctx.G.stage || 1));
+// めずらしい かざり（secret）は 手に入るまで 出さない。先の 楽しみを のこす（12/14 しょーくん）：
+// 大工事は いまの 段階の物まで・ほかは 次の 段階の物まで（目標に なる）
+const hidden = d => { const st = ctx.G.stage || 1; return (d.secret && !ctx.G.unlock.has(d.need)) || (d.big && d.big > st) || (d.stage && d.stage > st + 1); };
 const full = (t, d) => !!d.max && ctx.G.blds.filter(b => b.type === t).length >= d.max;   // もう ある（カードは 右はしへ）
 const isNew = (t, d) => !lockText(d) && !ctx.G.unlock.has('b_' + t) && !ctx.G.blds.some(b => b.type === t);
 const fresh = c => Object.entries(BUILDINGS).some(([t, d]) => d.cat === c && isNew(t, d));
@@ -64,7 +65,7 @@ function drawCards() {
   $('tCards').innerHTML = Object.entries(BUILDINGS).filter(([, d]) => d.cat === U.cat && !hidden(d)).sort((a, b) => full(...a) - full(...b)).map(([t, d]) => {
     const lock = lockText(d), ok = !lock;
     const cost = Object.entries(d.cost).map(([k, n]) => `<span>${ITEMS[k]?.icon || ''}${n}</span>`).join('');
-    return `<button type="button" class="bc${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
+    return `<button type="button" class="bc${d.big ? ' big' : ''}${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
       `<b>${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
   }).join('');
 }
