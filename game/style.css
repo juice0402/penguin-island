@@ -148,15 +148,14 @@ button.glass{font:inherit;cursor:pointer}
 .tag span+span{margin-left:7px}
 .tag svg{width:1.27em;height:1.27em}
 .tag .lack{color:var(--danger)}
-/* 下の ボタン（12/14 しょーくん）：まん中に 作る・建てる・なかま、右下に ⚙。札が ひらいている間は かくす */
-#dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
-#dock>button{pointer-events:auto;margin:0 5px}
-#craftBtn{grid-column:2}#buildBtn{grid-column:3}#crewBtn{grid-column:4}#setBtn{grid-column:5;justify-self:end;margin:0}
+/* 下の ボタン（12/14 しょーくん）：作る・建てる・なかま・⚙（右はし）を 同じ高さ・同じ すき間で 1列に そろえる。札が ひらいている間は かくす */
+#dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
+#dock>button{pointer-events:auto;flex:none}
 #app:has(#tray:not([hidden])) #dock,#app:has(#craft:not([hidden])) #dock,#app:has(#crew:not([hidden])) #dock,#app:has(#panel:not([hidden])) #dock{visibility:hidden}
 .rnd{width:54px;height:54px;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;gap:1px;font:inherit;font-weight:800;font-size:10px;line-height:1;letter-spacing:.04em;cursor:pointer}
 .rnd svg{display:block;width:24px;height:24px}
-.rnd.sm{width:44px;height:44px}
-.rnd.sm svg{width:22px;height:22px}
+.rnd span{white-space:nowrap}
+#setBtn svg{width:26px;height:26px}
 .rnd:active{transform:scale(.94)}
 .rnd::before{display:none}
 /* 建てる（光る氷の まるい帯） */
@@ -246,6 +245,12 @@ button.glass{font:inherit;cursor:pointer}
 #sHold.on .b{display:inline}
 #sTip{margin:6px 0 0;min-height:1.4em;font-size:12px;color:var(--danger);text-align:center}
 /* 大きい画面（iPad など）：上の帯・ヒント・お知らせ・建てる・札を ひとまわり大きく */
+/* せまい 画面（320px など）：下の ボタンを 少し 小さく */
+@media (max-width:359px){
+  #dock{gap:7px}
+  .rnd{width:48px;height:48px;font-size:9px;letter-spacing:0}
+  #buildBtn{height:48px;padding:0 16px 0 12px;font-size:15px;letter-spacing:.06em}
+}
 @media (min-width:480px) and (min-height:600px){
   .hbar{max-width:560px}
   #pill{min-height:56px;gap:8px;padding:5px 14px 5px 7px;border-radius:30px}
@@ -258,7 +263,6 @@ button.glass{font:inherit;cursor:pointer}
   .st b{font-size:19px}
   .rnd{width:62px;height:62px;font-size:11px}
   .rnd svg{width:28px;height:28px}
-  .rnd.sm{width:50px;height:50px}
   #hint{font-size:14.5px;padding:8px 16px 8px 14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   #toast{font-size:16px;padding:10px 32px}
   #buildBtn{height:62px;font-size:19px;padding:0 34px 0 26px}
