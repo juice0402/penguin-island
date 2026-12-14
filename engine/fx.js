@@ -100,7 +100,21 @@ export function createFx({ getWorld, rnd, fxEl, toastEl, camApi, onToast }) {   
         const off = x < 0 || x > VW || y < 0 || y > VH; if (off !== !!f.off) { f.off = off; f.d.style.display = off ? 'none' : ''; }
         x = Math.min(Math.max(x, f.w / 2 + 4), VW - f.w / 2 - 4); y = Math.min(Math.max(y, f.h + 4), VH - 4);
       }
-      f.d.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)` + (f.arc ? ` rotate(${f.rot.toFixed(1)}deg) scale(${Math.min(1, f.life / .25).toFixed(2)})` : '');   // 山なりは さいごに ちぢんで 消える
+      f.sx = x; f.sy = y;
+    }
+    // かさならない（12/15 しょーくん「なかまの セリフが 被ってる」）：古い 文字は そのまま・新しい 文字は かさなる 分だけ 上へ（下へは もどらない）
+    const put = [];
+    for (const f of F.floats) {
+      if (f.off) continue;
+      let oy = 0;
+      for (let k = 0; k < 6; k++) {
+        let moved = false;
+        for (const g of put) if (Math.abs(f.sx - g.x) < (f.w + g.w) / 2 && f.sy - oy - f.h < g.b && f.sy - oy > g.t) { oy = f.sy - g.t + 2; moved = true; }
+        if (!moved) break;
+      }
+      f.oy = f.oy == null ? oy : oy > f.oy ? f.oy + (oy - f.oy) * Math.min(1, dt * 14) : f.oy;
+      const y = f.sy - f.oy; put.push({ x: f.sx, w: f.w, b: y, t: y - f.h });
+      f.d.style.transform = `translate(${f.sx}px,${y}px) translate(-50%,-100%)` + (f.arc ? ` rotate(${f.rot.toFixed(1)}deg) scale(${Math.min(1, f.life / .25).toFixed(2)})` : '');   // 山なりは さいごに ちぢんで 消える
       f.d.style.opacity = Math.min(1, f.life / .35);
     }
     if (F.marker) {
