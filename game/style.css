@@ -145,7 +145,7 @@ button.glass{font:inherit;cursor:pointer}
 #tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:var(--ink);color:#fff;cursor:pointer}
 #tune .row button.sub{background:#e3eef7;color:var(--ink)}
 /* 工事の札（建物の上にうかぶ） */
-.tag{position:absolute;left:0;top:0;font-weight:700;font-size:calc(11px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:2px 9px;white-space:nowrap;will-change:transform}
+.tag{position:absolute;left:0;top:0;font-weight:700;font-size:calc(12px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:2px 9px;white-space:nowrap;will-change:transform}
 .tag span{display:inline-flex;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
 .tag span+span{margin-left:7px}
 .tag svg{width:1.27em;height:1.27em}
@@ -153,6 +153,9 @@ button.glass{font:inherit;cursor:pointer}
 /* 下の ボタン（12/14 しょーくん）：作る・建てる・なかま・⚙（右はし）を 同じ高さ・同じ すき間で 1列に そろえる。札が ひらいている間は かくす */
 #dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 #dock>button{pointer-events:auto;flex:none}
+/* 下の 帯は 上の 帯と 同じ はば（12/15 しょーくん「作る〜建てるが 上の ヘッダと 同じ 幅に」）：作る・もちもの・建てるは 同じ はば（12/15 しょーくん「均等幅に」） */
+#dock{max-width:464px;margin:0 auto}
+#dock>button.rnd{flex:1 1 0;width:auto;min-width:0}
 #app:has(#tray:not([hidden])) #dock,#app:has(#tray:not([hidden])) #bag,#app:has(#craft:not([hidden])) #dock,#app:has(#craft:not([hidden])) #bag,#app:has(#crew:not([hidden])) #dock,#app:has(#crew:not([hidden])) #bag,#app:has(#panel:not([hidden])) #dock,#app:has(#panel:not([hidden])) #bag,#app:has(#wear:not([hidden])) #dock,#app:has(#wear:not([hidden])) #bag{visibility:hidden}
 #app:has(#bag:not([hidden])) #hint{visibility:hidden}
 .rnd{width:54px;height:54px;border-radius:50%;padding:0;display:grid;place-content:center;justify-items:center;gap:1px;font:inherit;font-weight:800;font-size:10px;line-height:1;letter-spacing:.04em;cursor:pointer}
@@ -303,6 +306,7 @@ button.glass{font:inherit;cursor:pointer}
   #hint{font-size:14.5px;padding:8px 16px 8px 14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
   #toast{font-size:16px;padding:10px 32px}
   #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 94px)}
-  .tag{font-size:calc(12.5px * var(--fz,1));padding:3px 9px}
+  #dock{max-width:584px}
+  .tag{font-size:calc(14px * var(--fz,1));padding:3px 9px}
   .tag svg{width:1.36em;height:1.36em}
 }

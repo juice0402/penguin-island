@@ -89,13 +89,13 @@ export function updMood(dt) {
   }
 }
 
-// 引いたり よったりしたとき：キラキラは島と同じ大きさで（C.s＝1マスの画面の点の数）、ペンギンの言葉と工事の札も少し小さく（--fz・0.6〜1.15）
+// 引いたり よったりしたとき：キラキラは島と同じ大きさで（C.s＝1マスの画面の点の数）、ペンギンの言葉と工事の札も少し小さく（--fz・0.6〜1.15 に TUNE.fxScale を かける）
 const fxEl = document.getElementById('fx');
 let lastS = 0;
 function zoomFx() {
-  const C = ctx.camApi; if (!C || C.s === lastS) return; lastS = C.s;
+  const C = ctx.camApi; if (!C || C.s * TUNE.fxScale === lastS) return; lastS = C.s * TUNE.fxScale;   // 調整パネルで 大きさを かえても 書きなおす
   sp.material.size = .3 * C.s; mo.material.size = .17 * C.s;
-  const r = Math.max(.6, Math.min(1.15, C.s * TUNE.viewTiles / C.v.w)); fxEl.style.setProperty('--fz', r.toFixed(3));
+  const r = Math.max(.6, Math.min(1.15, C.s * TUNE.viewTiles / C.v.w)) * TUNE.fxScale; fxEl.style.setProperty('--fz', r.toFixed(3));
 }
 
 // 画面の板：とうめい度 TUNE.uiAlpha・字の色 TUNE.uiDark（1 黒・0 白）・ときどき1まいだけ キラッ（TUNE.glint＝回数。0 で なし）
