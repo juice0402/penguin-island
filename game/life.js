@@ -48,10 +48,10 @@ export function updClock(dt) {
   const G = ctx.G, was = G.clock;
   G.clock += dt * 24 / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
   if (G.clock >= 24) { G.clock -= 24; G.day++; }
-  if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('夜に なったよ。みんな ねる じかん');
-  if (was < 6 && G.clock >= 6) ctx.fx.toast(G.day + '日め の あさ！' + (regrowAll() ? ' 氷が また はったよ' : ''));
+  if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('おやすみの じかん');
+  if (was < 6 && G.clock >= 6) { regrowAll(); ctx.fx.toast(G.day + '日め の あさ！'); }
   // おひる・ばんごはんは、みんなで テーブルへ
-  for (const [hr, txt] of [[12, 'おひるごはんの じかん！'], [18, 'ばんごはんの じかん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
+  for (const [hr, txt] of [[12, 'おひるごはん！'], [18, 'ばんごはん！']]) if (was < hr && G.clock >= hr && G.helpers.length) {
     ctx.fx.toast(txt); for (const h of G.helpers) if (h.state !== 'sleep') h.hunger = Math.max(h.hunger, 1);
   }
   sky(); glows(); if (Math.floor(was) !== Math.floor(G.clock)) clockHud();

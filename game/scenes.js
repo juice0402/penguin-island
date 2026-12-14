@@ -50,7 +50,7 @@ function village(hour) {
 
 const SCENES = {
   // はじめ
-  start() { ctx.fx.toast('ひとりぐらしの はじまり。料理を食べて にぎわいを ふやそう'); },
+  start() { ctx.fx.toast('料理を 食べて にぎわいアップ'); },
   // 流氷が2秒でリーダーの近くにくっつく
   drift() { nearDrift({ near: true, dur: 2 }); },
   // Lv2 のごほうび：はじめての仲間が流氷でくる

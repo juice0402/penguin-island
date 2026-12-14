@@ -88,7 +88,7 @@ $('loading').hidden = true;
 let loaded = false;   // こわれたセーブは よけて（キー＋-bad）開き直す → 最初から
 try { loaded = loadGame(); } catch (e) { console.error(e); stopSave(); shelveSave(); location.reload(); }
 if (!loaded) applyScene(sceneName);
-try { if (sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめなかったので、あたらしい島から はじめるね'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
+try { if (sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめず 新しい島に'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);
 // WebGL が消えたとき（ホームに戻って しばらくあと など）：three.js が描きなおす。見えているのに3秒もどらなければ、セーブして開き直す
 let lostSec = -1;
