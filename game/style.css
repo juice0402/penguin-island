@@ -106,6 +106,7 @@ button.glass{font:inherit;cursor:pointer}
 #toast{position:absolute;left:50%;top:150px;transform:translate(-50%,-8px);opacity:0;transition:opacity .3s,transform .3s;z-index:4;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 28px;max-width:calc(100% - 32px);width:max-content;white-space:nowrap;text-align:center;line-height:1.45;pointer-events:none;
   border-radius:8px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#toast .tic{width:1.35em;height:1.35em;vertical-align:-.32em;margin:0 .4em 0 -.3em;filter:drop-shadow(0 1px 1px rgba(16,50,79,.25))}   /* お知らせの 小さな絵（toasticon.js・12/15） */
 #hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:3;width:max-content;max-width:min(calc(100% - 32px),420px);padding:7px 14px 7px 12px;font-size:12.5px;line-height:1.45;text-align:center;pointer-events:none;
   border-radius:8px}
 #hint.off{visibility:hidden}
@@ -142,10 +143,11 @@ button.glass{font:inherit;cursor:pointer}
 #tune .row button{flex:1;font:inherit;font-weight:800;font-size:13px;min-height:42px;border:0;background:var(--ink);color:#fff;cursor:pointer}
 #tune .row button.sub{background:#e3eef7;color:var(--ink)}
 /* 工事の札（建物の上にうかぶ） */
-.tag{position:absolute;left:0;top:0;font-weight:700;font-size:calc(12px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:2px 9px;white-space:nowrap;will-change:transform}
-.tag span{display:inline-flex;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
-.tag span+span{margin-left:7px}
-.tag svg{width:1.27em;height:1.27em}
+/* 12/15 しょーくん「アイコンと 数字が 中央に 来ていない」→ 札を flex に（行の 下の あきで 上に よらない）・絵の 左の あきの ぶん 左を 少し せまく */
+.tag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:.58em;line-height:1;font-weight:700;font-size:calc(12px * var(--fz,1));color:var(--txt);text-shadow:var(--ts);background:var(--tagBg);border:1px solid rgba(255,255,255,.95);border-radius:999px;padding:.25em .75em .35em;white-space:nowrap;will-change:transform}
+.tag span{display:flex;align-items:center;gap:1px;font-variant-numeric:tabular-nums}
+.tag span:first-child svg{margin-left:-.12em}
+.tag svg{width:1.27em;height:1.27em;flex:none}
 .tag .lack{color:var(--danger)}
 /* 下の ボタン（12/14 しょーくん）：作る・建てる・なかま・⚙（右はし）を 同じ高さ・同じ すき間で 1列に そろえる。札が ひらいている間は かくす */
 #dock{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:3;display:flex;justify-content:center;align-items:center;gap:10px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
@@ -306,6 +308,6 @@ button.glass{font:inherit;cursor:pointer}
   #toast{font-size:16px;padding:10px 32px}
   #dockSpace{height:calc(env(safe-area-inset-bottom,0px) + 94px)}
   #dock{max-width:584px}
-  .tag{font-size:calc(14px * var(--fz,1));padding:3px 9px}
+  .tag{font-size:calc(14px * var(--fz,1))}
   .tag svg{width:1.36em;height:1.36em}
 }

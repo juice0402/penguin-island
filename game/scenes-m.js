@@ -76,6 +76,7 @@ export const SCENES_M = {
   },
   // きせかえ（12/15）：ぜんぶ 手に入れて 9人に 着せる（wear・wear2・wear3 で 9こずつ）
   wear() { wearSet(0); }, wear2() { wearSet(1); }, wear3() { wearSet(2); },
+  wearf() { const all = lineUp(9); WEAR.filter(w => w.from === 'friend').forEach((w, i) => { ctx.G.unlock.add('w_' + w.id); putOn(all[i], w.slot, w.id); }); },   // 新しい なかまが 着てくる 9こ（12/15）
   wearui() {
     const all = lineUp(3); for (const w of WEAR.slice(0, 12)) ctx.G.unlock.add('w_' + w.id);
     putOn(all[1], 'neck', 'muffler'); setTimeout(() => openWear(all[1]), 400);

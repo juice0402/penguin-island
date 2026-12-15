@@ -7,6 +7,7 @@ import { mkEnt, mkHelper, tileOf, faceTo, animEnt } from './penguins.js';
 import { travelerGear } from './models/onsen.js';
 import { stepPath, goNear, rectAdj, pickRole } from './jobs.js';
 import { goPlayAt, arriveLife, updPlay, assignHomes } from './life.js';
+import { arriveWear } from './wear.js';
 import { endPlay } from './yuge.js';
 import { hub } from './logistics.js';
 import { sfx, jingle } from './sound.js';
@@ -49,7 +50,7 @@ export function travelerOut(resume) {
     const [x, y] = tileOf(e); drop();
     const h = mkHelper(x, y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0;
     ctx.fx.float('！', h.pos, 1.1, 'big'); jingle('friend'); ctx.fx.toast(h.name + 'が すむことに！');
-    assignHomes(); updHud(); ctx.saveSoon?.(); return;
+    assignHomes(); arriveWear(h); updHud(); ctx.saveSoon?.(); return;   // 何か 着てくる（wear.js・12/15）
   }
   ctx.fx.float('おうちが あればなぁ', e.pos, 1.5); ctx.fx.toast('旅の ペンギンが 帰っていく');
   const s = shore()[0]; tv.leave = s;

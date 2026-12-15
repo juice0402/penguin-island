@@ -75,7 +75,7 @@ export function assignHomes() {
   for (const h of G.helpers) if (h.home && !homes.includes(h.home)) h.home = null;
   for (const b of homes) {
     let n = G.helpers.filter(h => h.home === b).length;
-    for (const h of G.helpers) if (!h.home && n < b.def.home) { h.home = b; n++; ctx.fx.float(h.name + 'の おうち', h.pos, 1.5); }
+    for (const h of G.helpers) if (!h.home && n < b.def.home) { h.home = b; n++; }   // 名前は おうちを タップしたときだけ（12/15 しょーくん・player.js の homeInfo）
   }
 }
 // 建物を動かす・こわすとき、中でねている子は外へ

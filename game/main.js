@@ -24,6 +24,7 @@ import { applyScene, addFriend } from './scenes.js';
 import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave } from './save.js';
 import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
+import { toastIcon } from './toasticon.js';
 import { updMood } from './mood.js';
 import { updTalk } from './talk.js';
 import { updActs } from './acts.js';
@@ -45,7 +46,7 @@ const stageEl = $('stage');
 const stage = createStage(stageEl, { sky: 0xdde2ff, ground: 0x8a8fd4 });   // 空の光は うすいラベンダー（雪のかげが 青むらさきに）
 const camApi = createCamera(stage.cam), vox = createVoxBatch(stage.scene);   // vox：箱を材料ごとに まとめて描く
 Object.assign(ctx, { stage, scene: stage.scene, camApi, rnd: makeRnd(13), mode: null });
-ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi, onToast: toastSound });
+ctx.fx = createFx({ getWorld: () => ctx.G.world, rnd: ctx.rnd, fxEl: $('fx'), toastEl: $('toast'), camApi, onToast: s => { toastSound(s); toastIcon($('toast'), s); } });
 ctx.input = createInput({
   stage: stageEl, stickEl: $('stick'), knob: $('knob'), ghost: $('ghost'),
   onTap: (x, y) => { sfx('tapWorld'); if (ctx.mode !== 'build' && closePops()) return; return ctx.mode === 'build' ? buildTap(x, y) : onTapWorld(x, y); },   // もちものが ひらいていたら とじるだけ
