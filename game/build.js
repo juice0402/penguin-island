@@ -12,7 +12,7 @@ import { updHud } from './hud.js';
 import { allEnts, tileOf } from './penguins.js';
 import { assignHomes, kickOut } from './life.js';
 import { sfx } from './sound.js';
-import { cutDeco, removeIce } from './world.js';
+import { cutDeco } from './world.js';
 import { stageUp } from './stage.js';
 import { STAGES } from './data/stages.js';
 import { sproutSize } from './plant.js';
@@ -66,8 +66,8 @@ export function whyNot(type, x, y, rot, skip) {
     if (b && b !== skip) return 'ふさがってるよ';
     if (def.on === 'sea') { if (c !== '~' || G.reserved.has(k)) return '岸の 前の 海に 置いてね'; continue; }
     if (def.on) { if (c !== def.on) return 'つり穴に 置いてね'; continue; }
-    const q = G.ice.get(k);   // 大工事は 木・氷・岩の上にも 置ける（かたづく・中に なかまが いる氷は だめ）
-    if (c !== '.' || (q && !(def.big && !q.p)) || G.cargo.has(k)) return c === '~' ? '海には 置けないよ' : '置けないよ';
+    const q = G.ice.get(k);   // 大工事も ほかと 同じ：木・氷・岩の 上には 置けない（陸の あいた所だけ・12/15）
+    if (c !== '.' || q || G.cargo.has(k)) return c === '~' ? '海には 置けないよ' : '置けないよ';
   }
   if (def.door) {
     const ok = doorTiles(x, y, w, h, rot).some(([a, c]) => gr.walk(a, c) || (skip && bAt(a, c) === skip));
@@ -140,18 +140,14 @@ function setPos(b) {
 }
 
 // 置く。done：工事なしで すぐできあがり（材料は先に払っておく）
-// 建てる所の かざり（氷の柱）を かたづける。大工事は 木・氷・岩も（夜明けに 生えなおさない＝上に 建物があるから）
-function cutUnder(x, y, w, h, big) {
-  const G = ctx.G;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    cutDeco(x + i, y + j); const q = big && G.ice.get(G.gr.key(x + i, y + j));
-    if (q && !q.p) { removeIce(q); ctx.fx.chips(q.g.position, 0xe9f6ff, 5, .9); }
-  }
+// 建てる所の かざり（氷の柱）を かたづける（木・氷・岩の 上には 置けない＝whyNot）
+function cutUnder(x, y, w, h) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cutDeco(x + i, y + j);
 }
 
 export function place(type, x, y, rot, done) {
   const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; if (def.pier) rot = Math.max(0, pierRot(x, y)); const [w, h] = dims(def, rot); ctx.saveSoon?.();
-  cutUnder(x, y, w, h, def.big);
+  cutUnder(x, y, w, h);
   const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
   b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true); if (def.pier) pierOn(b, true);
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
@@ -209,7 +205,7 @@ export function moveB(b, x, y, rot) {
   if (b.def.on === 'F' && !b.site) { netFish(b); removeNet(b); }
   if (b.def.pier) { pierOn(b, false); pierOff(b); rot = Math.max(0, pierRot(x, y)); }
   mark(b, false);
-  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h, b.def.big); if (b.def.pier) pierOn(b, true);
+  const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h); if (b.def.pier) pierOn(b, true);
   if (b.frame) { b.g.remove(b.frame); b.frame = siteModel(w, h); b.g.add(b.frame); }
   setPos(b); mark(b, true); b.g.visible = true; b.pop = .4;
   if (b.def.chute && !b.site) addChute(b);
