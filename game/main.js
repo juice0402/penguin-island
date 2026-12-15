@@ -19,9 +19,9 @@ import { updClock, setClock } from './life.js';
 import { updBuild } from './build.js';
 import { mountBuildUi, buildTap, grabGhost, grabMove, grabEnd, updBuildUi } from './buildui.js';
 import { animEnt } from './penguins.js';
-import { buildHud, updHud, hint, updPanel, closePops } from './hud.js';
+import { buildHud, updHud, hint, updPanel, closePops, placeToast } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
-import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave, skipSave } from './save.js';
+import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave, skipSave, sceneFixed } from './save.js';
 import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
 import { toastIcon } from './toasticon.js';
@@ -68,7 +68,7 @@ function layout() {
   if (!ctx.G) return;
   const w = stageEl.clientWidth, h = stageEl.clientHeight; stage.renderer.setSize(w, h, false);
   const top = $('hud').getBoundingClientRect().bottom + 6, bot = h - $('dockSpace').getBoundingClientRect().top + 6;   // 下は 建てる の高さぶん あける
-  $('toast').style.top = (top + 4) + 'px';
+  placeToast(top + 4);   // くわしくが 開いていれば その下（回したときも）
   camApi.setAngles(TUNE.camYaw, TUNE.camEl); camApi.setView(w, h, top, bot); landBounds();
   camApi.zoomTiles(TUNE.viewTiles, 11.5); camApi.follow(ctx.G.player.pos, 1);
 }
@@ -81,7 +81,10 @@ const gl = stage.renderer.getContext();
 function crashed() {
   stopSave(); let n = 0;
   try { n = +sessionStorage.getItem('pi-crash') || 0; sessionStorage.setItem('pi-crash', n + 1); } catch (e) { /* なにもしない */ }
-  if (n >= 1 && !shelveSave()) skipSave();   // よけられなければ この回は セーブを 読まない（開き直しを くりかえさない）
+  if (n >= 1) {
+    if (sceneFixed) { errN = -1e9; console.error('場面が うごかない'); return; }   // 場面（?scene=）は 本当の セーブに さわらない・開き直さない（12/15 Codex #7 の 2）
+    if (!shelveSave()) skipSave();   // よけられなければ この回は セーブを 読まない（開き直しを くりかえさない）
+  }
   location.reload();
 }
 setTimeout(() => { try { sessionStorage.removeItem('pi-crash'); } catch (e) { /* なにもしない */ } }, 60000);
@@ -112,10 +115,11 @@ new ResizeObserver(layout).observe(stageEl);
 new ResizeObserver(layout).observe($('hud'));   // 上の帯の 行が ふえたとき（12/14）
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
-let loaded = false;   // こわれたセーブは よけて（キー＋-bad）開き直す → 最初から
-try { loaded = loadGame(); } catch (e) { console.error(e); stopSave(); if (!shelveSave()) skipSave(); location.reload(); }
+let loaded = false, again = false;   // こわれたセーブは よけて（キー＋-bad）開き直す → 最初から
+try { loaded = loadGame(); } catch (e) { console.error(e); stopSave(); if (!shelveSave()) skipSave(); again = true; location.reload(); }
 if (!loaded) applyScene(sceneName);
-try { if (sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめず 新しい島に'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
+// よけた ことは 開き直した あとの ページで 1回だけ 知らせる（12/15 Codex #7 の 5）
+try { if (!again && sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめず 新しい島に'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);
 // WebGL が消えたとき（ホームに戻って しばらくあと など）：three.js が描きなおす。見えているのに3秒もどらなければ、セーブして開き直す
 let lostSec = -1;

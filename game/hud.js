@@ -49,10 +49,13 @@ let lastLv = 0, moreT = 0;
 function toggleMore(on = $('more').hidden) {
   $('more').hidden = !on; $('pill').setAttribute('aria-expanded', on); moreT = on ? 8 : 0;
   if (on) { toggleBag(false); updHud(); }
-  // お知らせは くわしくの 下へ（かぶらない・12/15 Codex #5 の 21）。とじたら もとの 高さ
-  const t = $('toast');
-  if (on) { t.dataset.top ||= t.style.top; t.style.top = ($('more').getBoundingClientRect().bottom + 6) + 'px'; }
-  else if (t.dataset.top) { t.style.top = t.dataset.top; delete t.dataset.top; }
+  placeToast();
+}
+// お知らせの 高さ：上の帯の 下（main.js の layout が base を わたす）。くわしくが 開いている 間は その下（12/15 Codex #5 の 21・#7 の 7）
+let toastBase = 0;
+export function placeToast(base) {
+  if (base != null) toastBase = base;
+  $('toast').style.top = ($('more').hidden ? toastBase : $('more').getBoundingClientRect().bottom + 6) + 'px';
 }
 // もちもの（ひらいたら そのまま・ボタンか 札か 島を タップで とじる）
 function toggleBag(on = $('bag').hidden) {
@@ -153,10 +156,11 @@ export function drawPanel() {
   $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
   sw($('pHunger'), Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)).toFixed(1) + '%');
   $('pHunger').classList.toggle('low', h.hunger >= 1);
-  const rs = ROLES.filter(r => !ROLE[r].shop || h.role === r || ctx.G.blds.some(b => b.def.work && !b.site));   // しょくにん係は 工房が できてから
+  const cur = 'cRole' in h ? h.cRole : h.role;   // 釣り大会の 間は おわったあとの 係を えらんだ 色に（12/15 Codex #7 の 9）
+  const rs = ROLES.filter(r => !ROLE[r].shop || h.role === r || cur === r || ctx.G.blds.some(b => b.def.work && !b.site));   // しょくにん係は 工房が できてから
   $('pRoles').style.setProperty('--n', rs.length + 1 > 5 ? 3 : rs.length + 1);
   $('pRoles').innerHTML = [['auto', 'おまかせ'], ...rs.map(r => [r, ROLE[r].name])].map(([r, n]) =>
-    `<button type="button" data-r="${r}" class="${(r === 'auto' ? h.auto : !h.auto && h.role === r) ? 'on' : ''}">${n}${r !== 'auto' && h.auto && h.role === r ? '<small>いま</small>' : ''}</button>`).join('');
+    `<button type="button" data-r="${r}" class="${(r === 'auto' ? h.auto : !h.auto && cur === r) ? 'on' : ''}">${n}${r !== 'auto' && h.role === r && (h.auto || cur !== r) ? '<small>いま</small>' : ''}</button>`).join('');
 }
 // なかまの一覧（下の「なかま」・12/14 しょーくん）。タップで その子の札へ
 function openCrew() { if (ctx.mode === 'build') closeBuild(); closeCraft(); closeWear(false); closePanel(); drawCrew(true); $('crew').hidden = false; }   // 下の 札は 1まいだけ（12/15 Codex #5 の 14）

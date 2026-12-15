@@ -2,7 +2,7 @@
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { item } from './models/items.js';
-import { updStock, addStock } from './kitchen.js';
+import { updStock, addStock, addOver } from './kitchen.js';
 import { updHud } from './hud.js';
 import { evNow } from './events.js';
 
@@ -33,7 +33,7 @@ export function nearestDrop(e, chute) {
 export function addChute(b) { ctx.G.chutes.set(ctx.G.gr.key(b.x, b.y), { x: b.x, y: b.y, rot: b.rot, b }); }
 export function removeChute(b) {
   const G = ctx.G; G.chutes.delete(G.gr.key(b.x, b.y));
-  for (let i = G.cItems.length - 1; i >= 0; i--) { const it = G.cItems[i]; if (it.x === b.x && it.y === b.y) { addStock(it.k, 1); it.m.parent?.remove(it.m); G.cItems.splice(i, 1); } }
+  for (let i = G.cItems.length - 1; i >= 0; i--) { const it = G.cItems[i]; if (it.x === b.x && it.y === b.y) { if (!addStock(it.k, 1)) addOver(it.k, true); it.m.parent?.remove(it.m); G.cItems.splice(i, 1); } }   // 入らない分は 調理台の そばへ（12/15 Codex #7 の 3）
   updStock(); updHud();
 }
 

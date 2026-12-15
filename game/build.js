@@ -145,6 +145,10 @@ function cutUnder(x, y, w, h) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cutDeco(x + i, y + j);
 }
 
+// 工事の札の はば（字や 大きさが かわったら はかりなおす・12/15 Codex #7 の 6）
+const tagRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => { for (const e of es) e.target._w = e.target.offsetWidth; }) : null;
+function dropTag(b) { if (!b.tag) return; tagRO?.unobserve(b.tag); b.tag.remove(); b.tag = null; }
+
 export function place(type, x, y, rot, done, col) {
   const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; if (def.pier) rot = Math.max(0, pierRot(x, y)); const [w, h] = dims(def, rot); ctx.saveSoon?.();
   cutUnder(x, y, w, h);
@@ -154,7 +158,7 @@ export function place(type, x, y, rot, done, col) {
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
   else {
     b.frame = siteModel(w, h); b.g.add(b.frame); siteLook(b);
-    b.tag = document.createElement('div'); b.tag.className = 'tag'; document.getElementById('fx').appendChild(b.tag);
+    b.tag = document.createElement('div'); b.tag.className = 'tag'; document.getElementById('fx').appendChild(b.tag); tagRO?.observe(b.tag);
     ctx.fx.chips(b.g.position, 0xd9b98a, 8, 1);
   }
   return b;
@@ -164,7 +168,7 @@ export function place(type, x, y, rot, done, col) {
 export function finish(b, quiet) {
   b.site = false; b.t = total(b); siteLook(b); ctx.saveSoon?.();
   if (b.frame) { b.g.remove(b.frame); b.frame = null; }
-  if (b.tag) { b.tag.remove(); b.tag = null; }
+  dropTag(b);
   if (b.def.chute) addChute(b);
   if (b.def.on === 'F') addNet(b);
   if (b.def.pier) pierOn(b, true);
@@ -198,15 +202,15 @@ export function removeB(b, noBack) {
   kickOut(b); mark(b, false);
   G.world.remove(b.g); G.blds.splice(G.blds.indexOf(b), 1);
   const i = G.pick.indexOf(b.g); if (i >= 0) G.pick.splice(i, 1);
-  if (b.tag) b.tag.remove();
+  dropTag(b);
   for (const e of allEnts()) if (e.job && e.job.b === b) e.job = null;
-  for (const [k, n] of Object.entries(back)) { const c = addStock(k, n); for (let i = c; i < n && addOver(k); i++); }   // こわした あとの 上限で（倉庫）。多い分は 調理台の そばへ
+  for (const [k, n] of Object.entries(back)) { const c = addStock(k, n); for (let i = c; i < n && addOver(k, true); i++); }   // こわした あとの 上限で（倉庫）。多い分は 調理台の そばへ（上限を こえても）
   if (b.def.home) assignHomes();
   if (!noBack) ctx.fx.chips(b.g.position, 0xffffff, 10, 1.2); updStock(); updHud();
 }
 
 // しかけ網に たまった魚は ためた物へ（こわす・移す）
-function netFish(b) { const n = ctx.G.nets.get(ctx.G.gr.key(b.x, b.y)); if (n?.fish) { const c = addStock('fish', n.fish); for (let i = c; i < n.fish && addOver('fish'); i++); n.fish = 0; b.m.userData.basket?.clear(); updStock(); } }
+function netFish(b) { const n = ctx.G.nets.get(ctx.G.gr.key(b.x, b.y)); if (n?.fish) { const c = addStock('fish', n.fish); for (let i = c; i < n.fish && addOver('fish', true); i++); n.fish = 0; b.m.userData.basket?.clear(); updStock(); } }
 
 // 移す（工事のとちゅうでも、そのまま）
 export function moveB(b, x, y, rot, col) {
@@ -282,9 +286,9 @@ export function updBuild(dt) {
       const h = b.have[k] || 0, no = h < n && !(s[k] > 0) && !onTheWay(b, k);
       return `<span${no ? ' class="lack"' : ''}>${ITEMS[k]?.icon || iname(k)}${h}/${n}</span>`;
     }).join('');
-    if (b.tagS !== txt) { b.tagS = txt; b.tag.innerHTML = txt; b.tagW = b.tag.offsetWidth; }
+    if (b.tagS !== txt) { b.tagS = txt; b.tag.innerHTML = txt; b.tag._w = b.tag.offsetWidth; }
     // 画面の はしで 切れないように 中へ。工事が 画面の 外なら 札も かくす（12/15 Codex #5 の 20）
-    const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z }), hw = (b.tagW || 0) / 2 + 4, off = x < -8 || x > fxW + 8;
+    const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z }), hw = (b.tag._w || 0) / 2 + 4, off = x < -8 || x > fxW + 8;
     if (b.tagOff !== off) { b.tagOff = off; b.tag.style.visibility = off ? 'hidden' : ''; }
     b.tag.style.transform = `translate(${Math.max(hw, Math.min(fxW - hw, x))}px,${y}px) translate(-50%,-100%)`;
   }
