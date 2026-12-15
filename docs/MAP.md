@@ -54,6 +54,8 @@
 - drift.js：漂流 spawnDrift（形 shape も・くっつくのは まん中から 歩いて 行ける マスの となりだけ＝way.js の reachNow）/updDrift（灯台〔drift〕が あると 間が TUNE.lightDrift 倍）・氷のかたまり ice と 流木 log は くっつくと ほれる物に（なかまの ほり係も ほる・生えなおさない）・ひろう pickupAt（リーダーは ためた物へ すぐ・宝箱は visits.js の openChest）・はじめての なかま firstFriend（木のピッケル t_pick で FIRST を driftQ の 先頭へ・G.unlock の f1・場面では 来ない）・ついたら カメラを リーダーと なかまの まん中へ すーっと（look）・先頭が 置けなければ うしろを 先に・frozenWaiting（こおった なかまの 数＝旅のペンギンの 枠）・again の 流氷は driftN に 数えない（12/15）
 - hud.js：0.5秒ごとの 書きかえは 同じなら 書かない（tx・sw・12/14）。島を タップしたら もちものと くわしくを とじる closePops（main.js の onTap・ひらいていたら その タップは とじるだけ・12/14（6））。はじめの ヒント startTip（木 → ピッケル →「こおった なかまを ほろう」。なかまが いたら ヒントは出さない・できごとの知らせだけ・12/14）・上の表示（上の帯は いつも 1行：左に なかま #crewBtn・まん中に Lv の輪・島の段階の名前 #pStg と にぎわいの棒 #pFill・右に ⚙ #setBtn〔12/14 しょーくん〕。下は 作る・もちもの #bagBtn・建てる〔同じ 大きさの 角丸の 板〕。もちもの #bag は タップで 下の ボタンの 上に ひらく／とじる〔手に入れた物 ぜんぶ・テーブルの料理・1つの 上限〕・ボタンの てんは なし（12/15 しょーくん「基本 いつも ついちゃうから 消して」）。リーダーが 手に入れた物は 絵が もちもの〔ひらいていれば その物〕へ とぶ flyBar・ぽよん bump・いっぱい fullHint。Lv の輪を タップで くわしく #more＝にぎわいの棒・島の名前・なかま・おうち・作った料理〔日と時こくは 出さない〕。8秒で とじる。前の G.bar〔えらんで 出す〕は 使わない）・下の ボタン #dock（作る craftBtn＝その場で 作業台の札・もちもの・建てる。札が ひらいている間は CSS で かくす）・なかま crewBtn＝一覧 #crew〔openCrew/drawCrew・タップで その子へ カメラ＋札〕・0.5秒ごとに書きかえ（updPanel の中）・ヒント hint（ひとりぐらしの間と、なかまが来てから 札を ひらくか40秒まで・いっぱいの知らせ）・なかまの札 openPanel/drawPanel
 - toasticon.js：お知らせの 帯の 頭に 小さな絵（12/15・main.js の onToast）。「〜できた！」は ✓・「〜ごはん！」は ゆげの でる おちゃわん
+- gamecenter.js：Game Center（12/15・アプリの 中だけ・表は data/gamecenter.js）。window.APP_ACHIEVE・APP_SCORE が あるときだけ・場面（sceneFixed）では 送らない。開いたとき・app-gamecenter で ぜんぶ 送りなおす・2秒ごとに 新しく とれた 実績・にぎわいが ふえたら 1分に 1回まで と うしろに 回すとき。セーブは さわらない（実績は いまの 島の 数から 決める）
+- shots.js：ストアの スクショの 場面（12/15・表は data/shots.js）。navigator.webdriver の ページで location.hash='shot=<名前>' → ?scene=<場面>&shot=<名前> で 開きなおす → 1/30秒 × frames こま 動かして 止める（performance.now も 止める＝ios-kobo の shots.py の settle）・カメラ shotCam（across・at の 建物・focus）・Math.random を 種で 固定。遊ぶ人には 何も しない
 - sound.js：音のつなぎ。できごとの音 sfx(名前, 場所, 大きさ)（画面の外は小さく）・jingle・時こくで BGM updSound（毎こま）・ボタンのピッ・オンオフ（localStorage の penguin-island-sound・セーブとはべつ）
 - whale.js：D の できごと。クジラ whaleIn/whaleOut/updWhale（陸の 北の 2マス先を 西から東へ・TUNE.whaleSec 秒・しおふき・おきている子は play 'whale' で ながめる〔life.js・にぎわい TUNE.whaleNigi〕）・大漁の日（つり穴で 魚が はねる。つれる数は jobs.js の catchFish・しかけ網は logistics.js で TUNE.bigCatch 倍）・場面用 whaleAt/whaleShow
 - yuge.js：E の おんせん。温泉に つかる updBath（ぴょんと入る → つかる〔slots 6つ〕→ 出る）・あそびを やめる endPlay（温泉・ベンチ・歩けない所〔すべり台の上・海〕なら もとの マスへ）・湯気 updYuge（おんせんの steamAt・湯の わき口）
@@ -97,6 +99,8 @@
 - wear.js：きせかえの 表 WEAR（12/15・形 72＝頭29・首22・目もと21＋色ちがい 72＝144〔いちばん下の 9こは 新しい なかまが 着てくる from 'friend'〕。id・slot・name・desc・c〔その物の 色〕・dye〔そめられる 色〕・cost＋lv／stage〔作業台〕か from〔できごと〕・box〔箱。色の 0／1／2 は c の そのまま／こい／うすい〕・top〔高い ぼうしの 荷物の 高さ〕）・そめる 色と 材料 DYES（しろ こおり・くろ いし・ちゃいろ もくざい・あお さかな・あか ベリー・ピンク 貝・みどり 海そう・きいろ しお）・tone・SLOTS・FROM・WEAR_N。ふやすときは 行を 足すだけ
 - emotes.js：しぐさの 絵 EMOTES（note ♪・spark キラッ・heart・sweat あせ・lines びっくり・ques ？・idea ひらめき・dots …・puff ぷんぷん・swirl くらくら・stars いてて・flower ほわ〜。コードの SVG と 動き o）・ひとりごと → 絵 EMO_OF
 - persona.js：なかまの 個性の 表（12/15）。見た目 BODY（体の色 10）・BELLY（2）・BEAK（くちばしと足 3）・CHEEK（ほっぺ 3）・EYES（目 6：まんまる・たれ目・つり目・ねむそう・きらきら・つぶら）・BROWS（まゆげ 6：なし・ふつう・ふと眉・こまり眉・つり眉・まろ眉）と lookCols（lk＝[体, 目, まゆげ, くちばし, ほっぺ, おなか] → 色と 形・まゆげは 体が こいと しろ）。性格 PERSONA 6（のんびり屋・げんきっ子・くいしんぼう・しっかり者・はずかしがり屋・おちゃめ：にあう 目と まゆげ・solo と social の おもさ・whim・talk〔data/talk.js と 同じ 種類〕・pair）。personaOf(e)。ふやすときは 行に 足すだけ すきな あそび場の 表 FAV_PLAY（建物の 種類 b か 建物の ない あそび p）・性格ごとの food・play（すきな物に えらびやすい）・wear（おまかせの ch・head・neck・eye の かけ算）
+- gamecenter.js：Game Center の 実績 GC_ACH（id・ok(G, X)＝ふえるだけの 数で 見る）と ランキング GC_BOARD（島の にぎわい＝G.nigi）。id は docs/kobo/gamecenter.json と 同じ・一度 出したら 変えない
+- shots.js：ストアの スクショの 場面 SHOTS（scene・frames・across・at・focus・hour・toast・hide・seed）。名前は ios-kobo の app.json の screenshots と 同じ
 - levels.js：にぎわいの Lv の線 LV
 - colors.js：色（雪・海・木 pine・氷の柱 ice2/iceHi・あかりの光 glow）
 - sfx.js：音のまぜかた（大きさ・間 gap・高さのゆれ・画面の外の far・コードの音 tone）
@@ -126,6 +130,7 @@
 - tools/slim-three.mjs：three.js を縮める（`cd tools && npm i && node slim-three.mjs`）。新しい T.〇〇 を使ったら走らせる
 - tools/savecheck.py：場面をセーブ → 開き直して、中身のちがいとスクショ2枚（tools/out/save.png）。例 `python3 tools/savecheck.py night`。セーブの形を変えたら必ず
 - tools/monkey.py：連打のためし（iPad Air の大きさで ボタン・タップ・ドラッグ・ピンチ・切れた指を でたらめに。なかばで WebGL を消して戻す）。例 `python3 tools/monkey.py 40`・`--size 1180x820 --scene start`
+- tools/kobo.py：App Store まわり。`shots`（ストアの スクショを shots.py と 同じ 流れで → tools/out/store.png）・`gc`（Game Center の 呼び出し・送りなおし・Web と 場面では 送らない）・`art`（アイコンと バッジを 描く）
 - ?dev=1 のとき：window.__saveNow()（場面でもセーブ）・window.__snap()（セーブの中身）・調整パネルの「最初から」
 
 ## 軽さの記録（tools/perf.py・村／夜／はじめ）
@@ -139,6 +144,11 @@
 - 12/15 きせかえ・おっとり：出口 1140KB・描く回数 村25（前と 同じ・きせかえの 箱も まとめ描き）・きせかえ ぜんぶ 21・計算 0.3〜0.7ms/こま
 - 12/15 おうちの 名前・なかまの きせかえ・お知らせの 絵：出口 1206KB・描く回数 村25（前と 同じ）・計算 0.29ms/こま
 - 12/14（7）軽くする：1こまの CPU（動き＋sync＋render・この PC）村 2.37 → 1.36ms・名所4つ 3.99 → 1.93ms・小さな土地8つ 4.87 → 2.55ms（render の 中の 行列の 計算を なくし、まとめた 箱を 描く カメラから 外した）。動かない 物の 行列は GPU に 送らない。描くのは 60こま まで・重い 端末は 画の こまかさを 下げる。描く回数・見た目は 前と 同じ・出口 1119KB
+
+## App Store（docs/kobo/・12/15）
+- docs/kobo/gamecenter.json：ランキング petapeta_best（島の にぎわい）と 実績 15こ（720点・後半の 段階・釣り大会・名所は かくし）。game/data/gamecenter.js と id を そろえる
+- docs/kobo/icon.png（アプリの アイコン）・docs/kobo/achievements/<id>.png（バッジ）：1024×1024・RGB・字なし。絵は C（コード）＝tools/kobo/art.html・art.js が ゲームの 模型（game/models/）を 流氷に ならべて 撮る（`python3 tools/kobo.py art [名前]`）。バッジの わの 色は 点数（10 どう・25 ぎん・50 きん・100 にじ）
+- アプリには 入らない：docs/・tools/（app.json の extra は engine・game・assets）
 
 ## そのほか
 - App Store（ios-kobo の app.json）：game.extra は engine・game・assets・"origin": "scheme"（file:// ではモジュールが止まる）・zoom none・safeArea ignore・たて。iPad は横にもなる（1180×820・1024×768 も見る）
