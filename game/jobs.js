@@ -9,6 +9,7 @@ import { removeIce } from './world.js';
 import { updStock, addStock, addOver, stockFull, nextRecipe, readyWaiting, iname, freeDish } from './kitchen.js';
 import { nearestDrop, putOnChute } from './logistics.js';
 import { lifeThink, updLife, arriveLife, goPlay, assignHomes } from './life.js';
+import { arriveWear } from './wear.js';
 import { carryWork, siteWork, serveWork, arriveCarry, workBuild } from './carry.js';
 import { sites, bAt, pierFront } from './build.js';
 import { handShops, canWork, workTick } from './works.js';
@@ -140,6 +141,7 @@ function rescue(b) {
   else ctx.fx.toast(h.name + 'が なかまに！');
   if (G.lv >= 2 && !G.blds.some(q => q.def.home)) ctx.fx.toast('イグルーを 建ててあげよう');   // イグルーは Lv2 から
   assignHomes(); updHud(); hint(); greet(h);   // ぶるるっ → たすかった〜 → ようこそ！ → よろしく！（talk.js）
+  if (G.helpers.length > 1) arriveWear(h);   // 2人めからは 何か 着てくる（wear.js・12/15）
 }
 
 // 釣れた（k：'fish' か 桟橋の 'bigfish'）。大漁の日は さかなが TUNE.bigCatch 倍（頭に のるだけ）

@@ -161,6 +161,7 @@ export function onTapWorld(cx, cy) {
       const w = whyIdle(b); if (w) { fx.float(w, P.pos, 1.5, 'warn'); return; }
       if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'craft')) return;
     }
+    if (b.def.home && !b.site) homeInfo(b);   // おうちは だれの おうちか（12/15 しょーくん「タップしたら 出る」）
     if (b.def.play && !P.carry.length && goPlayAt(P, b)) return;
     if (b.def.drop && P.carry.length && goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'drop')) return;
     if (goNear(P, rectAdj(b.x, b.y, b.w, b.h), b.x, b.y, 'walk')) return;
@@ -174,4 +175,10 @@ export function onTapWorld(cx, cy) {
     if (best && goAdj(P, best.x, best.y, 'ice')) return;
   }
   fx.toast('行けないよ');
+}
+
+// おうちの 上に「〇〇の おうち」（12/15 しょーくん：いつも 出さずに タップしたときだけ）
+function homeInfo(b) {
+  const n = ctx.G.helpers.filter(h => h.home === b).map(h => h.name), c = center(b);
+  ctx.fx.float(n.length ? n.join('と ') + 'の おうち' : 'あいてるよ', { x: c.X, z: c.Z }, 1.7);
 }

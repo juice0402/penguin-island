@@ -24,11 +24,20 @@ const parse = key => { const [id, dy] = String(key).split('~'); return { id, dy,
 export const wearName = key => { const { w, dy } = parse(key); return w ? w.name + (dy ? '（' + DYES[dy].name + '）' : '') : ''; };
 export const wearCount = () => ctx.G ? [...ctx.G.unlock].filter(k => k.startsWith('w_') && WEAR_OF[k.slice(2).split('~')[0]]).length : 0;
 
-// 手に入れる（もう あれば false）。作業台・そめる・宝箱・行商・釣り大会・雪まつりから
-export function giveWear(key) {
+// 手に入れる（もう あれば false）。作業台・そめる・宝箱・行商・釣り大会・雪まつり・新しい なかまから。by：もう 着ている子（ほかの子は 着てみない）
+export function giveWear(key, by) {
   const G = ctx.G, { w } = parse(key); if (!w || hasWear(key)) return false;
-  G.unlock.add('w_' + key); ctx.fx.toast(wearName(key) + 'を 手に入れた！'); addNigi(1); tryNew(key); ctx.saveSoon?.();
+  G.unlock.add('w_' + key); ctx.fx.toast(wearName(key) + 'を 手に入れた！'); addNigi(1); if (!by) tryNew(key); ctx.saveSoon?.();
   return true;
+}
+// 新しい なかまは 何か 着てくる（12/15 しょーくん「そのまま 衣装アンロック」）。jobs.js の rescue（はじめての なかまは のぞく）・traveler.js の すむ とき
+// まだの friend の 物を 表の 上から 順に 着て きて、そのまま 手に入る。ぜんぶ あれば 手に入れた物から おまかせ
+export function arriveWear(h) {
+  const key = wearLeft('friend', true);
+  if (!key) { autoDress(h); return; }
+  const first = !WEAR.some(q => hasWear(q.id));
+  putOn(h, WEAR_OF[key].slot, key); giveWear(key, h);
+  if (first) ctx.fx.toast('なかまの 札で 着られるよ');
 }
 
 // ---------- おまかせ ----------
@@ -81,7 +90,7 @@ export const wearOpen = () => !!who;
 const nameOf = e => e === ctx.G.player ? 'リーダー' : e.name;
 // 着ない ときの 名前：なかまの 頭は 係の ぼうし・リーダーの 首は 赤い マフラー
 const noneTx = s => s === 'head' && who !== ctx.G.player && who.role ? '係の ぼうし' : s === 'neck' && who === ctx.G.player ? '赤い マフラー' : 'なし';
-const howTx = w => w.from ? FROM[w.from] + 'で 見つかる' : w.lv && ctx.G.lv < w.lv ? 'Lv' + w.lv + 'で 作れる' : w.stage && (ctx.G.stage || 1) < w.stage ? '島が 大きくなったら' : '作業台で 作れる';
+const howTx = w => w.from === 'friend' ? '新しい なかまが 着てくる' : w.from ? FROM[w.from] + 'で 見つかる' : w.lv && ctx.G.lv < w.lv ? 'Lv' + w.lv + 'で 作れる' : w.stage && (ctx.G.stage || 1) < w.stage ? '島が 大きくなったら' : '作業台で 作れる';
 const keysOf = w => [w.id, ...(w.dye || []).map(d => w.id + '~' + d)];
 
 export function mountWear() {
