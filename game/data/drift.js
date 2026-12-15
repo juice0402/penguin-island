@@ -1,11 +1,12 @@
 // 漂流の表
 // PLANS：時間でくる「材料の漂流」にのってくる物（ランダムに1つ）
 // 本島は 生えなおさないので、氷と木は ここから（ice 氷のかたまり・log 流木＝なかまの ほり係も ほる・生えなおさない）
+// 12/15 しょーくん「流氷の 木材の 抽選率を 上げたら」→ 1まいの 木（流木＋りゅうぼく）を 平均 3.75 → 4.5・氷は 2 → 1.5（Lv5 までの 4まい）
 export const PLANS = [
-  ['ice', 'ice', 'log', 'log', 'log', 'fishbox'],
-  ['ice', 'log', 'log', 'log', 'log', 'wood'],
-  ['ice', 'ice', 'ice', 'log', 'log', 'wood'],
   ['ice', 'ice', 'log', 'log', 'log', 'wood'],
+  ['ice', 'log', 'log', 'log', 'log', 'wood'],
+  ['ice', 'ice', 'log', 'log', 'log', 'wood'],
+  ['ice', 'log', 'log', 'log', 'log', 'wood'],
   ['ore', 'ore', 'ice', 'log', 'log', 'log'],      // いしの岩（Lv5 から）
 ];
 // BY_LV：にぎわいの Lv が上がったときにくる流氷（仲間は ここと、木のピッケルが できたときの はじめての なかま〔FIRST・drift.js の firstFriend〕だけ）。toast：流れてくるときのお知らせ

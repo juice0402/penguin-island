@@ -13,7 +13,7 @@ export const SFX = {
   remove: { vol: .5, gap: .1 },                 // かたづける
   done: { vol: .5, gap: .5, far: .4 },          // できあがり
   pickup: { vol: .6, gap: .1, pitch: .05 },     // 漂流物を ひろう
-  dish: { vol: .28, gap: 1.2, far: .3 },        // 料理が できた
+  dish: { vol: .28, gap: 1.2, far: .3 },        // 料理が できた（12/15 しょーくん「いらないかも」→ kitchen.js で 鳴らさない・もどすなら sfx('dish') を 足す）
   eat: { vol: .45, gap: .2, pitch: .08 },       // 食べる
   toast: { vol: .3, gap: 1.5 },                 // お知らせ（ジングルの あと6秒は 鳴らさない）
   friend: { vol: .9 },                          // ジングル：なかまが来た
