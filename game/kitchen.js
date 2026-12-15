@@ -119,8 +119,9 @@ export function updKitchen(dt) {
 }
 
 function hop(d) {
-  const G = ctx.G, gr = G.gr, K = G.kitchen, T2 = G.table, m = item(d.kind);
-  fly(m, { x: gr.wx(K.x) + READY[0][0], y: .56, z: gr.wz(K.y) + READY[0][2] }, { x: gr.wx(T2.x), y: .445, z: gr.wz(T2.y) }, .6, .8, () => serve(d.kind, d.val));
+  const G = ctx.G, gr = G.gr, K = G.kitchen, T2 = G.table, m = item(d.kind), f = { kind: d.kind, val: d.val };
+  (K.hopping ||= []).push(f);   // とんでいる 間も セーブに 入れる（save.js・12/15 Codex #5 の 9）
+  fly(m, { x: gr.wx(K.x) + READY[0][0], y: .56, z: gr.wz(K.y) + READY[0][2] }, { x: gr.wx(T2.x), y: .445, z: gr.wz(T2.y) }, .6, .8, () => { K.hopping.splice(K.hopping.indexOf(f), 1); serve(d.kind, d.val); });
 }
 
 // 調理台の上に、ためた物を少し見せる

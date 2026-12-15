@@ -2,14 +2,15 @@
 // D：shops（製材台・燻製小屋）・market（市場の工事）・town（にぎわい町）・forest・plant・whale・bigcatch・galleryd
 import { ctx } from './state.js';
 import { LV } from './data/levels.js';
-import { BY_LV } from './data/drift.js';
+import { BY_LV, FIRST } from './data/drift.js';
 import { mkHelper, faceTo, setRole } from './penguins.js';
-import { mkIce } from './world.js';
+import { mkIce, removeIce } from './world.js';
 import { spawnDrift } from './drift.js';
 import { autoAct } from './player.js';
 import { pickRole, think } from './jobs.js';
 import { updStock, stockCapOf } from './kitchen.js';
-import { place, whyNot, finish, siteLook } from './build.js';
+import { place, whyNot, finish, siteLook, dims } from './build.js';
+import { BUILDINGS } from './data/buildings.js';
 import { startEv } from './events.js';
 import { spawnLand, dockLand } from './lands.js';
 import { assignHomes, setClock, sleepNow, goPlay } from './life.js';
@@ -27,13 +28,24 @@ import { SCENES_K } from './scenes-k.js';
 import { SCENES_K2 } from './scenes-k2.js';
 import { SCENES_M } from './scenes-m.js';
 
-// (cx,cy) のまわりで、置ける所をさがして置く
+// (cx,cy) のまわりで、置ける所をさがして置く。なければ 場面だけ 木・氷・荷を どけて 置く（大工事・名所の 場面が 空に ならないように・12/15 Codex #5 の 16）
 export function put(type, cx, cy, rot = 0, done = true, col) {
-  for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+  for (const clear of [false, true]) for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-    if (!whyNot(type, cx + dx, cy + dy, rot)) return place(type, cx + dx, cy + dy, rot, done, col);
+    const x = cx + dx, y = cy + dy; if (clear && !clearFor(type, x, y, rot)) continue;
+    if (!whyNot(type, x, y, rot)) return place(type, x, y, rot, done, col);
   }
   return null;
+}
+// 陸で 建物が ない 所なら、上の 木・氷・荷を どけて true
+function clearFor(type, x, y, rot) {
+  const G = ctx.G, gr = G.gr, def = BUILDINGS[type], [w, h] = dims(def, rot); if (def.on) return false;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = x + i, Y = y + j; if (!gr.inside(X, Y) || G.grid[Y][X] !== '.' || G.bmap.has(gr.key(X, Y))) return false; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = gr.key(x + i, y + j), q = G.ice.get(k), c = G.cargo.get(k);
+    if (q) removeIce(q); if (c) { c.m.parent?.remove(c.m); G.cargo.delete(k); }
+  }
+  return true;
 }
 export function stand(e, x, y, face) { const gr = ctx.G.gr; e.pos.set(gr.wx(x), 0, gr.wz(y)); e.stand = [x, y]; e.path = []; if (face !== undefined) e.face = face; }
 
@@ -110,7 +122,7 @@ const SCENES = {
   // 流氷が2秒でリーダーの近くにくっつく
   drift() { nearDrift({ near: true, dur: 2 }); },
   // Lv2 のごほうび：はじめての仲間が流氷でくる
-  friend() { nearDrift({ ...BY_LV[2], near: true, dur: 2 }); },
+  friend() { nearDrift({ ...FIRST, near: true, dur: 2 }); },   // はじめての なかまの 流氷（12/15 Codex #5 の 25）
   // 料理係が調理台のうしろで、なべを まぜる
   cook() {
     const G = ctx.G, K = G.kitchen, P = G.player;

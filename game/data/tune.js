@@ -35,7 +35,7 @@ export const TUNE = {
   driftFirst: 60,     // はじめの「材料の漂流」までの秒
   driftEvery: 90,     // 材料の漂流がくる間（秒）
   driftSpeed: 1.3, driftDist: 9,
-  daySec: 240,        // 1日の長さ（秒・夜は nightFast 倍の早さで すすむ）
+  daySec: 240,        // 1日の長さ（秒・夜も こみで ちょうど・夜は nightFast 倍の早さで すすむ）
   nightFast: 2,
   startHour: 7,       // はじまりの時こく
   hungerSec: 70,      // おなかがすくまでの秒
@@ -69,7 +69,7 @@ export const TUNE = {
   glint: 1,           // 板が キラッと光る回数（0 なし・1 は 2.5〜6.5秒に1回）
   toastGlint: .5,     // お知らせが 出たとき キラッと光る わりあい（0 なし〜1 いつも）
   hintGlint: 15,      // ヒントが キラッと光る だいたいの 秒（0 なし）
-  bigKeep: 2,         // 大工事へ運ぶとき、ためた物を これだけは のこす（料理や ふつうの工事のぶん）
+  bigKeep: 2,         // 大工事へ運ぶとき、料理に 使う物は これだけ のこす（板・石レンガなどは 最後まで 運ぶ・12/15）
   bigBuild: 2,        // 大工事の トントンの長さ（ふつうの 何倍）
   festSec: 9,         // 大工事が できたときの お祝い（花火）の秒
   stormWalk: .6,      // ふぶきの間の リーダーの 歩く早さ（倍）

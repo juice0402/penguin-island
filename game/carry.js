@@ -9,6 +9,11 @@ import { takeReady, readyWaiting, tableFree, serve, updStock, iname, stockFull }
 import { updHud } from './hud.js';
 import { sfx } from './sound.js';
 import { nod } from './emote.js';
+import { RECIPES } from './data/recipes.js';
+
+// 大工事へは 料理に 使う物だけ TUNE.bigKeep のこす。板・石レンガなど 料理に 使わない物は 最後まで 運ぶ（12/15 Codex #5 の B2・しょーくん OK）
+const FOOD = new Set(RECIPES.flatMap(r => Object.keys(r.need)));
+const keepOf = (b, k) => b.def.big && FOOD.has(k) ? TUNE.bigKeep : 0;
 
 const capOf = () => TUNE.helperCap;   // 頭に のせて 運ぶのは なかまだけ（12/14〜）
 const near = (e, x, y) => { const [a, b] = tileOf(e); return Math.abs(a - x) + Math.abs(b - y); };
@@ -33,9 +38,8 @@ export function siteFor(e, b) {
     return false;
   }
   if (e.carry.some(k => (b.have[k] || 0) < (b.def.cost[k] || 0))) { if (goNear(e, around, b.x, b.y, 'site')) { e.job = { b }; return true; } }
-  // 大工事へは ためた物を TUNE.bigKeep だけ のこす（料理や ふつうの工事のぶん）
-  const need = stillNeed(b), keep = b.def.big ? TUNE.bigKeep : 0;
-  if (Object.keys(need).some(k => (s[k] || 0) > keep) && e.carry.length < capOf(e)) {
+  const need = stillNeed(b);
+  if (Object.keys(need).some(k => (s[k] || 0) > keepOf(b, k)) && e.carry.length < capOf(e)) {
     const K = hub(); if (goNear(e, dropTiles(), K.x, K.y, 'take')) { e.job = { b }; return true; }
   }
   return false;
@@ -67,8 +71,8 @@ export function arriveCarry(e, think) {
   const tg = e.target, G = ctx.G, k = tg && tg.kind;
   if (k === 'take') {
     const b = e.job && e.job.b; if (!b || !b.site) { e.job = null; return think(e), true; }
-    const need = stillNeed(b), s = G.kitchen.stock, cap = capOf(e), got = {}, keep = b.def.big ? TUNE.bigKeep : 0;
-    for (const [it, n] of Object.entries(need)) for (let i = 0; i < n && e.carry.length < cap && (s[it] || 0) > keep; i++) { s[it]--; e.carry.push(it); got[it] = (got[it] || 0) + 1; }
+    const need = stillNeed(b), s = G.kitchen.stock, cap = capOf(e), got = {};
+    for (const [it, n] of Object.entries(need)) for (let i = 0; i < n && e.carry.length < cap && (s[it] || 0) > keepOf(b, it); i++) { s[it]--; e.carry.push(it); got[it] = (got[it] || 0) + 1; }
     restack(e); updStock(); updHud();
     if (!Object.keys(got).length) { e.job = null; return think(e), true; }
     ctx.fx.float(Object.entries(got).map(([a, n]) => iname(a) + n).join(' ') + ' もった', e.pos, 1.3);

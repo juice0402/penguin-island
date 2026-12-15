@@ -11,7 +11,7 @@ import { OFFERS, TRADE_N, RARE, RARE_PRICE, WEAR_PRICE, TREASURE } from './data/
 import { WEAR_OF } from './data/wear.js';
 import { hasWear, giveWear, wearLeft } from './wear.js';
 import { boatModel } from './models/critters.js';
-import { addStock, stockFull, updStock, addNigi } from './kitchen.js';
+import { addStock, updStock, addNigi, stockCapOf } from './kitchen.js';
 import { hub } from './logistics.js';
 import { tileOf } from './penguins.js';
 import { goNear } from './jobs.js';
@@ -91,6 +91,8 @@ function updBoat(dt) {
   W.ar.rotation.z = near ? 2.4 + Math.sin(t * 14) * .35 : W.ar.rotation.z * .9;
   W.head.rotation.y = Math.sin(t * .6) * .4;
 }
+// 舟が いて まだ 帰らない（こうかん できる）
+export const boatHere = () => !!boat && !boat.out;
 // タップ：リーダーが 舟の前の岸へ → こうかんの札（行けなければ その場で）
 export function tapBoat() {
   const G = ctx.G, P = G.player; if (!boat || boat.out) return;
@@ -102,17 +104,18 @@ export function tapBoat() {
 
 // こうかんの札（craft.js の draw から）。カード：{ id, name, cost, desc, ok, done }
 export function tradeCards() {
-  const G = ctx.G, T2 = G.trade, s = G.kitchen.stock; if (!T2) return [];
+  const G = ctx.G, T2 = G.trade, s = G.kitchen.stock, cap = stockCapOf(); if (!T2) return [];
   return T2.list.map((o, i) => {
     const done = !!T2.done[i], pay = Object.entries(o.give).every(([k, n]) => (s[k] || 0) >= n);
-    const full = o.get && Object.keys(o.get).some(stockFull), owned = o.rare ? G.unlock.has(BUILDINGS[o.rare].need) : o.wear ? hasWear(o.wear) : false;
+    // full：わたした あとに ぜんぶ 入らない（12/15 Codex #5 の 7）
+    const full = o.get && Object.entries(o.get).some(([k, n]) => cap - ((s[k] || 0) - (o.give[k] || 0)) < n), owned = o.rare ? G.unlock.has(BUILDINGS[o.rare].need) : o.wear ? hasWear(o.wear) : false;
     const name = o.rare ? BUILDINGS[o.rare].name : o.wear ? WEAR_OF[o.wear].name : Object.entries(o.get).map(([k, n]) => iname(k) + n).join('・');
     const icon = o.rare ? iconImg('b:' + o.rare) : o.wear ? wearIcon(o.wear) : ITEMS[Object.keys(o.get)[0]]?.icon || '';   // 小さな 絵（12/15 しょーくん）
     return { id: String(i), name, icon, give: o.give, done: done || owned, ok: !done && !owned && pay && !full, desc: done || owned ? 'こうかんした' : full ? 'いっぱい' : o.rare ? 'めずらしい かざり' : o.wear ? 'きせかえ' : 'こうかん' };
   });
 }
 export function doTrade(id) {
-  const G = ctx.G, T2 = G.trade, i = +id, o = T2?.list[i], c = tradeCards()[i]; if (!o || !c || !c.ok) return false;
+  const G = ctx.G, T2 = G.trade, i = +id, o = T2?.list[i], c = tradeCards()[i]; if (!o || !c || !c.ok || !boatHere()) return false;   // 舟が 帰ったら できない
   for (const [k, n] of Object.entries(o.give)) G.kitchen.stock[k] -= n;
   if (o.rare) giveRare(o.rare);
   else if (o.wear) giveWear(o.wear);
@@ -176,5 +179,4 @@ export function updVisits(dt, id) {
   for (const b of G.blds) if (!b.site && b.m.userData.spin) b.m.userData.spin.rotation.z += dt * .7;
 }
 export function visitsReset() { boatOut(true); star = null; if (starEl) starEl.hidden = true; }
-export const boatHere = () => !!boat;
 export function starNow(sec = 0) { starWait = sec; }   // 場面の確かめ用

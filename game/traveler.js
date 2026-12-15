@@ -12,6 +12,8 @@ import { endPlay } from './yuge.js';
 import { hub } from './logistics.js';
 import { sfx, jingle } from './sound.js';
 import { updHud } from './hud.js';
+import { frozenWaiting } from './drift.js';
+import { MAP } from './data/maps.js';
 
 let tv = null;
 const WORDS = ['わぁ', 'いい島', 'すてき', 'ほー', 'にぎやか'];
@@ -46,7 +48,7 @@ export function travelerOut(resume) {
   if (resume || !G.helpers) { drop(); return; }
   endPlay(e);
   const cap = G.blds.filter(b => !b.site && b.def.home).reduce((a, b) => a + b.def.home, 0), free = cap - G.helpers.filter(h => h.home).length;
-  if (free > 0 && G.helpers.length < TUNE.travelCap) {
+  if (free > 0 && G.helpers.length + frozenWaiting() < Math.min(TUNE.travelCap, MAP.cap)) {   // こおった なかまの 分は あけておく
     const [x, y] = tileOf(e); drop();
     const h = mkHelper(x, y, pickRole()); h.pop = .7; h.state = 'idle'; h.t = .9; h.face = 0;
     ctx.fx.float('！', h.pos, 1.1, 'big'); jingle('friend'); ctx.fx.toast(h.name + 'が すむことに！');

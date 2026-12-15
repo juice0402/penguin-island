@@ -59,7 +59,8 @@ export function updClock(dt) {
   const G = ctx.G, was = G.clock;
   // はじめての なかまを 助けるまでは 朝の まま（12/14 しょーくん「夜に 助けると お礼の あと すぐ 寝ちゃう」）。前の セーブで 夜なら 朝へ
   if (!G.helpers.length) { if (isNight(G.clock)) G.clock = TUNE.startHour; sky(); glows(); return; }
-  G.clock += dt * 24 / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
+  const hrs = 15.5 + 8.5 / TUNE.nightFast;   // 夜（21時〜5時半）が 早くても 1日ぜんぶで daySec 秒（12/15 Codex #5 の 17・しょーくん「ちょうど 4分」）
+  G.clock += dt * hrs / TUNE.daySec * (isNight(G.clock) ? TUNE.nightFast : 1);
   if (G.clock >= 24) { G.clock -= 24; G.day++; }
   if (was < 21 && G.clock >= 21 && G.helpers.length) ctx.fx.toast('おやすみの じかん');
   if (was < 6 && G.clock >= 6) { regrowAll(); ctx.fx.toast(G.day + '日め の あさ！'); growSaplings(); newDay(); }   // 夜明けの できごとの くじ
@@ -79,9 +80,9 @@ export function assignHomes() {
     for (const h of G.helpers) if (!h.home && n < b.def.home) { h.home = b; n++; }   // 名前は おうちを タップしたときだけ（12/15 しょーくん・player.js の homeInfo）
   }
 }
-// 建物を動かす・こわすとき、中でねている子は外へ
+// 建物を動かす・こわすとき、中でねている子と 入る とちゅうの子は 外へ
 export function kickOut(b) {
-  for (const h of ctx.G.helpers) if (h.inside === b) { const d = doorOf(b); outOf(h, d); h.state = 'idle'; h.t = .5; }
+  for (const h of ctx.G.helpers) if (h.inside === b || (h.state === 'enter' && h.home === b)) { const d = doorOf(b); outOf(h, d); h.state = 'idle'; h.t = .5; }
 }
 function outOf(h, d) {
   const gr = ctx.G.gr; h.inside = null; h.P.root.visible = true;
@@ -194,14 +195,14 @@ export function updLife(h, dt, think) {
   if (s === 'enter') {
     h.t += dt; const d = h.door, k = Math.min(1, h.t / .7);
     h.pos.x += (d.X - h.pos.x) * Math.min(1, dt * 5); h.pos.z += (d.Z - h.pos.z) * Math.min(1, dt * 5); h.moving = true;
-    if (k >= 1) { h.inside = h.home; h.P.root.visible = false; h.state = 'sleep'; h.t = 0; }
+    if (k >= 1) { if (h.home && G.blds.includes(h.home)) { h.inside = h.home; h.P.root.visible = false; } h.state = 'sleep'; h.t = 0; }   // おうちが なくなっていたら 外で ねる
     return true;
   }
   if (s === 'sleep') {
     h.t += dt; h.zz -= dt;
     if (h.zz <= 0) { h.zz = 1.6 + ctx.rnd(); const p = h.inside ? center(h.inside) : null; ctx.fx.float('Zz', p ? { x: p.X, z: p.Z } : h.pos, p ? 1.7 : .8, 'zz'); }
     if (!isNight(G.clock) && G.clock >= h.wakeAt) {
-      if (h.inside) outOf(h, doorOf(h.inside));
+      if (h.inside) outOf(h, doorOf(h.inside)); h.P.root.visible = true;   // 朝は かならず 見える
       h.state = 'wake'; h.t = 0; h.face = 0; h.hunger = Math.max(h.hunger, .9); h.wakeAt = 6 + ctx.rnd() * .9;
     }
     return true;

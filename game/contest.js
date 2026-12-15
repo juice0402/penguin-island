@@ -13,9 +13,12 @@ import { endPlay } from './yuge.js';
 import { giveWear, wearLeft } from './wear.js';
 
 let C = null, medals = [];
+// つった数は G.cSc（{ day, s: { 名前: 数 } }・リーダーは '@'）に。セーブに 入るので 開き直しても 続きから（12/15 Codex #5 の 12）
+const keyOf = e => e === ctx.G.player ? '@' : e.name;
 
 export function contestStart(resume) {
-  const G = ctx.G; C = { sc: new Map() };
+  const G = ctx.G; C = { on: true };
+  if (!(G.cSc && G.cSc.day === G.day)) G.cSc = { day: G.day, s: {} };
   for (const h of G.helpers) {
     if ('cRole' in h) continue; h.cRole = h.role;   // もとの係（null でも 大会の間は 持っている＝'cRole' in h）
     if (h.role !== 'fish') { setRole(h, 'fish'); if (!resume) ctx.fx.float('がんばる！', h.pos, 1.3); }
@@ -25,13 +28,14 @@ export function contestStart(resume) {
 }
 // つれた（jobs.js の catchFish から）。いまの数（大会でなければ 0）
 export function contestCatch(e, k) {
-  if (!C) return 0; const n = (C.sc.get(e) || 0) + (k === 'bigfish' ? 2 : 1); C.sc.set(e, n); return n;
+  if (!C) return 0; const s = ctx.G.cSc.s, key = keyOf(e), n = (s[key] || 0) + (k === 'bigfish' ? 2 : 1); s[key] = n; return n;
 }
 export function contestEnd(resume) {
   const G = ctx.G; if (!C) return;
   for (const h of G.helpers) if ('cRole' in h) { setRole(h, h.cRole); delete h.cRole; }
-  const sc = C.sc; C = null; if (resume) return;
-  let best = null, bn = 0; for (const [e, n] of sc) if (n > bn && (e === G.player || G.helpers.includes(e))) { bn = n; best = e; }
+  C = null; if (resume) return;
+  const s = G.cSc?.s || {}; G.cSc = null;
+  let best = null, bn = 0; for (const e of [G.player, ...G.helpers]) { const n = s[keyOf(e)] || 0; if (n > bn) { bn = n; best = e; } }
   if (!best) { ctx.fx.toast('だれも つれなかった…'); return; }
   const name = best === G.player ? 'リーダー' : best.name;
   ctx.fx.toast('優勝は ' + name + '！ ' + bn + 'ひき'); jingle('lvup');

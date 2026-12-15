@@ -13,9 +13,11 @@ export function createPace(renderer, o = {}) {
   renderer.setPixelRatio(levels[0]);
 
   function set(n) { lv = n; renderer.setPixelRatio(levels[lv]); slowT = fastT = 0; warm = WARM_SEC; avg = STEP; }
+  // うしろに 回して もどったら しばらく 見ない。とても 重い 端末（1こま 100ms より おそい）も 下げられるように、1秒より 長い 間だけ よける（12/15 Codex #5 の 19）
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) { warm = WARM_SEC; last = 0; } });
   function adapt(ms) {
-    if (ms > 100) { warm = WARM_SEC; return; }   // うしろに 回して もどった など
-    const s = ms / 1000;
+    if (ms > 1000) { warm = WARM_SEC; return; }
+    ms = Math.min(ms, 250); const s = ms / 1000;
     if (warm > 0) { warm -= s; return; }
     avg += (ms - avg) * .05;
     slowT = avg > SLOW ? slowT + s : 0;
