@@ -33,7 +33,7 @@ export function snapshot() {
   const base = baseRows(), land = [];
   for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) if (G.grid[y][x] !== '~' && G.grid[y][x] !== 'P' && base[y][x] === '~') land.push([x, y]);   // 桟橋（P）は 建物から つくりなおす
   const stock = { ...K.stock }, over = [...(K.over || [])], dishes = [];
-  const put = k => { if (!(k in stock)) return; if (stock[k] < cap) stock[k]++; else if (over.length < TUNE.overCap) over.push(k); };
+  const put = k => { if (!(k in stock)) return; if (stock[k] < cap) stock[k]++; else over.push(k); };   // 調理台の そばは 上限を こえても のこす（12/15 Codex #7 の 3）
   const dish = d => d && dishes.push([d.kind, d.val]);
   for (const h of G.helpers) dish(h.dish);   // なかまが 運んでいる 物は そのまま（h[].c）
   for (const it of G.cItems) put(it.k);
@@ -79,7 +79,7 @@ function readSave() {
   let raw = null;
   try { if (sessionStorage.getItem('pi-skip')) { off = true; badMark(true); return null; } } catch (e) { /* なにもしない */ }
   if (/nosave/.test(location.hash)) { off = true; badMark(true); return null; }   // よけられなかった セーブは のこして、この回は セーブしない
-  try { raw = localStorage.getItem(KEY); } catch (e) { return null; }   // 入れられない所（プライベートなど）は 新しい島
+  try { raw = localStorage.getItem(KEY); } catch (e) { off = true; badMark(true); return null; }   // 読めない 所は 新しい島で、元を 上書きしない（この回は セーブしない・12/15 Codex #7 の 1）
   if (!raw) return null;
   let s = JSON.parse(raw);
   if (s && s.v === 1) s = fromV1(s);
@@ -144,7 +144,7 @@ export function loadGame() {
     const O = mapOrigin(), b = place(t, x + O.ox, 8 + O.oy, 0, true); G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; G.unlock.add('b_' + t);
   }
   for (const k in s.stock || {}) if (ITEMS[k]) K.stock[k] = Math.max(0, Math.floor(+s.stock[k] || 0));   // マイナス・数でない物は 0
-  K.over = []; for (const k of s.over || []) if (ITEMS[k]) addOver(k);
+  K.over = []; for (const k of s.over || []) if (ITEMS[k]) addOver(k, true);
   for (const d of G.table.dishes) G.world.remove(d.m);
   G.table.dishes.length = 0; for (const [kind, val] of s.dishes) serve(kind, val);   // テーブルに のらない皿は、いつもと同じく にぎわいに
   for (const h of G.helpers) { G.world.remove(h.P.root); const i = G.pick.indexOf(h.P.root); if (i >= 0) G.pick.splice(i, 1); }
@@ -174,9 +174,7 @@ export function initSave() {
 export function shelveSave() {
   let s = null; try { s = localStorage.getItem(KEY); } catch (e) { return false; }
   if (s) {
-    try { localStorage.setItem(KEY + '-bad', s); } catch (e) {
-      try { localStorage.removeItem(KEY + '-bad'); localStorage.setItem(KEY + '-bad', s); } catch (e2) { return false; }   // 前に よけた物と 入れかえる
-    }
+    try { localStorage.setItem(KEY + '-bad', s); } catch (e) { return false; }   // 書けなければ 前に よけた物も 元も のこす（skipSave へ・12/15 Codex #7 の 4）
   }
   try { localStorage.removeItem(KEY); } catch (e) { return false; }
   try { sessionStorage.setItem('pi-shelved', '1'); } catch (e) { /* なにもしない */ }

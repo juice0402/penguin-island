@@ -11,7 +11,7 @@ import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf } from './penguins.js';
 import { updHud, flyBar, fullHint, hint } from './hud.js';
-import { addStock, stockFull, updStock, addOver } from './kitchen.js';
+import { addStock, updStock, addOver, fitsAll } from './kitchen.js';
 import { sfx } from './sound.js';
 import { spawnLand, dockLand, mergeLand } from './lands.js';
 import { openChest } from './visits.js';
@@ -122,12 +122,12 @@ export function pickupAt(P) {
   const G = ctx.G, gr = G.gr, [x, y] = tileOf(P), k = gr.key(x, y), c = G.cargo.get(k); if (!c) return;
   const def = CARGO[c.kind], give = def.give || [];
   // リーダーは 上の欄へ すぐ入る（12/14）。ぜんぶ いっぱいなら ひろわない
-  if (give.length && give.every(a => stockFull(a))) {
+  if (give.length && !fitsAll(give)) {   // ぜんぶ 入らなければ ひろわない（調理台の そばも いっぱい・12/15 Codex #7 の 3）
     if (!c.warned) { c.warned = true; fullHint(); }
     return;
   }
   G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
-  const got = {}; for (const a of give) if (addStock(a, 1)) got[a] = (got[a] || 0) + 1; else addOver(a);   // 入らない分は 調理台の そばへ
+  const got = {}; for (const a of give) if (addStock(a, 1)) got[a] = (got[a] || 0) + 1; else addOver(a);   // 入らない分は 調理台の そばへ（fitsAll で 入ると わかっている）
   if (give.length) { updStock(); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
   if (def.treasure) openChest(P);   // 宝箱
   if (def.unlock && !G.unlock.has(def.unlock)) {

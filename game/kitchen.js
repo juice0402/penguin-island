@@ -149,10 +149,18 @@ export function setupKitchen(b) {
 }
 export function setupTable(b) { Object.assign(ctx.G.table, { built: true, x: b.x, y: b.y }); updHud(); }
 
+// list の物が ぜんぶ 入るか（上の欄 ＋ 調理台の そばの あき）
+export function fitsAll(list) {
+  const K = ctx.G.kitchen, s = K.stock, cap = stockCapOf(), need = {};
+  for (const k of list) need[k] = (need[k] || 0) + 1;
+  let extra = 0; for (const [k, n] of Object.entries(need)) extra += Math.max(0, n - Math.max(0, cap - (s[k] || 0)));
+  return extra <= (K.built ? Math.max(0, TUNE.overCap - (K.over?.length || 0)) : 0);
+}
 // 置き場：いっぱいのときは、調理台の前に置いておく（TUNE.overCap まで）。置けたら true
-export function addOver(k) {
+// force：上限を こえても 置く（こわして もどす物・網と すべり台の 物・セーブから。消さない・12/15 Codex #7 の 3）
+export function addOver(k, force) {
   const K = ctx.G.kitchen; K.over ||= [];
-  if (!K.built || K.over.length >= TUNE.overCap) return false;
+  if (!K.built || (!force && K.over.length >= TUNE.overCap)) return false;
   K.over.push(k); drawOver(); return true;
 }
 function drawOver() {

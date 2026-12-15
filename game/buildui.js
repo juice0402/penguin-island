@@ -200,7 +200,7 @@ export function updBuildUi() {
   if (!U.ask || !U.ghost) return;
   const el = $('bAsk'), p = U.ghost.position, [x, y] = ctx.camApi.project({ x: p.x, y: U.top, z: p.z }), W = el.parentNode.clientWidth;
   // 上の帯と 下の 一覧の 間に おさめる（よこ持ちで 一覧の 下に かくれない・12/15 Codex #5 の 15）。せまいときは ボタンが 見える 下を 先に
-  const top0 = el.parentNode.getBoundingClientRect().top, hi = $('hud').getBoundingClientRect().bottom - top0 + 6;
+  const top0 = el.parentNode.getBoundingClientRect().top, tb = $('tuneBtn'), hi = Math.max($('hud').getBoundingClientRect().bottom, tb.hidden ? 0 : tb.getBoundingClientRect().bottom) - top0 + 6;   // 調整（dev）の 下も あける
   const lo = ($('tray').hidden ? el.parentNode.clientHeight : $('tray').getBoundingClientRect().top - top0) - U.ah - 6;
   let Y = y - U.ah - 8;
   if (Y < hi) Y = ctx.camApi.project({ x: p.x, y: 0, z: p.z })[1] + 22;   // 上に 入らなければ 見本の 下へ（見本を かくさない）

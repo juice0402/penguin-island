@@ -267,7 +267,7 @@ button.glass{font:inherit;cursor:pointer}
 @keyframes upB{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.bc .up{animation:none}}
 /* 見本の上の札「ここに 建てる？」（buildui.js が 見本の 上へ 動かす） */
-#bAsk{position:absolute;left:0;top:0;z-index:3;padding:8px;--pa:.9;will-change:transform}
+#bAsk{position:absolute;left:0;top:0;z-index:5;padding:8px;--pa:.9;will-change:transform}
 #bAsk p{margin:0 2px 6px;font-size:13px;font-weight:800;white-space:nowrap}
 #bAsk div{display:flex;gap:6px}
 #bAsk button{font:inherit;font-weight:800;font-size:13px;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:12px;background:var(--btn);min-height:44px;min-width:56px;padding:0 10px;cursor:pointer}
