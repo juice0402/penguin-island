@@ -223,6 +223,13 @@ button.glass{font:inherit;cursor:pointer}
 .pm i{width:90px;height:6px;background:var(--trk);overflow:hidden;border-radius:999px}
 .pm i b{display:block;height:100%;background:#5fd47a}
 .pm i b.low{background:#ff8a4a}
+/* すきな ごはんと あそび場（12/15）：1行・長い 名前は … で 切る */
+.pf{display:flex;align-items:center;gap:6px;font-size:12px;margin:0 0 8px;min-width:0}
+.pf>span{flex:none}
+.pf b{display:flex;align-items:baseline;gap:4px;min-width:0;padding:3px 9px;border-radius:999px;background:var(--btn);border:1px solid var(--lnS);white-space:nowrap}
+.pf i{font-style:normal;font-size:10px;color:var(--sub)}
+.pf em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:360px){.pf i{display:none}}
 .pr{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
 .pr button{font-size:12px;padding:0 4px;line-height:1.2;min-height:44px}
 .pr small{display:block;font-size:9px;opacity:.7}

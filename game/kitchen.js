@@ -15,6 +15,7 @@ import { updHud, hint } from './hud.js';
 import { sfx, jingle } from './sound.js';
 import { emote, hop as joyHop } from './emote.js';
 import { cheer } from './acts.js';
+import { favDish } from './persona.js';
 
 const SPOTS = [[-.24, -.14], [.24, -.14], [-.24, .16], [.24, .16]];   // テーブルの皿の場所
 const READY = [[.2, .56, .17], [.4, .56, .17]];                        // 調理台の、できた料理の場所
@@ -180,14 +181,16 @@ export function serve(kind, val) {
 // だれも 食べに来ていない皿（予約した子が もう その皿に向かっていなければ あいている）
 export const freeDish = q => !q.claim || q.claim.eatD !== q;
 export function claimDish(e) {
-  const d = ctx.G.table.dishes.find(q => freeDish(q) || q.claim === e); if (d) d.claim = e; return d || null;
+  const L = ctx.G.table.dishes.filter(q => freeDish(q) || q.claim === e), fd = favDish(e);   // すきな ごはんが あれば それから（12/15）
+  const d = (fd && L.find(q => q.kind === fd)) || L[0]; if (d) d.claim = e; return d || null;
 }
 // 食べる：にぎわいが上がる（いろいろ 食べると 少し多く・同じ物ばかりだと 少し へる）
 export function eatDish(d, e) {
   const G = ctx.G, T2 = G.table, i = T2.dishes.indexOf(d); if (i < 0) return;
   T2.dishes.splice(i, 1); G.world.remove(d.m); ctx.fx.hearts(d.m.position); sfx('eat', d.m.position, e === G.player ? 1 : .6);
   const list = ate(), [v, note] = taste(list, d.kind, d.val); list.push(d.kind); if (list.length > TUNE.varietyN) list.splice(0, list.length - TUNE.varietyN);
-  if (e === G.player) { ctx.fx.float('+' + v, e.pos, 1.3); emote(e, 'heart'); } else { ctx.fx.float((note || 'おいしい！') + ' +' + v, e ? e.pos : d.m.position, 1.3); if (e && Math.random() < .3) emote(e, 'heart'); }   // リーダーは しゃべらない
+  const love = e && e !== G.player && d.kind === favDish(e);   // すきな ごはん（12/15・見た目だけ）
+  if (e === G.player) { ctx.fx.float('+' + v, e.pos, 1.3); emote(e, 'heart'); } else { ctx.fx.float((love ? 'だいすき！' : note || 'おいしい！') + ' +' + v, e ? e.pos : d.m.position, 1.3); if (e && (love || Math.random() < .3)) emote(e, 'heart'); if (love) e.joy = .7; }   // リーダーは しゃべらない
   addNigi(v);
   if (e === G.player && !G.unlock.has('ate')) { G.unlock.add('ate'); hint(); }   // はじめて食べたら「料理を タップ」の ヒントは おしまい
 }

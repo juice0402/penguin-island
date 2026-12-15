@@ -55,7 +55,7 @@ export function snapshot() {
     blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0, b.def.plant ? b.day ?? G.day : 0]),   // 7つめ＝トントンの進み・8つめ＝苗木を 植えた日
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
-    h: G.helpers.map(h => ({ n: h.name, r: 'cRole' in h ? h.cRole : h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1, w: h.wear || null, pe: h.pe, lk: h.lk })),
+    h: G.helpers.map(h => ({ n: h.name, r: 'cRole' in h ? h.cRole : h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1, w: h.wear || null, wl: h.wl ? 1 : 0, pe: h.pe, lk: h.lk })),
     pw: P.wear || null,   // きせかえ（12/15・{ head, neck, eye }）
   };
 }
@@ -134,6 +134,7 @@ export function loadGame() {
   G.helpers.length = 0;
   for (const d of s.h) {
     const h = mkHelper(...near(...d.t), d.r, d.lk ? { pe: d.pe, lk: d.lk } : keepOfName(d.n)); Object.assign(h, { name: d.n, auto: d.a, hunger: d.hu, home: blds[d.home] || null }); applyWear(h, d.w);
+    h.wl = d.wl != null ? !!d.wl : !!(d.w && Object.values(d.w).some(Boolean));   // きせかえの 固定（12/15・前の セーブで 着ている子は 札で 着せた＝固定）
   }
   G.named = s.g.named;
   standAt(P, near(s.p[0], s.p[1])); P.face = s.p[2]; P.carry = []; for (const k of s.p[3] || []) addStock(k, 1); applyWear(P, s.pw); restack(P);   // 12/14〜 リーダーは 運ばない（前の セーブの 頭の物は 上の欄へ）

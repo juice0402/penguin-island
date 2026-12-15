@@ -10,6 +10,7 @@ import { stockCapOf } from './kitchen.js';
 import { hasTool, craftTick, openCraft } from './craft.js';
 import { openWear, closeWear } from './wear.js';
 import { personaOf } from './data/persona.js';
+import { favText } from './persona.js';
 
 const $ = id => document.getElementById(id);
 const tx = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };   // 同じなら 書かない（0.5秒ごとの 書きなおしで 画面を 描きなおさない・12/14）
@@ -145,6 +146,7 @@ export function drawPanel() {
   const h = panelH; if (!h) return;
   const pn = $('pName'), pk = document.createElement('small'); pn.textContent = h.name; pk.textContent = personaOf(h)?.name || ''; pn.append(pk);   // 名前の よこに 性格（12/15）
   $('pDo').textContent = doing(h);
+  const fv = favText(h) || ['', '']; tx($('pFood'), fv[0]); tx($('pPlay'), fv[1]);   // すきな ごはんと あそび場（12/15）
   $('pHome').textContent = h.home ? h.home.def.name : 'おうち なし';
   sw($('pHunger'), Math.max(4, Math.min(100, (1 - Math.min(1, h.hunger)) * 100)).toFixed(1) + '%');
   $('pHunger').classList.toggle('low', h.hunger >= 1);

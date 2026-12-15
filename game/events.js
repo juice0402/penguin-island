@@ -22,6 +22,7 @@ import { contestStart, contestEnd, contestDawn, contestReset } from './contest.j
 import { dustIn, dustOut, updDust } from './dust.js';
 import { matsuriStart, matsuriEnd, matsuriReset, updMatsuri } from './matsuri.js';
 import { fDawn, starK } from './meisho.js';
+import { wearDawn } from './wear.js';
 
 const wxEl = document.getElementById('wx');
 
@@ -40,6 +41,7 @@ export function newDay() {
   if (G.ev?.id === 'storm' && G.day === G.ev.day + 1) piles();
   if (G.ev?.id === 'star' && G.day === G.ev.day + 1 && G.evGot) G.driftQ.push(treasurePlan());   // 流れ星に おねがい した → 宝の流氷
   G.evGot = 0; contestDawn();   // 釣り大会の メダルを はずす
+  wearDawn();   // きせかえ おまかせの なかまが ときどき 着がえる（12/15）
   fDawn();   // F：ゆきまつりの島から ときどき 小さな土地
   if (G.day < EVT.first || G.day - (G.evLast || -99) <= EVT.gap + 1 || r() >= EVT.chance) return;
   const list = Object.entries(EVENTS).filter(([id, d]) => (G.stage || 1) >= d.stage && G.day >= d.day && id !== G.evPrev);
