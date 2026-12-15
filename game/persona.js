@@ -54,10 +54,3 @@ export function favOf(h) {
 }
 export const favDish = h => favOf(h)?.dish || null;
 export const favSpot = (h, b) => { const f = favOf(h); return !!(f && b && FAV_PLAY[f.play].b?.includes(b.type)); };
-// 札の 字：まだ 島に ない物は ？？？（料理は 作ったことが ある・あそび場は 建てたことが ある）
-export function favText(h) {
-  const f = favOf(h), G = ctx.G; if (!f) return null;
-  const r = RECIPES.find(x => x.id === f.food), fp = FAV_PLAY[f.play];
-  const fk = r && (r.start || G.unlock.has(r.id)), pk = !fp.b || fp.b.some(t => G.unlock.has('b_' + t) || G.blds.some(b => b.type === t && !b.site));
-  return [fk ? r.name : '？？？', pk ? fp.name : '？？？'];
-}

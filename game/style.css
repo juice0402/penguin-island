@@ -206,7 +206,6 @@ button.glass{font:inherit;cursor:pointer}
 .crew{display:grid;gap:6px;margin-top:10px;max-height:46vh;overflow:auto}
 .crew button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:left;min-height:46px;padding:0 14px}
 .crew b{font-size:14px}
-.crew b i{font-style:normal;font-size:11px;color:var(--sub);margin-left:5px}
 .crew span{font-size:12px;color:var(--sub)}
 .crew small{font-size:12px;font-weight:700}
 .sheet button{font:inherit;font-weight:800;color:var(--txt);text-shadow:inherit;border:1px solid var(--lnS);border-radius:12px;background:var(--btn);min-height:40px;padding:0 10px;cursor:pointer}
@@ -215,7 +214,6 @@ button.glass{font:inherit;cursor:pointer}
 .ph{display:flex;align-items:center;gap:8px}
 .ph b{font-size:17px;letter-spacing:.06em}
 #pName{display:flex;flex-direction:column;line-height:1.15}
-#pName small{font-size:11px;letter-spacing:0;color:var(--sub)}
 #panel .ph span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph span{flex:1;font-size:12px;color:var(--sub)}
 .ph button{min-height:34px;font-size:12px;padding:0 14px}
@@ -223,13 +221,6 @@ button.glass{font:inherit;cursor:pointer}
 .pm i{width:90px;height:6px;background:var(--trk);overflow:hidden;border-radius:999px}
 .pm i b{display:block;height:100%;background:#5fd47a}
 .pm i b.low{background:#ff8a4a}
-/* すきな ごはんと あそび場（12/15）：1行・長い 名前は … で 切る */
-.pf{display:flex;align-items:center;gap:6px;font-size:12px;margin:0 0 8px;min-width:0}
-.pf>span{flex:none}
-.pf b{display:flex;align-items:baseline;gap:4px;min-width:0;padding:3px 9px;border-radius:999px;background:var(--btn);border:1px solid var(--lnS);white-space:nowrap}
-.pf i{font-style:normal;font-size:10px;color:var(--sub)}
-.pf em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:360px){.pf i{display:none}}
 .pr{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
 .pr button{font-size:12px;padding:0 4px;line-height:1.2;min-height:44px}
 .pr small{display:block;font-size:9px;opacity:.7}
