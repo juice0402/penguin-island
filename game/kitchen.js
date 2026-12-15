@@ -90,7 +90,7 @@ export function updKitchen(dt) {
       K.cooking = null; K.mix.visible = false; K.phase = null; G.made++;
       const i = K.readyList.length, m = item(C.r.dish); m.position.set(...READY[i]); K.ready.add(m);
       K.readyList.push({ m, kind: C.r.dish, val: C.r.value, wait: 0, taken: null });
-      fx.float(C.r.name + ' できた！', { x: X, z: Z }, 1.5); sfx('dish', { x: X, z: Z }); fx.chips({ x: X + P.x, z: Z + P.z }, 0xfff1a8, 6, .9); updHud();
+      fx.float(C.r.name + ' できた！', { x: X, z: Z }, 1.5); fx.chips({ x: X + P.x, z: Z + P.z }, 0xfff1a8, 6, .9); updHud();
     }
   } else if (!cooks && nextRecipe() && G.toldCook) {
     K.nag -= dt;
