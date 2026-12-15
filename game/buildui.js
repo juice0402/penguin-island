@@ -3,6 +3,7 @@ import { ctx } from './state.js';
 import { BUILDINGS, CATS } from './data/buildings.js';
 import { ITEMS } from './data/items.js';
 import { buildingModel, ghostModel } from './models/buildings.js';
+import { PAINT } from './data/paint.js';
 import { DIRS } from './logistics.js';
 import { dims, whyNot, place, removeB, moveB, lack, pay, unlocked, lockText, bAt, pierRot } from './build.js';
 import { closePanel, hint } from './hud.js';
@@ -27,7 +28,7 @@ export function mountBuildUi() {
   });
   $('bAsk').addEventListener('click', e => {
     const a = e.target.closest('[data-a]')?.dataset.a;
-    if (a === 'ok') confirm(); else if (a === 'rot') rotate(); else if (a === 'no') setTool(null);
+    if (a === 'ok') confirm(); else if (a === 'rot') rotate(); else if (a === 'col') recolor(); else if (a === 'no') setTool(null);
   });
   const cards = $('tCards');
   cards.addEventListener('pointerdown', e => {
@@ -111,7 +112,7 @@ function cardUp(e) {
   if (U.ghost) showAsk();
 }
 function startPlace(t) {
-  setTool('place'); U.type = t; U.rot = 0; makeGhost(); hideAsk(); markCards();
+  setTool('place'); U.type = t; U.rot = 0; U.col = BUILDINGS[t].paint; makeGhost(); hideAsk(); markCards();
 }
 
 // 島の上で 見本を つかんだら、ひっぱって 動かす（つかめたら true＝島は 動かさない）
@@ -136,7 +137,7 @@ function dragTo(cx, cy) {
 
 export function pickType(t) {   // 場面（scenes.js）用：画面の まん中あたりに 見本を 出して 札も 出す
   const d = BUILDINGS[t]; if (!unlocked(d)) return;
-  U.cat = d.cat; setTool('place'); U.type = t; U.rot = 0;
+  U.cat = d.cat; setTool('place'); U.type = t; U.rot = 0; U.col = d.paint;
   const r = ctx.stage.renderer.domElement.getBoundingClientRect(), pk = ctx.camApi.pick(ctx.stage.renderer.domElement, [], r.left + r.width / 2, r.top + r.height * .45);
   makeGhost(); at(pk ? pk.x : 0, pk ? pk.z : 0);
   // 置けなければ、近くの置ける所へ
@@ -152,7 +153,7 @@ export function pickType(t) {   // 場面（scenes.js）用：画面の まん�
 
 function makeGhost() {
   clearGhost(); const d = BUILDINGS[U.type], [w, h] = dims(d, U.rot);
-  const g = ghostModel(w, h), m = buildingModel(U.type); m.rotation.y = U.rot * Math.PI / 2;
+  const g = ghostModel(w, h), m = buildingModel(U.type, U.col); m.rotation.y = U.rot * Math.PI / 2;
   m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.userData.ghost = 1; o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.castShadow = false; } });
   g.add(m); g.userData.m = m; U.ghost = g; U.x = U.y = NaN; ctx.G.world.add(g);
 }
@@ -182,6 +183,7 @@ function askText() {
   const ok = el.querySelector('[data-a="ok"]');
   ok.textContent = U.moving ? '移す' : d.instant ? '置く' : '建てる'; ok.disabled = !!(U.why || lk.length);
   el.querySelector('[data-a="rot"]').hidden = !!(d.norot || d.pier);
+  el.querySelector('[data-a="col"]').hidden = d.paint == null; if (d.paint != null) $('bCol').style.background = '#' + PAINT[U.col ?? d.paint].c.toString(16).padStart(6, '0');   // 色を えらべる かざり（12/15）
   U.aw = el.offsetWidth; U.ah = el.offsetHeight; U.top = d.big ? 2.6 : 1.4;
 }
 function showAsk() { U.ask = true; $('bAsk').hidden = false; askText(); updBuildUi(); }
@@ -196,6 +198,12 @@ export function updBuildUi() {
   el.style.transform = `translate(${X}px,${Y}px)`;
 }
 
+// 色を つぎへ（色を えらべる かざり・見本を 作りなおす）
+function recolor() {
+  const d = BUILDINGS[U.type]; if (!U.ghost || d?.paint == null) return; const c = U.ghost.position.clone();
+  U.col = ((U.col ?? d.paint) + 1) % PAINT.length; makeGhost(); at(c.x, c.z); askText();
+}
+
 function rotate() {
   if (!U.ghost || BUILDINGS[U.type]?.norot) return; const c = U.ghost.position.clone();
   U.rot = (U.rot + 1) % 4; makeGhost(); at(c.x, c.z);
@@ -205,14 +213,14 @@ function confirm() {
   if (!U.ghost) return;
   const d = BUILDINGS[U.type], why = whyNot(U.type, U.x, U.y, U.rot, U.moving) || wayNot(U.type, U.x, U.y, U.rot, U.moving);
   if (why) { U.why = why; askText(); return; }
-  if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot); sfx('place'); U.moving = null; setTool(null); msg('移したよ'); return; }
+  if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot, U.col); sfx('place'); U.moving = null; setTool(null); msg('移したよ'); return; }
   if (d.instant) {
     if (lack(d).length) { askText(); return; }
-    pay(d); place(U.type, U.x, U.y, U.rot, true); sfx('place');
+    pay(d); place(U.type, U.x, U.y, U.rot, true, U.col); sfx('place');
     if (d.repeat) { const [dx, dy] = DIRS[U.rot]; setAnchor(U.x + dx, U.y + dy); drawCards(); return; }   // 続けて置ける物は、向きの先へ
     setTool(null); msg(d.name + 'を 置いたよ'); return;
   }
-  place(U.type, U.x, U.y, U.rot, false); sfx('place'); setTool(null);
+  place(U.type, U.x, U.y, U.rot, false, U.col); sfx('place'); setTool(null);
   msg(ctx.G.helpers.length ? 'なかまが 建てるよ！' : '材料を はこんでね');
 }
 
@@ -227,7 +235,7 @@ export function buildTap(cx, cy) {
   if (U.tool === 'del' && b.def.big && !b.site) { msg(b.def.name + 'は こわせないよ'); return; }
   if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を こわしたよ'); return; }
   if (U.tool === 'move') {
-    U.moving = b; b.g.visible = false; U.type = b.type; U.rot = b.rot; setTool('moving');
+    U.moving = b; b.g.visible = false; U.type = b.type; U.rot = b.rot; U.col = b.col ?? b.def.paint; setTool('moving');
     makeGhost(); setAnchor(b.x, b.y); showAsk(); return;
   }
   msg(b.def.name + '：' + b.def.desc + (b.site ? '（工事中）' : ''));

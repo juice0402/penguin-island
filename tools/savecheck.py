@@ -12,7 +12,7 @@ from PIL import Image
 # くらべる中身（位置や時こくの こまかい所は くらべない）
 SUM = '''() => { const s = window.__snap(); return {
   lv: s.g.lv, nigi: s.g.nigi, day: s.g.day, hour: Math.floor(s.g.clock), unlock: s.g.unlock.sort(), driftQ: s.g.driftQ.length,
-  land: s.land.length, ice: s.ice.length, cargo: s.cargo.length, blds: s.blds.map(b => b.slice(0, 5).join(',')).sort(),
+  land: s.land.length, ice: s.ice.length, cargo: s.cargo.length, blds: s.blds.map(b => [...b.slice(0, 5), b[8] || 0].join(',')).sort(),
   stock: s.stock, over: s.over.length, dishes: s.dishes.length,
   helpers: s.h.map(h => [h.n, h.r, h.a, h.home].join(',')), carry: s.p[3] }; }'''
 

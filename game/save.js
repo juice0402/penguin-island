@@ -52,7 +52,7 @@ export function snapshot() {
     g: { clock: G.clock, day: G.day, nigi: G.nigi, lv: G.lv, made: G.made, driftT: G.driftT, driftN: G.driftN, toldCook: G.toldCook, named: G.named, unlock: [...G.unlock], driftQ, regrowQ: G.regrowQ || [], decoCut: [...G.decoCut], craftV: 2, bar: G.bar || null, stage: G.stage || 1, lands: G.lands || [], ev: G.ev || null, evPrev: G.evPrev || '', evLast: G.evLast || 0, evGot: G.evGot || 0, trade: G.trade || null, ate: G.ate || [], planted: G.planted || [] },
     land, ice: [...G.ice.values()].map(b => [b.x, b.y, b.p ? 1 : 0, ORE.indexOf(b.give) > 0 ? ORE.indexOf(b.give) : 0]),
     cargo: [...G.cargo.values()].map(c => [c.kind, c.x, c.y]),
-    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0, b.def.plant ? b.day ?? G.day : 0]),   // 7つめ＝トントンの進み・8つめ＝苗木を 植えた日
+    blds: blds.map(b => [b.type, b.x, b.y, b.rot, b.site ? 1 : 0, b.site ? b.have : 0, b.site ? +(b.t || 0).toFixed(2) : 0, b.def.plant ? b.day ?? G.day : 0, b.col || 0]),   // 7つめ＝トントンの進み・8つめ＝苗木を 植えた日・9つめ＝えらんだ 色（12/15）
     stock, over, dishes,
     p: [...tileOf(P), P.face, P.carry],
     h: G.helpers.map(h => ({ n: h.name, r: 'cRole' in h ? h.cRole : h.role, a: h.auto, hu: h.hunger, t: tileOf(h), home: h.home ? blds.indexOf(h.home) : -1, w: h.wear || null, wl: h.wl ? 1 : 0, pe: h.pe, lk: h.lk })),
@@ -117,8 +117,8 @@ export function loadGame() {
   for (const [x, y, p, ore] of s.ice) mkIce(x, y, !!p, false, ORE[ore] || false);
   for (const [k, x, y] of s.cargo) { const m = cargoModel(k); m.position.set(gr.wx(x), 0, gr.wz(y)); G.world.add(m); G.cargo.set(gr.key(x, y), { kind: k, x, y, m }); }
   // 建物（できている物は、上から おりてこないで その場に）
-  const blds = s.blds.map(([type, x, y, rot, site, have, t, day]) => {
-    const b = place(type, x, y, rot, !site); if (b.def.plant && day) { b.day = day; sproutSize(b); }
+  const blds = s.blds.map(([type, x, y, rot, site, have, t, day, col]) => {
+    const b = place(type, x, y, rot, !site, col); if (b.def.plant && day) { b.day = day; sproutSize(b); }
     if (site) { b.have = { ...have }; if (t > 0) b.t = t; siteLook(b); } else { G.anims = G.anims.filter(a => a.g !== b.m); b.m.position.y = 0; }
     return b;
   });

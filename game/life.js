@@ -7,6 +7,7 @@ import { goAdj, goTo, goNear, rectAdj } from './jobs.js';
 import { claimDish, eatDish, addNigi } from './kitchen.js';
 import { updBath, endPlay } from './yuge.js';
 import { updSit } from './sit.js';
+import { PLAY2 } from './play2.js';
 import { doorOf, doorTiles, center } from './build.js';
 import { regrowAll } from './world.js';
 import { newDay, shelter, storming } from './events.js';
@@ -122,7 +123,7 @@ export function goPlay(h) {
   if (G.helpers.length > 1) opts.push('ball');
   opts.push('look');
   // すきな あそび場（12/15）：TUNE.favPlay の わりあいで そこへ（なければ いつもの えらび方）
-  const fp = FAV_PLAY[favOf(h)?.play], fav = fp && rnd() < TUNE.favPlay && (fp.b ? spots.filter(b => fp.b.includes(b.type)) : fp.p === 'ball' && G.helpers.length < 2 ? [] : [fp.p]);
+  const fp = FAV_PLAY[favOf(h)?.play], fav = fp && rnd() < TUNE.favPlay && [...(fp.b ? spots.filter(b => fp.b.includes(b.type)) : []), ...(fp.p && !(fp.p === 'ball' && G.helpers.length < 2) ? [fp.p] : [])];
   const pick = fav && fav.length ? fav[Math.floor(rnd() * fav.length)] : opts[Math.floor(rnd() * opts.length)];
   if (pick === 'ball' || pick === 'look') {
     const [sx, sy] = tileOf(h), tiles = [];
@@ -225,6 +226,7 @@ export function updPlay(h, dt, think) {
   if (p.type === 'bath' && p.b) updBath(h, p);   // 温泉に つかる（yuge.js）
   if (p.type === 'bigslide' && p.b) updBigSlide(h, p);   // 氷の大すべり台（meisho.js）
   if (p.type === 'sit' && p.b) updSit(h, p);     // ベンチで ひとやすみ（sit.js）
+  if (PLAY2[p.type] && p.b) PLAY2[p.type](h, p, dt);   // ブランコ・シーソー・こおりの池・ぼうえんきょう（play2.js・12/15）
   if (p.type === 'slide' && p.b) {
     // はしごを のぼって（0〜1.2秒）・すべって（〜2秒）・下で ぴょん
     const b = p.b, c = center(b), a = b.rot * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), k = h.t % 3.2;

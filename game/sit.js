@@ -1,5 +1,5 @@
 // ペンギン島：ベンチで ひとやすみ（あそび 'sit'・life.js の updPlay から）
-// すわる所は 模型の userData.slots（2つ）・高さ userData.seatY。ぴょんと すわる（.5秒）→ ひとやすみ → ぴょんと おりる（.5秒）
+// すわる所は 模型の userData.slots（[x, z, 向き]・ベンチ 2つ・ピクニック テーブル 4つ）・高さ userData.seatY。ぴょんと すわる（.5秒）→ ひとやすみ → ぴょんと おりる（.5秒）
 // 空いていなければ すぐ おわる（p.full）。やめるときは yuge.js の endPlay が もとの マスへ もどす
 import { T } from '../engine/core.js';
 import { ctx } from './state.js';
@@ -22,9 +22,9 @@ export function updSit(h, p) {
   }
   const w = slotAt(b, p.slot), Y = u.seatY;
   const hop = (k, ax, az, bx2, bz, y0, y1) => { h.pos.x = ax + (bx2 - ax) * k; h.pos.z = az + (bz - az) * k; h.pos.y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * .3; };
-  if (t < .5) { hop(t / .5, x0, z0, w.x, w.z, 0, Y); h.face = b.m.rotation.y; return; }
+  if (t < .5) { hop(t / .5, x0, z0, w.x, w.z, 0, Y); h.face = b.m.rotation.y + (u.slots[p.slot][2] || 0); return; }
   if (t < D - .5) {
-    h.pos.set(w.x, Y, w.z); h.face = b.m.rotation.y;
+    h.pos.set(w.x, Y, w.z); h.face = b.m.rotation.y + (u.slots[p.slot][2] || 0);
     if (!p.said && t > 2.2) { p.said = true; ctx.fx.float(SAY[Math.floor(ctx.rnd() * SAY.length)], h.pos, 1.2); }
     return;
   }
