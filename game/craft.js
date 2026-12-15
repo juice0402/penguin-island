@@ -95,8 +95,8 @@ function drawTrade() {
   if (pickId && !list.find(c => c.id === pickId)?.ok) pickId = null;
   $('cCards').innerHTML = list.map(c => {
     const cost = Object.entries(c.give).map(([k, n]) => `<span${!c.done && (s[k] || 0) < n ? ' class="lack"' : ''}>${ITEMS[k].icon}${n}</span>`).join('');
-    return `<button type="button" class="bc${c.done ? ' done' : ''}${pickId === c.id ? ' on' : ''}" data-id="${c.id}"${c.ok ? '' : ' disabled'}>` +
-      `<b>${c.name}</b><span class="cost">${cost}</span><small>${c.desc}</small></button>`;
+    return `<button type="button" class="bc${c.icon ? ' wc' : ''}${c.done ? ' done' : ''}${pickId === c.id ? ' on' : ''}" data-id="${c.id}"${c.ok ? '' : ' disabled'}>` +
+      `<b>${c.icon}${c.name}</b><span class="cost">${cost}</span><small>${c.desc}</small></button>`;
   }).join('');
   const p = list.find(c => c.id === pickId);
   $('craft').classList.toggle('picking', !!p);

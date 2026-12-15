@@ -3,6 +3,7 @@
 // 札は 絵つきの 棚（12/15 しょーくん「札を 絵つきの 棚に」）：タブ → 棚（タップで すぐ 着る・まだの物は かげ）→ 下に 名前と 色（そめた 色から えらぶ）
 // ひらいている間は その子に カメラを 近づけて ついていく（札に かくれない 高さ）。とじると 前の 見え方に もどす
 // 1回 手に入れたら だれでも 何人でも 着られる（G.unlock の 'w_' + key）。key は id か id~色。着ている物は e.wear（{ head, neck, eye }・セーブ）
+// おまかせ（12/15 しょーくん「おまかせ いいね・自分で 着せた場合は それ固定」）：なかまは 夜明けに ときどき 自分で 着がえる・新しい物は ひとりが さっそく 着てみる。札で 着せた子は h.wl（固定・セーブ）
 import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { WEAR, WEAR_OF, WEAR_N, SLOTS, FROM, DYES } from './data/wear.js';
@@ -15,6 +16,7 @@ import { emote, hop } from './emote.js';
 import { speak } from './talk.js';
 import { one } from './acts.js';
 import { sfx } from './sound.js';
+import { personaOf } from './data/persona.js';
 
 const $ = id => document.getElementById(id);
 export const hasWear = key => !!ctx.G && ctx.G.unlock.has('w_' + key);
@@ -25,8 +27,37 @@ export const wearCount = () => ctx.G ? [...ctx.G.unlock].filter(k => k.startsWit
 // 手に入れる（もう あれば false）。作業台・そめる・宝箱・行商・釣り大会・雪まつりから
 export function giveWear(key) {
   const G = ctx.G, { w } = parse(key); if (!w || hasWear(key)) return false;
-  G.unlock.add('w_' + key); ctx.fx.toast(wearName(key) + 'を 手に入れた！'); addNigi(1); ctx.saveSoon?.();
+  G.unlock.add('w_' + key); ctx.fx.toast(wearName(key) + 'を 手に入れた！'); addNigi(1); tryNew(key); ctx.saveSoon?.();
   return true;
+}
+
+// ---------- おまかせ ----------
+const ownKeys = s => [...ctx.G.unlock].filter(k => k.startsWith('w_')).map(k => k.slice(2)).filter(k => parse(k).w?.slot === s);
+const auto = h => h !== ctx.G.player && !h.wl;
+// 自分で えらんで 着る（手に入れた物から・ほかの 子と ちがう物を 7わり）。force：いまと ちがう 見た目に なるまで（札の「おまかせ」）
+export function autoDress(h, force) {
+  const m = personaOf(h)?.wear || {}, r = ctx.rnd, before = JSON.stringify(h.wear || {});
+  const used = new Set(ctx.G.helpers.filter(q => q !== h).flatMap(q => Object.values(q.wear || {}).map(k => parse(k).id)));
+  for (let n = 0; n < (force ? 6 : 1); n++) {
+    for (const [s] of SLOTS) {
+      const own = ownKeys(s), p = TUNE['wear' + s[0].toUpperCase() + s.slice(1)] * (m[s] ?? 1);
+      if (!own.length || r() >= p) { putOn(h, s, null); continue; }
+      const free = own.filter(k => !used.has(parse(k).id)), l = free.length && r() < .7 ? free : own;
+      putOn(h, s, l[Math.floor(r() * l.length)]);
+    }
+    if (!force || JSON.stringify(h.wear || {}) !== before) break;
+  }
+  return JSON.stringify(h.wear || {}) !== before;
+}
+// 夜明け（events.js の newDay）：おまかせの 子は ときどき 着がえる（ねている 間に）
+export function wearDawn() {
+  for (const h of ctx.G.helpers) if (auto(h) && ctx.rnd() < TUNE.wearDay * (personaOf(h)?.wear?.ch ?? 1)) autoDress(h);
+}
+// 新しい 物を 手に入れたら：おまかせの 子の ひとり（リーダーに いちばん 近い 子）が さっそく 着てみる
+function tryNew(key) {
+  const G = ctx.G, P = G.player, s = parse(key).w?.slot; if (!s) return;
+  const l = G.helpers.filter(auto).sort((a, b) => a.pos.distanceToSquared(P.pos) - b.pos.distanceToSquared(P.pos)); if (!l.length) return;
+  putOn(l[0], s, key); react(l[0], key);
 }
 // まだない できごとの きせかえ（from）。first：表の 上から 順に（釣り大会・雪まつり）・ほかは でたらめ。なければ null
 export function wearLeft(from, first) {
@@ -58,19 +89,28 @@ export function mountWear() {
   $('wShelf').addEventListener('click', e => {
     const b = e.target.closest('[data-id]'); if (!b || !who) return;
     const id = b.dataset.id; focus = id || null;
-    if (!id) { if (who.wear?.[slot]) { putOn(who, slot, null); react(who, null); ctx.saveSoon?.(); } return draw(); }
+    if (!id) { if (who.wear?.[slot]) { putOn(who, slot, null); fix(); react(who, null); ctx.saveSoon?.(); } return draw(); }
     const w = WEAR_OF[id]; if (!hasWear(id) && !keysOf(w).some(hasWear)) { sfx('tap'); return draw(); }   // まだの物は 名前の 所に 手に入れ方
     const cur = who.wear?.[slot], key = cur && parse(cur).id === id ? cur : keysOf(w).find(hasWear);
-    if (cur !== key) { putOn(who, slot, key); react(who, key); ctx.saveSoon?.(); }
+    if (cur !== key) { putOn(who, slot, key); fix(); react(who, key); ctx.saveSoon?.(); }
     draw();
   });
   $('wDyes').addEventListener('click', e => {
     const k = e.target.closest('[data-k]')?.dataset.k; if (!k || !who || !hasWear(k) || who.wear?.[slot] === k) return;
-    putOn(who, slot, k); react(who, k); ctx.saveSoon?.(); draw();
+    putOn(who, slot, k); fix(); react(who, k); ctx.saveSoon?.(); draw();
   });
-  $('wear').querySelector('[data-w]').addEventListener('click', () => closeWear());
+  $('wear').querySelector('[data-w="close"]').addEventListener('click', () => closeWear());
+  // おまかせ：その子が 自分で えらぶ（もう おまかせなら えらびなおす）
+  $('wAuto').addEventListener('click', () => {
+    if (!who || who === ctx.G.player) return;
+    who.wl = false; const ch = autoDress(who, true); focus = null;
+    if (ch) react(who, Object.values(who.wear || {})[0] || null); else { sfx('tap'); emote(who, 'ques'); }
+    ctx.saveSoon?.(); draw();
+  });
   $('pWear').addEventListener('click', () => { const h = panelOf(); if (h) openWear(h); });
 }
+// 札で 着せた・ぬがせた → その子は 固定（おまかせで かえない）
+const fix = () => { if (who && who !== ctx.G.player) who.wl = true; };
 function react(e, key) {
   sfx(key ? 'pop' : 'tap'); if (!e.moving) e.face = 0;   // こっちを むく
   if (!key) return;
@@ -96,6 +136,7 @@ function draw() {
   if (!who) return;
   const cur = who.wear?.[slot] || null, curId = cur && parse(cur).id, list = WEAR.filter(w => w.slot === slot);
   $('wMsg').innerHTML = `${nameOf(who)}の きせかえ<span>${wearCount()}/${WEAR_N}</span>`;
+  const wa = $('wAuto'); wa.hidden = who === ctx.G.player; wa.classList.toggle('on', !who.wl);   // リーダーは おまかせ なし
   $('wTabs').innerHTML = SLOTS.map(([s, n]) => `<button type="button" data-s="${s}"${s === slot ? ' class="on"' : ''}>${n}</button>`).join('');
   const own = w => keysOf(w).some(hasWear);
   $('wShelf').innerHTML = `<button type="button" class="wi none${cur ? '' : ' on'}" data-id="" aria-label="${noneTx(slot)}"><small>なし</small></button>` +

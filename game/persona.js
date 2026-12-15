@@ -3,7 +3,8 @@
 // 前の セーブの なかま（pe・lk なし）は 名前と 読む じゅんばんから きめる（開くたびに 同じ）
 import { makeRnd } from '../engine/core.js';
 import { ctx } from './state.js';
-import { PERSONA, BODY, BELLY, BEAK, CHEEK, EYES, BROWS } from './data/persona.js';
+import { PERSONA, BODY, BELLY, BEAK, CHEEK, EYES, BROWS, FAV_PLAY } from './data/persona.js';
+import { RECIPES } from './data/recipes.js';
 import { SOLO } from './data/acts.js';
 
 export const nextKeep = [];   // 場面・確かめ用：つぎの mkHelper に わたす { pe, lk }
@@ -38,3 +39,18 @@ export const amp = m => (m ? 1 + (m - 1) * 2 : 1);
 // ひとりの しぐさの おもさ（性格で かける）
 const SOLO_BY = Object.fromEntries(PERSONA.map(p => [p.id, SOLO.map(([k, w]) => [k, w * amp(p.solo[k])])]));
 export const soloOf = e => SOLO_BY[e.pe] || SOLO;
+
+// すきな ごはんと あそび場（12/15 しょーくん「好きな遊び場・好きな料理くらいまで」）：名前と 性格から いつも 同じ（セーブは いらない）
+// 6わり 性格に にあう物・のこりは でたらめ。見た目と ふんいきだけ（にぎわいは かわらない）
+const FAVS = new WeakMap();
+export function favOf(h) {
+  if (!h || !h.name || h === ctx.G?.player) return null;
+  let f = FAVS.get(h); if (f && f.n === h.name) return f;
+  let s = 11; for (const ch of String(h.name) + (h.pe || '')) s = (s * 31 + ch.charCodeAt(0)) % 2147483629;
+  const r = makeRnd(s + 3); r(); r();
+  const p = PERSONA.find(q => q.id === h.pe), food = p && r() < .6 ? pickOf(r, p.food) : pickOf(r, RECIPES.map(x => x.id));
+  const play = p && r() < .6 ? pickOf(r, p.play) : pickOf(r, Object.keys(FAV_PLAY));
+  f = { n: h.name, food, play, dish: RECIPES.find(x => x.id === food)?.dish }; FAVS.set(h, f); return f;
+}
+export const favDish = h => favOf(h)?.dish || null;
+export const favSpot = (h, b) => { const f = favOf(h); return !!(f && b && FAV_PLAY[f.play].b?.includes(b.type)); };

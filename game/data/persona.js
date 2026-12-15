@@ -26,9 +26,19 @@ export function lookCols(lk) {
   return { body, eye: EYES[e] || EYES[0], brow: BROWS[w] || null, browC: lum < .45 ? 0xf4f6f8 : 0x3b302c, beak: BEAK[k] ?? BEAK[0], cheek: CHEEK[c] ?? CHEEK[0], belly: BELLY[y] ?? BELLY[0] };
 }
 
+// すきな あそび場（12/15）：b＝その 建物の 種類・p＝建物の ない あそび（life.js の goPlay の look・ball）
+export const FAV_PLAY = {
+  snowman: { name: 'ゆきだるま', b: ['snowman', 'snowman_hat', 'snowman_big'] }, slide: { name: 'すべり台', b: ['slide'] },
+  campfire: { name: 'たき火の広場', b: ['campfire'] }, bench: { name: 'ベンチ', b: ['bench'] }, onsen: { name: 'おんせん', b: ['onsen'] },
+  yagura: { name: 'やぐら', b: ['yagura'] }, observatory: { name: '星見台', b: ['observatory'] }, garden: { name: '雪像の庭', b: ['garden'] },
+  bigslide: { name: '大すべり台', b: ['bigslide'] }, look: { name: '海を ながめる', p: 'look' }, ball: { name: '雪だま', p: 'ball' },
+};
+
+// 性格：food・play＝すきな物に えらびやすい（6わり・12/15）・wear＝きせかえの おまかせ（ch 着がえる 多さ・head／neck／eye その所に 着る 多さ・TUNE の かけ算）
 export const PERSONA = [
   {
     id: 'nonbiri', name: 'のんびり屋', eyes: [3, 1], brows: [0, 3],
+    food: ['vegsoup', 'shellsoup', 'teishoku'], play: ['onsen', 'bench', 'look', 'observatory'], wear: { ch: .6 },
     solo: { doze: 3, yawn: 3, gaze: 2, sky: 2, look: 2, flop: 2, hum: 2 }, social: { napbuddy: 3, sea: 2, stars: 2, talk: 2, yawn: 2 }, whim: { nap: .12 },
     talk: {
       idle: ['ふあ〜', 'のんびり いこ', 'ぽかぽか…', 'ねむ…', 'ゆっくりで いいよね'], morning: ['あと 5ふん…', 'まだ ねむい…'], night: ['もう ねよ…', 'ふあぁ'],
@@ -40,6 +50,7 @@ export const PERSONA = [
   },
   {
     id: 'genki', name: 'げんきっ子', eyes: [4, 0], brows: [2, 1],
+    food: ['steak', 'yaki', 'gochiso'], play: ['slide', 'bigslide', 'ball', 'snowman'], wear: { head: 1.4 },
     solo: { bounce: 3, march: 3, spin: 2, squat: 2, hopscotch: 2, twirl: 2, plane: 2, kick: 2, flap: 2 }, social: { chase: 3, dance: 2, snowfight: 2, exercise: 2, parade: 2, snowwar: 2, rps: 2 }, whim: { dance: .12 },
     talk: {
       idle: ['よーし！', 'げんき いっぱい！', 'はしりたい！', 'いくぞー！', 'わくわく！'], morning: ['おはよー！！', 'あさだー！'], night: ['まだ あそべる！', 'あしたも げんき！'],
@@ -51,6 +62,7 @@ export const PERSONA = [
   },
   {
     id: 'kuishin', name: 'くいしんぼう', eyes: [0, 5], brows: [5, 1],
+    food: ['gochiso', 'steak', 'smokeset'], play: ['campfire', 'yagura', 'onsen'], wear: { neck: 1.3 },
     solo: { airfish: 3, sniff: 3, drum: 2, belly: 2, peck: 2 }, social: { share: 3, talk: 2, sing: 1 }, whim: {},
     talk: {
       idle: ['おなか すいた', 'さかな たべたい', 'おやつ…', 'いい におい？', 'もぐもぐ したい'], morning: ['あさごはん！', 'おなか ぺこぺこ'], night: ['よるの おやつ…', 'ゆめでも たべる'],
@@ -62,6 +74,7 @@ export const PERSONA = [
   },
   {
     id: 'shikkari', name: 'しっかり者', eyes: [2, 0], brows: [1, 4],
+    food: ['teishoku', 'salad', 'shellsoup'], play: ['garden', 'observatory', 'bench'], wear: { ch: .7, eye: 1.3 },
     solo: { salute: 3, count: 3, think: 2, preen: 2, stretch: 2, look: 2 }, social: { praise: 3, cheerup: 2, bow: 2, riddle: 2, taiso: 2, exercise: 1 }, whim: {},
     talk: {
       idle: ['よし', 'じゅんび OK', 'みまわり！', 'きちんと しよ', 'つぎは なに？'], morning: ['おはようございます', 'きょうの よてい！'], night: ['あしたの じゅんび', 'はやく ねよう'],
@@ -73,6 +86,7 @@ export const PERSONA = [
   },
   {
     id: 'hazukashi', name: 'はずかしがり屋', eyes: [5, 1], brows: [3, 0],
+    food: ['kakigori', 'salad', 'sashimi'], play: ['look', 'garden', 'bench'], wear: { head: .7, neck: .7, eye: .7 },
     solo: { shy: 3, peek: 3, hugself: 2, tiptoe: 2, wish: 2, bloom: 1 }, social: { whisper: 3, nuzzle: 2, bow: 2 }, whim: {},
     talk: {
       idle: ['…えへへ', '…ふぅ', 'あの…', 'どきどき', '…しずか'], morning: ['…おはよ', '…ねむい'], night: ['ほし…きれい', '…おやすみ'],
@@ -84,6 +98,7 @@ export const PERSONA = [
   },
   {
     id: 'ochame', name: 'おちゃめ', eyes: [4, 2], brows: [4, 5],
+    food: ['kakigori', 'sashimi', 'smokeset'], play: ['snowman', 'slide', 'ball', 'bigslide'], wear: { ch: 1.4, eye: 1.5 },
     solo: { peekaboo: 3, oops: 3, slip: 2, wiggle: 2, pose: 2, sneeze: 1, spin: 1 }, social: { surprise: 3, tickle: 3, mimic: 2, peekaboo: 2, bonk: 2, brag: 2, quarrel: 1 }, whim: { dance: .06 },
     talk: {
       idle: ['いたずら しよ', 'えへへっ', 'ばあ！', 'ないしょ だよ', 'ふふーん'], morning: ['おはよ〜ん', 'ねぐせ ばくはつ'], night: ['おばけだぞ〜', 'まだ ねないもん'],

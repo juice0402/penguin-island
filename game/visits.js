@@ -19,6 +19,8 @@ import { openCraft, closeCraft, craftMode } from './craft.js';
 import { sfx, jingle } from './sound.js';
 import { updHud } from './hud.js';
 import { hop } from './emote.js';
+import { iconImg } from './modelicon.js';
+import { wearIcon } from './wearicon.js';
 
 const iname = k => ITEMS[k]?.name || k;
 // ためた物に 入れる（はじめての物は 上の帯にも）。入った数
@@ -105,7 +107,8 @@ export function tradeCards() {
     const done = !!T2.done[i], pay = Object.entries(o.give).every(([k, n]) => (s[k] || 0) >= n);
     const full = o.get && Object.keys(o.get).some(stockFull), owned = o.rare ? G.unlock.has(BUILDINGS[o.rare].need) : o.wear ? hasWear(o.wear) : false;
     const name = o.rare ? BUILDINGS[o.rare].name : o.wear ? WEAR_OF[o.wear].name : Object.entries(o.get).map(([k, n]) => iname(k) + n).join('・');
-    return { id: String(i), name, give: o.give, done: done || owned, ok: !done && !owned && pay && !full, desc: done || owned ? 'こうかんした' : full ? 'いっぱい' : o.rare ? 'めずらしい かざり' : o.wear ? 'きせかえ' : 'こうかん' };
+    const icon = o.rare ? iconImg('b:' + o.rare) : o.wear ? wearIcon(o.wear) : ITEMS[Object.keys(o.get)[0]]?.icon || '';   // 小さな 絵（12/15 しょーくん）
+    return { id: String(i), name, icon, give: o.give, done: done || owned, ok: !done && !owned && pay && !full, desc: done || owned ? 'こうかんした' : full ? 'いっぱい' : o.rare ? 'めずらしい かざり' : o.wear ? 'きせかえ' : 'こうかん' };
   });
 }
 export function doTrade(id) {
