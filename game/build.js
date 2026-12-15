@@ -179,10 +179,19 @@ export function finish(b, quiet) {
   updHud();
 }
 
+// この 建物へ 行く・ここで 働く 子を とめる（こわす・移す・12/15 Codex #5 の 2・13）。なかまは つぎの こまで 考えなおす
+function letGo(b, x0, y0, w, h) {
+  for (const e of allEnts()) {
+    const t = e.target, inR = t && t.x >= x0 && t.x < x0 + w && t.y >= y0 && t.y < y0 + h;
+    if (e.job?.b !== b && !(inR && (e.state === 'walk' || e.state === 'work') && t.kind !== 'home')) continue;
+    e.job = null; e.path = []; e.target = null; e.state = 'idle'; e.t = 0;
+  }
+}
+
 // かたづける（材料はもどる・noBack：もどさない〔苗木が 木に なった〕）
 export function removeB(b, noBack) {
   const G = ctx.G, back = noBack ? {} : b.site ? b.have : b.def.cost; ctx.saveSoon?.();
-  for (const [k, n] of Object.entries(back)) { const c = addStock(k, n); for (let i = c; i < n && addOver(k); i++); }   // 上限より 多い分は 調理台の そばへ
+  letGo(b, b.x, b.y, b.w, b.h);
   if (b.def.chute) removeChute(b);
   if (b.def.on === 'F') { netFish(b); removeNet(b); }
   if (b.def.pier) { pierOn(b, false); pierOff(b); }
@@ -191,16 +200,17 @@ export function removeB(b, noBack) {
   const i = G.pick.indexOf(b.g); if (i >= 0) G.pick.splice(i, 1);
   if (b.tag) b.tag.remove();
   for (const e of allEnts()) if (e.job && e.job.b === b) e.job = null;
+  for (const [k, n] of Object.entries(back)) { const c = addStock(k, n); for (let i = c; i < n && addOver(k); i++); }   // こわした あとの 上限で（倉庫）。多い分は 調理台の そばへ
   if (b.def.home) assignHomes();
   if (!noBack) ctx.fx.chips(b.g.position, 0xffffff, 10, 1.2); updStock(); updHud();
 }
 
 // しかけ網に たまった魚は ためた物へ（こわす・移す）
-function netFish(b) { const n = ctx.G.nets.get(ctx.G.gr.key(b.x, b.y)); if (n?.fish) { addStock('fish', n.fish); n.fish = 0; b.m.userData.basket?.clear(); updStock(); } }
+function netFish(b) { const n = ctx.G.nets.get(ctx.G.gr.key(b.x, b.y)); if (n?.fish) { const c = addStock('fish', n.fish); for (let i = c; i < n.fish && addOver('fish'); i++); n.fish = 0; b.m.userData.basket?.clear(); updStock(); } }
 
 // 移す（工事のとちゅうでも、そのまま）
 export function moveB(b, x, y, rot, col) {
-  kickOut(b); ctx.saveSoon?.();
+  kickOut(b); ctx.saveSoon?.(); letGo(b, b.x, b.y, b.w, b.h);
   for (const e of allEnts()) if (e.play?.b === b && e.state === 'play') { e.play.full = true; e.t = 1e9; }   // あそんでいる子は おしまい（にぎわいは なし）
   if (b.def.chute && !b.site) removeChute(b);
   if (b.def.on === 'F' && !b.site) { netFish(b); removeNet(b); }
@@ -261,12 +271,10 @@ export function hammer(b, dt) {
 
 // 毎こま：できたときの ぷるん・工事の札の場所と中身
 export function updBuild(dt) {
-  const G = ctx.G, s = G.kitchen.stock;
+  const G = ctx.G, s = G.kitchen.stock, fxW = document.getElementById('fx').clientWidth;
   for (const b of G.blds) {
     if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt); const k = Math.sin(b.pop / .6 * Math.PI) * b.pop; b.m.scale.set(1 + k * .25, (b.site && !b.def.big ? Math.max(.02, (b.t || 0) / total(b)) : 1) * (1 - k * .2), 1 + k * .25); }   // 工事中は 工事の高さのまま
     if (!b.tag) continue;
-    const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z });
-    b.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
     // 工事の札：材料は 絵と数だけ（たりない物は 赤く）
     let txt;
     if (ready(b)) txt = 'トントン ' + Math.floor(b.t / total(b) * 100) + '%';
@@ -274,6 +282,10 @@ export function updBuild(dt) {
       const h = b.have[k] || 0, no = h < n && !(s[k] > 0) && !onTheWay(b, k);
       return `<span${no ? ' class="lack"' : ''}>${ITEMS[k]?.icon || iname(k)}${h}/${n}</span>`;
     }).join('');
-    if (b.tagS !== txt) { b.tagS = txt; b.tag.innerHTML = txt; }
+    if (b.tagS !== txt) { b.tagS = txt; b.tag.innerHTML = txt; b.tagW = b.tag.offsetWidth; }
+    // 画面の はしで 切れないように 中へ。工事が 画面の 外なら 札も かくす（12/15 Codex #5 の 20）
+    const [x, y] = ctx.camApi.project({ x: b.g.position.x, y: 1.5, z: b.g.position.z }), hw = (b.tagW || 0) / 2 + 4, off = x < -8 || x > fxW + 8;
+    if (b.tagOff !== off) { b.tagOff = off; b.tag.style.visibility = off ? 'hidden' : ''; }
+    b.tag.style.transform = `translate(${Math.max(hw, Math.min(fxW - hw, x))}px,${y}px) translate(-50%,-100%)`;
   }
 }

@@ -11,9 +11,9 @@ import { cargoModel } from './models/cargo.js';
 import { mkIce, landTile, landBounds } from './world.js';
 import { tileOf } from './penguins.js';
 import { updHud, flyBar, fullHint, hint } from './hud.js';
-import { addStock, stockFull, updStock } from './kitchen.js';
+import { addStock, stockFull, updStock, addOver } from './kitchen.js';
 import { sfx } from './sound.js';
-import { spawnLand, dockLand } from './lands.js';
+import { spawnLand, dockLand, mergeLand } from './lands.js';
 import { openChest } from './visits.js';
 import { reachNow } from './way.js';
 
@@ -42,13 +42,13 @@ export function spawnDrift(opts = {}) {
   // 島のまん中から外へ向かう向きの、遠くから流れてくる
   let lx = 0, ly = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (land(x, y)) { lx += x; ly += y; n++; }
   let dx = x0 + w / 2 - lx / n, dy = y0 + h / 2 - ly / n; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-  const plans = PLANS.filter(p => G.lv >= 5 || !p.includes('ore')), plan = opts.plan || plans[Math.floor(rnd() * plans.length)]; G.driftN++;
+  const plans = PLANS.filter(p => G.lv >= 5 || !p.includes('ore')), plan = opts.plan || plans[Math.floor(rnd() * plans.length)]; if (!opts.again) G.driftN++;   // 開き直して また 流れる物は 数えない
   const g = new T.Group(), S = [], tiles = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const X = x0 + i, Y = y0 + j; tiles.push([X, Y]); G.reserved.add(gr.key(X, Y));
     landTile(add, gr.wx(X), gr.wz(Y), true, false, true, [rnd() < .5 ? C.floe : C.floe2, rnd() < .5 ? C.floeTop : C.floeTop2]);
   }
-  batch(S, g);
+  const bm = batch(S, g);
   let frozen = 0; for (const b of G.ice.values()) if (b.p) frozen++;
   const order = tiles.slice().sort(() => rnd() - .5), cargo = [];
   plan.forEach((k, i) => {
@@ -59,7 +59,7 @@ export function spawnDrift(opts = {}) {
     g.add(m); cargo.push({ kind: k, x: X, y: Y, m });
   });
   const D = TUNE.driftDist; g.position.set(dx * D, 0, dy * D); G.world.add(g);
-  const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed, toast: opts.toast };
+  const d = { g, tiles, cargo, ox: dx * D, oz: dy * D, t: 0, dur: opts.dur || D / TUNE.driftSpeed, toast: opts.toast, S, bm };
   G.drifts.push(d); ctx.fx.toast(opts.toast || 'なにか ながれてくる！');
   return d;
 }
@@ -67,6 +67,7 @@ export function spawnDrift(opts = {}) {
 function dock(d) {
   if (d.land) return dockLand(d);   // 段階の 大きな土地
   const G = ctx.G, gr = G.gr; d.g.position.set(0, 0, 0);
+  d.g.remove(d.bm); d.bm.dispose(); mergeLand(d.S);   // 地面は 土地の まとめ描きへ（流氷が ふえても 描く回数が ふえない・12/15 Codex #5 の 18）
   for (const [x, y] of d.tiles) { G.grid[y][x] = '.'; G.reserved.delete(gr.key(x, y)); }
   for (const c of d.cargo) {
     const cg = CARGO[c.kind];
@@ -79,6 +80,13 @@ function dock(d) {
     hint(); const f = d.cargo.find(c => CARGO[c.kind].frozen);
     if (f && ctx.mode !== 'build') look = { p: new T.Vector3((gr.wx(f.x) + G.player.pos.x) / 2, 0, (gr.wz(f.y) + G.player.pos.z) / 2), t: 1.4 };
   }
+}
+
+// こおった なかまが 島と 海に 何人 まっているか（なかまの 数の 上限に 入れる・旅のペンギンも・12/15 Codex #5 の 11）
+export function frozenWaiting() {
+  const G = ctx.G; let n = 0; for (const b of G.ice.values()) if (b.p) n++;
+  for (const d of G.drifts) for (const c of d.cargo || []) if (CARGO[c.kind].frozen) n++;
+  return n;
 }
 
 let qWait = 0;   // ごほうびの流氷を 置ける海がないときは 5秒あとに また
@@ -96,7 +104,11 @@ export function updDrift(dt) {
   if (!G.unlock.has('f1') && G.unlock.has('t_pick')) firstFriend(G);
   if (look) { look.t -= dt; ctx.camApi.follow(look.p, Math.min(1, dt * 3)); if (look.t <= 0 || ctx.mode === 'build') look = null; }
   // Lv のごほうびの流氷・段階の土地（お祝いの あと）を先に。なければ、時間で材料の流氷
-  if (!G.drifts.length && G.driftQ.length && !G.fest && (qWait -= dt) <= 0) { const q = G.driftQ[0]; if (q.land ? spawnLand(q.land) : spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true })) G.driftQ.shift(); else qWait = 5; }
+  // 先頭が 置けないときは うしろの物を 先に（先頭は のこして また ためす・12/15 Codex #5 の 3）
+  if (!G.drifts.length && G.driftQ.length && !G.fest && (qWait -= dt) <= 0) {
+    const i = G.driftQ.findIndex(q => q.land ? spawnLand(q.land) : spawnDrift({ plan: q.plan, shape: q.shape, toast: q.toast, near: true, again: q.again }));
+    if (i >= 0) G.driftQ.splice(i, 1); else qWait = 5;
+  }
   else if (G.driftT <= 0 && !G.drifts.length) { G.driftT = TUNE.driftEvery * (G.blds.some(b => b.def.drift && !b.site) ? TUNE.lightDrift : 1); spawnDrift(); }   // 灯台が あると 早く
   for (let i = G.drifts.length - 1; i >= 0; i--) {
     const d = G.drifts[i]; d.t += dt; const k = Math.min(1, d.t / d.dur), e = 1 - Math.pow(1 - k, 3);
@@ -115,7 +127,7 @@ export function pickupAt(P) {
     return;
   }
   G.cargo.delete(k); c.m.parent?.remove(c.m); sfx('pickup', P.pos);
-  const got = {}; for (const a of give) if (addStock(a, 1)) got[a] = (got[a] || 0) + 1;
+  const got = {}; for (const a of give) if (addStock(a, 1)) got[a] = (got[a] || 0) + 1; else addOver(a);   // 入らない分は 調理台の そばへ
   if (give.length) { updStock(); ctx.fx.float(Object.entries(got).map(([a, m]) => (ITEMS[a] ? ITEMS[a].name : a) + '+' + m).join(' '), P.pos, 1.3); }
   if (def.treasure) openChest(P);   // 宝箱
   if (def.unlock && !G.unlock.has(def.unlock)) {

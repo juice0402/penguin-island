@@ -26,7 +26,7 @@ export const canWork = b => !whyIdle(b);
 
 // 1こま 働く（e：働く子・b：工房）。もう働けないとき true
 export function workTick(e, b, dt) {
-  const G = ctx.G; if (!b || b.site || !G.blds.includes(b) || !canWork(b)) return true;
+  const G = ctx.G; if (!b || b.site || !b.def.work || !G.blds.includes(b) || !canWork(b)) return true;   // 工房で なくなった（道に かわった など）ら やめる
   const w = workOf(b), c = center(b), me = e === G.player;
   b.wt = (b.wt || 0) + dt * clockK(); busy(b, w, dt);
   e.tick = (e.tick || 0) - dt;

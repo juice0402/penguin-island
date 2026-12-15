@@ -7,7 +7,8 @@ import { MAP } from './data/maps.js';
 import { BUILDINGS } from './data/buildings.js';
 import { setRole } from './penguins.js';
 import { stockCapOf } from './kitchen.js';
-import { hasTool, craftTick, openCraft } from './craft.js';
+import { hasTool, craftTick, openCraft, closeCraft } from './craft.js';
+import { closeBuild } from './buildui.js';
 import { openWear, closeWear } from './wear.js';
 
 const $ = id => document.getElementById(id);
@@ -37,6 +38,7 @@ export function buildHud() {
   $('pRoles').addEventListener('click', e => {
     const r = e.target.closest('[data-r]')?.dataset.r, h = panelH; if (!r || !h) return;
     if (r === 'auto') { h.auto = true; ctx.fx.float('おまかせ', h.pos, 1.5); }
+    else if ('cRole' in h) { h.auto = false; h.cRole = r; ctx.fx.float(ROLE[r].name + 'に するね', h.pos, 1.5); }   // 釣り大会の 間は つりの まま・おわったら この係（12/15 Codex #5 の 12）
     else { h.auto = false; if (r !== h.role) { setRole(h, r); h.job = null; if (h.state === 'work') { h.state = 'idle'; h.t = 0; } } ctx.fx.float(ROLE[r].name + 'に するね', h.pos, 1.5); }
     ctx.saveSoon?.(); drawPanel();
   });
@@ -47,6 +49,10 @@ let lastLv = 0, moreT = 0;
 function toggleMore(on = $('more').hidden) {
   $('more').hidden = !on; $('pill').setAttribute('aria-expanded', on); moreT = on ? 8 : 0;
   if (on) { toggleBag(false); updHud(); }
+  // お知らせは くわしくの 下へ（かぶらない・12/15 Codex #5 の 21）。とじたら もとの 高さ
+  const t = $('toast');
+  if (on) { t.dataset.top ||= t.style.top; t.style.top = ($('more').getBoundingClientRect().bottom + 6) + 'px'; }
+  else if (t.dataset.top) { t.style.top = t.dataset.top; delete t.dataset.top; }
 }
 // もちもの（ひらいたら そのまま・ボタンか 札か 島を タップで とじる）
 function toggleBag(on = $('bag').hidden) {
@@ -138,7 +144,7 @@ function doing(h) {
   if (h.state === 'play') return h.play?.type === 'look' ? '海を ながめ中' : h.play?.type === 'ball' ? '雪がっせん' : h.play?.type === 'sit' ? 'ベンチで ひとやすみ' : DOING.play;
   return DOING[h.state] || DOING.idle;
 }
-export function openPanel(h) { closeCrew(); panelH = h; $('panel').hidden = false; drawPanel(); }
+export function openPanel(h) { closeCrew(); closeCraft(); panelH = h; $('panel').hidden = false; drawPanel(); }
 export function closePanel() { panelH = null; $('panel').hidden = true; }
 export function drawPanel() {
   const h = panelH; if (!h) return;
@@ -153,7 +159,7 @@ export function drawPanel() {
     `<button type="button" data-r="${r}" class="${(r === 'auto' ? h.auto : !h.auto && h.role === r) ? 'on' : ''}">${n}${r !== 'auto' && h.auto && h.role === r ? '<small>いま</small>' : ''}</button>`).join('');
 }
 // なかまの一覧（下の「なかま」・12/14 しょーくん）。タップで その子の札へ
-function openCrew() { closePanel(); drawCrew(true); $('crew').hidden = false; }
+function openCrew() { if (ctx.mode === 'build') closeBuild(); closeCraft(); closeWear(false); closePanel(); drawCrew(true); $('crew').hidden = false; }   // 下の 札は 1まいだけ（12/15 Codex #5 の 14）
 export function closeCrew() { $('crew').hidden = true; }
 const roleTx = h => h.auto ? 'おまかせ' : ROLE[h.role]?.name || '';
 function drawCrew(all) {

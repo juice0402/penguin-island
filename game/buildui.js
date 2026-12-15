@@ -10,6 +10,7 @@ import { closePanel, hint } from './hud.js';
 import { wayNot } from './way.js';
 import { sfx } from './sound.js';
 import { iconImg } from './modelicon.js';
+import { stockCapOf } from './kitchen.js';
 
 const $ = id => document.getElementById(id);
 const U = { tool: null, type: null, rot: 0, x: NaN, y: NaN, ghost: null, moving: null, cat: 'life', cd: null, grab: null, ask: false, noClick: 0, aw: 0, ah: 0 };
@@ -35,9 +36,10 @@ export function mountBuildUi() {
     const c = e.target.closest('[data-t]');
     if (c && !c.disabled && !U.cd && e.isPrimary) U.cd = { id: e.pointerId, x: e.clientX, y: e.clientY, t: c.dataset.t, el: c, on: false };
   });
-  cards.addEventListener('pointermove', cardMove);
-  cards.addEventListener('pointerup', cardUp);
-  cards.addEventListener('pointercancel', cardUp);
+  // うごかす・はなすは 画面の どこでも ひろう（カードの 外で はなしても のこらない・12/15 Codex #5 の 24）
+  addEventListener('pointermove', cardMove);
+  addEventListener('pointerup', cardUp);
+  addEventListener('pointercancel', cardUp);
 }
 
 export function openBuild() {
@@ -47,6 +49,7 @@ export function openBuild() {
   ctx.camApi.free = true; setTool(null); drawCards(); $('tCards').scrollLeft = 0;
 }
 export function closeBuild() {
+  U.cd = null; $('tray').classList.remove('dragging');
   seeCat(U.cat); setTool(null); ctx.mode = null;
   $('tray').hidden = true; $('buildBtn').hidden = false; $('hint').classList.remove('off'); ctx.camApi.free = false; hint();
 }
@@ -71,6 +74,9 @@ function drawCards() {
     return `<button type="button" class="bc wc${d.big ? ' big' : ''}${U.type === t && U.tool ? ' on' : ''}" data-t="${t}"${ok ? '' : ' disabled'}>` +
       `<b>${iconImg('b:' + t)}${d.name}</b><span class="cost">${cost}</span><small>${ok ? d.desc : lock}</small></button>`;
   }).join('');
+  // はじめて ひっぱるまで：えらべる 1まいめに 上むきの 矢印（12/15 Codex #5 の U1・しょーくん OK）
+  const c0 = !ctx.G.unlock.has('pulled') && $('tCards').querySelector('[data-t]:not([disabled])');
+  if (c0) { c0.classList.add('hint'); c0.insertAdjacentHTML('beforeend', '<i class="up" aria-hidden="true"></i>'); }
 }
 function markCards() { for (const c of $('tCards').querySelectorAll('[data-t]')) c.classList.toggle('on', !!U.tool && c.dataset.t === U.type); }
 
@@ -99,6 +105,7 @@ function cardMove(e) {
     if (up < 14) return;
     if (!unlocked(BUILDINGS[d.t])) { U.cd = null; return; }
     d.on = true; try { d.el.setPointerCapture(d.id); } catch (_) { }
+    if (!ctx.G.unlock.has('pulled')) { ctx.G.unlock.add('pulled'); d.el.querySelector('.up')?.remove(); }   // 矢印は 1回 ひっぱったら おしまい
     $('tray').classList.add('dragging'); startPlace(d.t);
   }
   dragTo(e.clientX, e.clientY - LIFT);
@@ -192,8 +199,12 @@ function hideAsk() { U.ask = false; $('bAsk').hidden = true; }
 export function updBuildUi() {
   if (!U.ask || !U.ghost) return;
   const el = $('bAsk'), p = U.ghost.position, [x, y] = ctx.camApi.project({ x: p.x, y: U.top, z: p.z }), W = el.parentNode.clientWidth;
+  // 上の帯と 下の 一覧の 間に おさめる（よこ持ちで 一覧の 下に かくれない・12/15 Codex #5 の 15）。せまいときは ボタンが 見える 下を 先に
+  const top0 = el.parentNode.getBoundingClientRect().top, hi = $('hud').getBoundingClientRect().bottom - top0 + 6;
+  const lo = ($('tray').hidden ? el.parentNode.clientHeight : $('tray').getBoundingClientRect().top - top0) - U.ah - 6;
   let Y = y - U.ah - 8;
-  if (Y < 58) Y = ctx.camApi.project({ x: p.x, y: 0, z: p.z })[1] + 22;   // 上に 入らなければ 見本の 下へ（見本を かくさない）
+  if (Y < hi) Y = ctx.camApi.project({ x: p.x, y: 0, z: p.z })[1] + 22;   // 上に 入らなければ 見本の 下へ（見本を かくさない）
+  Y = Math.max(Math.min(Y, lo), Math.min(hi, lo));
   const X = Math.max(8, Math.min(W - U.aw - 8, x - U.aw / 2));
   el.style.transform = `translate(${X}px,${Y}px)`;
 }
@@ -213,6 +224,7 @@ function confirm() {
   if (!U.ghost) return;
   const d = BUILDINGS[U.type], why = whyNot(U.type, U.x, U.y, U.rot, U.moving) || wayNot(U.type, U.x, U.y, U.rot, U.moving);
   if (why) { U.why = why; askText(); return; }
+  if (U.tool === 'moving' && !ctx.G.blds.includes(U.moving)) { U.moving = null; setTool(null); msg('もう ないよ'); return; }   // 移す とちゅうに なくなった（苗木が 木に なった など）
   if (U.tool === 'moving') { moveB(U.moving, U.x, U.y, U.rot, U.col); sfx('place'); U.moving = null; setTool(null); msg('移したよ'); return; }
   if (d.instant) {
     if (lack(d).length) { askText(); return; }
@@ -224,6 +236,9 @@ function confirm() {
   msg(ctx.G.helpers.length ? 'なかまが 建てるよ！' : '材料を はこんでね');
 }
 
+// 倉庫を こわすと 上限を こえる 物が あるか（12/15 Codex #5 の 10）
+const overStore = b => { const cap = stockCapOf() - b.def.store; return Object.values(ctx.G.kitchen.stock).some(n => n > cap); };
+
 // 建てるモードのタップ（見本を 置いている間は、島の タップでは 動かさない＝ひっぱって 動かす）
 export function buildTap(cx, cy) {
   const G = ctx.G, dom = ctx.stage.renderer.domElement;
@@ -233,6 +248,7 @@ export function buildTap(cx, cy) {
   if (!b) { if (U.tool) msg('建物が ないよ'); return; }
   if ((U.tool === 'del' || U.tool === 'move') && b.def.fixed) { msg(b.def.name + 'は うごかせないよ'); return; }
   if (U.tool === 'del' && b.def.big && !b.site) { msg(b.def.name + 'は こわせないよ'); return; }
+  if (U.tool === 'del' && b.def.store && !b.site && overStore(b)) { msg('ものが あふれちゃうよ'); return; }   // 倉庫：こわすと 上限を こえる 物が ある
   if (U.tool === 'del') { removeB(b); sfx('remove'); msg(b.def.name + 'を こわしたよ'); return; }
   if (U.tool === 'move') {
     U.moving = b; b.g.visible = false; U.type = b.type; U.rot = b.rot; U.col = b.col ?? b.def.paint; setTool('moving');

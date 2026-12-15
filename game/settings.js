@@ -64,7 +64,9 @@ function mountSoundRow() {
   row.innerHTML = '<div><b>音</b></div><button type="button" id="sSnd"></button>';
   const cr = document.createElement('div'); cr.className = 'srow'; cr.id = 'sCredit';
   cr.innerHTML = '<div><small></small></div>'; cr.querySelector('small').textContent = CREDIT;
-  $('sMain').before(row); $('sAsk').after(cr);
+  const sv = document.createElement('div'); sv.className = 'srow'; sv.id = 'sSave'; sv.hidden = true;   // セーブが できない 間だけ（save.js の badMark）
+  sv.innerHTML = '<div><b>セーブ できていないよ</b></div>';
+  $('sMain').before(sv, row); $('sAsk').after(cr);
   const b = $('sSnd'), show = () => { const o = soundOn(); b.textContent = o ? 'オン' : 'オフ'; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); };
   b.addEventListener('click', () => { setSound(!soundOn()); show(); });
   show();

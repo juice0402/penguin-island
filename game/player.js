@@ -7,7 +7,7 @@ import { tileOf, faceTo, restack } from './penguins.js';
 import { stepPath, goAdj, goNear, goTo, rectAdj, nearestIce, hitIce, catchFish, deliver } from './jobs.js';
 import { siteFor, arriveCarry, workBuild } from './carry.js';
 import { bAt, ready, center, stillNeed, pierFront } from './build.js';
-import { tapBoat } from './visits.js';
+import { tapBoat, boatHere } from './visits.js';
 import { NEED } from './data/tools.js';
 import { claimDish, eatDish, iname, stockFull } from './kitchen.js';
 import { contestOn } from './contest.js';
@@ -63,7 +63,7 @@ function arriveP(P) {
   const jb = P.job && P.job.b, again = e => { if (jb && jb.site && siteFor(e, jb)) return; rest(e); };
   if (arriveCarry(P, again)) { hint(); return; }
   if (tg.kind === 'drop') { deliver(P); rest(P); return; }
-  if (tg.kind === 'trade') { faceTo(P, tg.x, tg.y); rest(P); openCraft('trade'); return; }   // 行商の舟
+  if (tg.kind === 'trade') { faceTo(P, tg.x, tg.y); rest(P); if (boatHere()) openCraft('trade'); return; }   // 行商の舟（着いたとき もう 帰っていたら 開かない）
   if (tg.kind === 'bench') { const told = G.toldCook; G.toldCook = true; faceTo(P, tg.x, tg.y); deliver(P); G.toldCook = told; rest(P); openCraft(); return; }
   if (tg.kind === 'chute') {
     const c = G.chutes.get(G.gr.key(tg.x, tg.y)); faceTo(P, tg.x, tg.y);
@@ -92,7 +92,7 @@ function workP(P, dt) {
   } else if (tg.kind === 'build') { if (workBuild(P, dt)) { rest(P); hint(); } }
   else if (tg.kind === 'craft') {
     // 工房：材料が なくなるか、いっぱいに なるまで 働く
-    const b = bAt(tg.x, tg.y); if (workTick(P, b, dt)) { const w = b && whyIdle(b); if (w) ctx.fx.float(w, P.pos, 1.5, 'warn'); rest(P); }
+    const b = bAt(tg.x, tg.y); if (workTick(P, b, dt)) { const w = b && b.def.work && whyIdle(b); if (w) ctx.fx.float(w, P.pos, 1.5, 'warn'); rest(P); }
   }
 }
 

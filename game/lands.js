@@ -15,9 +15,9 @@ const FIELD = { o: 'stone', i: undefined, s: 'shell', k: 'kelp', t: 'wood', b: '
 export const landOf = k => LANDS[k] || rndLand(k);
 const fieldModel = ch => nodeModel(FIELD[ch], false);
 
-// くっついた土地の 地面は ぜんぶ 1つの まとめ描きに（土地が ふえても 描く回数が ふえない）
+// くっついた土地の 地面は ぜんぶ 1つの まとめ描きに（土地が ふえても 描く回数が ふえない・ふつうの 流氷も drift.js から・12/15）
 let mFor = null, mesh = null, allS = [];
-function mergeLand(S) {
+export function mergeLand(S) {
   const G = ctx.G; if (mFor !== G) { mFor = G; mesh = null; allS = []; }
   allS.push(...S); if (mesh) { mesh.parent?.remove(mesh); mesh.dispose(); }
   mesh = batch(allS, G.world);
@@ -25,10 +25,10 @@ function mergeLand(S) {
 
 const isLand = (x, y) => { const G = ctx.G; return G.gr.inside(x, y) && G.grid[y][x] !== '~'; };
 
-// どこに くっつくか（左上のマス）。海が ふさがっていたら（桟橋など）岸に そって ずらす。だめなら null
+// どこに くっつくか（左上のマス）。海が ふさがっていたら（桟橋・流氷の 陸など）岸に そって 12マスまで ずらす。だめなら null
 function spot(L) {
   const ew = L.side === 'e' || L.side === 'w';
-  for (const o of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const at = spotAt(L, ew ? 0 : o, ew ? o : 0); if (at) return at; }
+  for (let n = 0; n <= 12; n++) for (const o of n ? [n, -n] : [0]) { const at = spotAt(L, ew ? 0 : o, ew ? o : 0); if (at) return at; }
   return null;
 }
 function spotAt(L, ox, oy) {
@@ -92,7 +92,7 @@ function settle(list, fresh) {
 export function spawnLand(key) {
   const G = ctx.G, gr = G.gr, L0 = landOf(key); if (!L0) return true;   // 表にない土地は すてる
   let L = L0, at = spot(L);
-  if (!at && L0.rnd) for (const side of 'ewns') { if (side === L0.side) continue; L = { ...L0, side }; at = spot(L); if (at) break; }   // 小さな土地は ほかの岸も
+  if (!at) for (const side of 'ewns') { if (side === L0.side) continue; L = { ...L0, side }; at = spot(L); if (at) break; }   // ほかの岸も（大きな土地も・12/15 Codex #5 の 3）
   if (!at) return L0.rnd ? true : null;   // 小さな土地は 海が うまっていたら すてる
   const list = cells(L, at[0], at[1]), g = new T.Group(), S = [], add = (a, b, c, d, e, f, col) => S.push([a, b, c, d, e, f, col]);
   drawCells(L, list, add); const bm = batch(S, g);

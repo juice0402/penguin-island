@@ -21,7 +21,7 @@ import { mountBuildUi, buildTap, grabGhost, grabMove, grabEnd, updBuildUi } from
 import { animEnt } from './penguins.js';
 import { buildHud, updHud, hint, updPanel, closePops } from './hud.js';
 import { applyScene, addFriend } from './scenes.js';
-import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave } from './save.js';
+import { loadGame, autoSave, initSave, resetGame, saveGame, snapshot, stopSave, shelveSave, skipSave } from './save.js';
 import { mountSettings } from './settings.js';
 import { updSound, sfx, toastSound, mountSound } from './sound.js';
 import { toastIcon } from './toasticon.js';
@@ -81,7 +81,7 @@ const gl = stage.renderer.getContext();
 function crashed() {
   stopSave(); let n = 0;
   try { n = +sessionStorage.getItem('pi-crash') || 0; sessionStorage.setItem('pi-crash', n + 1); } catch (e) { /* なにもしない */ }
-  if (n >= 1) shelveSave();
+  if (n >= 1 && !shelveSave()) skipSave();   // よけられなければ この回は セーブを 読まない（開き直しを くりかえさない）
   location.reload();
 }
 setTimeout(() => { try { sessionStorage.removeItem('pi-crash'); } catch (e) { /* なにもしない */ } }, 60000);
@@ -113,7 +113,7 @@ new ResizeObserver(layout).observe($('hud'));   // 上の帯の 行が ふえた
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 $('loading').hidden = true;
 let loaded = false;   // こわれたセーブは よけて（キー＋-bad）開き直す → 最初から
-try { loaded = loadGame(); } catch (e) { console.error(e); stopSave(); shelveSave(); location.reload(); }
+try { loaded = loadGame(); } catch (e) { console.error(e); stopSave(); if (!shelveSave()) skipSave(); location.reload(); }
 if (!loaded) applyScene(sceneName);
 try { if (sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめず 新しい島に'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);

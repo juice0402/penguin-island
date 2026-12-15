@@ -92,7 +92,7 @@ button.glass{font:inherit;cursor:pointer}
 .tag svg,.bc svg{filter:var(--icoF)}
 .bi b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
 .bi b.full{color:var(--full)}
-#tuneBtn{pointer-events:auto;position:absolute;right:0;top:calc(100% + 6px);font-weight:800;font-size:12px;padding:0 12px;min-height:30px;border-radius:999px}
+#tuneBtn{pointer-events:auto;position:absolute;right:0;top:calc(100% + 6px);font-weight:800;font-size:12px;padding:0 12px;min-height:44px;border-radius:999px}
 #more{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);width:min(calc(100% - 24px),360px);padding:10px 14px 11px;font-size:13px;cursor:pointer}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
 .mrow.sub{font-weight:600;font-size:12px;margin-top:9px;padding-top:8px;border-top:1px solid var(--lnS)}
@@ -174,6 +174,8 @@ button.glass{font:inherit;cursor:pointer}
 /* 新しい 建物が ある：もちものと 同じ 青い てん（ボタンの 中に おさめる） */
 #buildBtn .nb,#craftBtn .nb{display:none;position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff}
 #buildBtn.new .nb,#craftBtn.new .nb{display:block}
+/* セーブが できない 間（12/15 Codex #5 U3）：⚙ に だいだいの てん */
+#setBtn{position:relative}#setBtn .nb{display:none;position:absolute;top:7px;right:7px;width:10px;height:10px;border-radius:50%;background:#f08a3c;box-shadow:0 0 0 2px #fff}#setBtn.bad .nb{display:block}
 /* きせかえ（12/15）：カードの 名前の 前に 色の しるし */
 /* きせかえ（12/15）：絵つきの 棚・下に 名前と 色 */
 #wMsg{display:flex;justify-content:space-between;font-size:13px;font-weight:800;min-height:20px;margin-bottom:6px}
@@ -258,6 +260,12 @@ button.glass{font:inherit;cursor:pointer}
 .bc.pull{animation:bcPull .4s}
 @keyframes bcPull{40%{transform:translateY(-10px)}}
 #tray.dragging{opacity:.35}
+/* はじめての 1回だけ：上へ ひっぱる 矢印（12/15・buildui.js の drawCards） */
+.bc.hint{position:relative}
+.bc .up{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 2px #fff;animation:upB 1s ease-in-out infinite;pointer-events:none}
+.bc .up::before{content:'';position:absolute;left:6.5px;top:8px;width:6px;height:6px;border-left:3px solid #fff;border-top:3px solid #fff;transform:rotate(45deg)}
+@keyframes upB{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.bc .up{animation:none}}
 /* 見本の上の札「ここに 建てる？」（buildui.js が 見本の 上へ 動かす） */
 #bAsk{position:absolute;left:0;top:0;z-index:3;padding:8px;--pa:.9;will-change:transform}
 #bAsk p{margin:0 2px 6px;font-size:13px;font-weight:800;white-space:nowrap}
