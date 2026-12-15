@@ -1,4 +1,5 @@
 // ペンギン島：はじまり（エンジンの部品をつないで、毎こま動かす）
+import { shot, shotDt, shotCam, shotSetup } from './shots.js';   // ストアの スクショ（webdriver の ときだけ・いちばん 先に）
 import { createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createPace } from '../engine/pace.js';
@@ -40,6 +41,7 @@ import { updYuge } from './yuge.js';
 import { STAGES } from './data/stages.js';
 import { updEvents, startEv } from './events.js';
 import { sites, siteLook } from './build.js';
+import { initGC, updGC } from './gamecenter.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
@@ -90,8 +92,9 @@ function crashed() {
 setTimeout(() => { try { sessionStorage.removeItem('pi-crash'); } catch (e) { /* なにもしない */ } }, 60000);
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = pace.step(now); if (dt < 0) return;   // 1秒に 60こま まで（12/14）
+  const dt = shot ? shotDt() : pace.step(now); if (dt < 0) return;   // 1秒に 60こま まで（12/14）・ストアの スクショは 決まった こまで 止める
   try { tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) crashed(); }
+  if (shot && ctx.G) shotCam(camApi, ctx.G);
   if (lostSec >= 0 || gl.isContextLost()) return;   // WebGL が 消えている間は 描かない（消えた すぐあとは 知らせが まだで、three.js が シェーダーを 作ろうとして エラーに なる）
   vox.sync(); stage.renderer.render(stage.scene, stage.cam);
 }
@@ -105,7 +108,7 @@ function tick(dt) {
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving && !wearOpen()) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     updWear(dt);   // きせかえの 札の 子に ついていく（12/15）
-    ctx.fx.update(dt); updMood(dt); updPanel(dt); updBuildUi(); autoSave(dt); updSound();
+    ctx.fx.update(dt); updMood(dt); updPanel(dt); updBuildUi(); autoSave(dt); updSound(); updGC(dt);
   }
 }
 
@@ -121,6 +124,7 @@ if (!loaded) applyScene(sceneName);
 // よけた ことは 開き直した あとの ページで 1回だけ 知らせる（12/15 Codex #7 の 5）
 try { if (!again && sessionStorage.getItem('pi-shelved')) { sessionStorage.removeItem('pi-shelved'); ctx.fx.toast('セーブが よめず 新しい島に'); } } catch (e) { /* なにもしない */ }   // セーブがあれば つづきから（場面のときは読まない）
 initSave(); hint(); camApi.follow(ctx.G.player.pos, 1);
+if (shot) shotSetup({ setClock }); else initGC();   // Game Center（アプリの 中だけ・12/15）
 // WebGL が消えたとき（ホームに戻って しばらくあと など）：three.js が描きなおす。見えているのに3秒もどらなければ、セーブして開き直す
 let lostSec = -1;
 stage.renderer.domElement.addEventListener('webglcontextlost', () => { lostSec = 0; });

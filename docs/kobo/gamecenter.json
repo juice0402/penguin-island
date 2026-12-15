@@ -1,0 +1,83 @@
+{
+  "leaderboard": {
+    "id": "petapeta_best",
+    "name": {"ja": "島の にぎわい", "en-US": "Island Liveliness"}
+  },
+  "achievements": [
+    {
+      "id": "petapeta_friend", "points": 10, "hidden": false, "image": "achievements/petapeta_friend.png",
+      "ja": {"name": "はじめての なかま", "before": "こおった なかまを 助ける", "after": "こおった なかまを 助けた"},
+      "en-US": {"name": "First Friend", "before": "Rescue a frozen friend", "after": "Rescued a frozen friend"}
+    },
+    {
+      "id": "petapeta_lv5", "points": 10, "hidden": false, "image": "achievements/petapeta_lv5.png",
+      "ja": {"name": "にぎわい Lv5", "before": "島の にぎわいを Lv5に する", "after": "島の にぎわいが Lv5に なった"},
+      "en-US": {"name": "Lively Lv5", "before": "Raise the island's liveliness to Lv5", "after": "The island reached liveliness Lv5"}
+    },
+    {
+      "id": "petapeta_crew5", "points": 25, "hidden": false, "image": "achievements/petapeta_crew5.png",
+      "ja": {"name": "なかま 5人", "before": "なかまを 5人に ふやす", "after": "なかまが 5人に なった"},
+      "en-US": {"name": "Five Friends", "before": "Have 5 friends on the island", "after": "5 friends live on the island"}
+    },
+    {
+      "id": "petapeta_village", "points": 25, "hidden": false, "image": "achievements/petapeta_village.png",
+      "ja": {"name": "こおりの村", "before": "たき火の広場を 建てる", "after": "たき火の広場を 建てた"},
+      "en-US": {"name": "Ice Village", "before": "Build the Campfire Plaza", "after": "Built the Campfire Plaza"}
+    },
+    {
+      "id": "petapeta_wear30", "points": 25, "hidden": false, "image": "achievements/petapeta_wear30.png",
+      "ja": {"name": "おしゃれさん", "before": "きせかえを 30こ あつめる", "after": "きせかえを 30こ あつめた"},
+      "en-US": {"name": "Snappy Dresser", "before": "Collect 30 outfits", "after": "Collected 30 outfits"}
+    },
+    {
+      "id": "petapeta_lv10", "points": 50, "hidden": false, "image": "achievements/petapeta_lv10.png",
+      "ja": {"name": "にぎわい Lv10", "before": "島の にぎわいを Lv10に する", "after": "島の にぎわいが Lv10に なった"},
+      "en-US": {"name": "Lively Lv10", "before": "Raise the island's liveliness to Lv10", "after": "The island reached liveliness Lv10"}
+    },
+    {
+      "id": "petapeta_crew10", "points": 50, "hidden": false, "image": "achievements/petapeta_crew10.png",
+      "ja": {"name": "なかま 10人", "before": "なかまを 10人に ふやす", "after": "なかまが 10人に なった"},
+      "en-US": {"name": "Ten Friends", "before": "Have 10 friends on the island", "after": "10 friends live on the island"}
+    },
+    {
+      "id": "petapeta_dishes", "points": 50, "hidden": false, "image": "achievements/petapeta_dishes.png",
+      "ja": {"name": "島の 料理人", "before": "料理を ぜんぶ 作る", "after": "料理を ぜんぶ 作った"},
+      "en-US": {"name": "Island Chef", "before": "Cook every dish", "after": "Cooked every dish"}
+    },
+    {
+      "id": "petapeta_wear100", "points": 100, "hidden": false, "image": "achievements/petapeta_wear100.png",
+      "ja": {"name": "きせかえ名人", "before": "きせかえを 100こ あつめる", "after": "きせかえを 100こ あつめた"},
+      "en-US": {"name": "Fashion Star", "before": "Collect 100 outfits", "after": "Collected 100 outfits"}
+    },
+    {
+      "id": "petapeta_harbor", "points": 25, "hidden": true, "image": "achievements/petapeta_harbor.png",
+      "ja": {"name": "さかなの港", "before": "見はりの灯台を 建てる", "after": "見はりの灯台を 建てた"},
+      "en-US": {"name": "Fishing Harbor", "before": "Build the Lookout Lighthouse", "after": "Built the Lookout Lighthouse"}
+    },
+    {
+      "id": "petapeta_town", "points": 50, "hidden": true, "image": "achievements/petapeta_town.png",
+      "ja": {"name": "にぎわい町", "before": "みなとの市場を 建てる", "after": "みなとの市場を 建てた"},
+      "en-US": {"name": "Bustling Town", "before": "Build the Harbor Market", "after": "Built the Harbor Market"}
+    },
+    {
+      "id": "petapeta_onsen", "points": 50, "hidden": true, "image": "achievements/petapeta_onsen.png",
+      "ja": {"name": "ゆげの里", "before": "ゆげの おんせんを 建てる", "after": "ゆげの おんせんを 建てた"},
+      "en-US": {"name": "Steamy Springs", "before": "Build the Steamy Hot Spring", "after": "Built the Steamy Hot Spring"}
+    },
+    {
+      "id": "petapeta_contest", "points": 50, "hidden": true, "image": "achievements/petapeta_contest.png",
+      "ja": {"name": "釣り大会 優勝", "before": "釣り大会で 優勝する", "after": "釣り大会で 優勝した"},
+      "en-US": {"name": "Fishing Champion", "before": "Win the fishing contest", "after": "Won the fishing contest"}
+    },
+    {
+      "id": "petapeta_matsuri", "points": 100, "hidden": true, "image": "achievements/petapeta_matsuri.png",
+      "ja": {"name": "ゆきまつりの島", "before": "雪まつりの やぐらを 建てる", "after": "雪まつりの やぐらを 建てた"},
+      "en-US": {"name": "Snow Festival Isle", "before": "Build the Festival Tower", "after": "Built the Festival Tower"}
+    },
+    {
+      "id": "petapeta_meisho", "points": 100, "hidden": true, "image": "achievements/petapeta_meisho.png",
+      "ja": {"name": "名所の 島", "before": "名所を ぜんぶ 建てる", "after": "名所を ぜんぶ 建てた"},
+      "en-US": {"name": "Island of Landmarks", "before": "Build every landmark", "after": "Built every landmark"}
+    }
+  ]
+}

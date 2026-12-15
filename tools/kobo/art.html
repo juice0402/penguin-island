@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ぺたぺたアイランド：アイコンと バッジ</title>
+<!-- tools/kobo.py art が 開く（アプリには 入らない）。?id=icon か Game Center の 実績の id。絵は ゲームと 同じ 箱の 模型 -->
+<style>
+  html, body { margin: 0; width: 512px; height: 512px; overflow: hidden; background: #2a82c4; }
+  #stage, #stage canvas { position: absolute; inset: 0; width: 512px; height: 512px; display: block; }
+  #ring { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; display: none; }
+  #ring.on { display: block; }
+  /* メダルの わ（10 どう・25 ぎん・50 きん・100 にじ）。字は 入れない */
+  #ring::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; padding: 22px; background: var(--ring);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, .55) inset; }
+  #ring::after { content: ''; position: absolute; inset: 27px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 255, 255, .7); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="ring"></div>
+<script type="module" src="./art.js"></script>
+</body>
+</html>
