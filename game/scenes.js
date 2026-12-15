@@ -24,13 +24,14 @@ import { whaleAt, whaleShow } from './whale.js';
 import { SCENES_E } from './scenes-e.js';
 import { SCENES_F } from './scenes-f.js';
 import { SCENES_K } from './scenes-k.js';
+import { SCENES_K2 } from './scenes-k2.js';
 import { SCENES_M } from './scenes-m.js';
 
 // (cx,cy) のまわりで、置ける所をさがして置く
-export function put(type, cx, cy, rot = 0, done = true) {
+export function put(type, cx, cy, rot = 0, done = true, col) {
   for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-    if (!whyNot(type, cx + dx, cy + dy, rot)) return place(type, cx + dx, cy + dy, rot, done);
+    if (!whyNot(type, cx + dx, cy + dy, rot)) return place(type, cx + dx, cy + dy, rot, done, col);
   }
   return null;
 }
@@ -272,6 +273,7 @@ function nearDrift(opts) {
 Object.assign(SCENES, SCENES_E);   // E の場面（scenes-e.js）
 Object.assign(SCENES, SCENES_F);   // F の場面（scenes-f.js）
 Object.assign(SCENES, SCENES_K);   // かざりの場面（scenes-k.js）
+Object.assign(SCENES, SCENES_K2);   // かざり その2の場面（scenes-k2.js・12/15）
 Object.assign(SCENES, SCENES_M);   // しぐさ・表情・交流の場面（scenes-m.js）
 export function applyScene(name) {
   if (SCENES[name] && !['start', 'craft'].includes(name)) { for (const t of TOOLS) giveTool(t.id); base(); }

@@ -145,10 +145,11 @@ function cutUnder(x, y, w, h) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) cutDeco(x + i, y + j);
 }
 
-export function place(type, x, y, rot, done) {
+export function place(type, x, y, rot, done, col) {
   const G = ctx.G, def = BUILDINGS[type]; if (def.norot) rot = 0; if (def.pier) rot = Math.max(0, pierRot(x, y)); const [w, h] = dims(def, rot); ctx.saveSoon?.();
   cutUnder(x, y, w, h);
-  const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type) };
+  const b = { id: ++G.bid, type, def, x, y, w, h, rot, site: !done, have: {}, t: 0, pop: 0, g: new T.Group(), m: buildingModel(type, col) };
+  if (def.paint != null) b.col = col ?? def.paint;   // 色を えらべる かざり（12/15・セーブの 9つめ）
   b.g.add(b.m); setPos(b); G.world.add(b.g); G.pick.push(b.g); G.blds.push(b); mark(b, true); if (def.pier) pierOn(b, true);
   if (done) { b.m.position.y = 2.8; G.anims.push({ g: b.m, t: 0 }); finish(b, true); }
   else {
@@ -198,7 +199,7 @@ export function removeB(b, noBack) {
 function netFish(b) { const n = ctx.G.nets.get(ctx.G.gr.key(b.x, b.y)); if (n?.fish) { addStock('fish', n.fish); n.fish = 0; b.m.userData.basket?.clear(); updStock(); } }
 
 // 移す（工事のとちゅうでも、そのまま）
-export function moveB(b, x, y, rot) {
+export function moveB(b, x, y, rot, col) {
   kickOut(b); ctx.saveSoon?.();
   for (const e of allEnts()) if (e.play?.b === b && e.state === 'play') { e.play.full = true; e.t = 1e9; }   // あそんでいる子は おしまい（にぎわいは なし）
   if (b.def.chute && !b.site) removeChute(b);
@@ -207,6 +208,7 @@ export function moveB(b, x, y, rot) {
   mark(b, false);
   const [w, h] = dims(b.def, rot); Object.assign(b, { x, y, w, h, rot }); cutUnder(x, y, w, h); if (b.def.pier) pierOn(b, true);
   if (b.frame) { b.g.remove(b.frame); b.frame = siteModel(w, h); b.g.add(b.frame); }
+  if (b.def.paint != null && col != null && col !== b.col) { b.g.remove(b.m); b.m = buildingModel(b.type, col); b.g.add(b.m); b.col = col; siteLook(b); }   // 色を かえた（12/15）
   setPos(b); mark(b, true); b.g.visible = true; b.pop = .4;
   if (b.def.chute && !b.site) addChute(b);
   if (b.def.on === 'F' && !b.site) addNet(b);

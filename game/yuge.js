@@ -5,6 +5,7 @@ import { ctx } from './state.js';
 import { TUNE } from './data/tune.js';
 import { allEnts } from './penguins.js';
 import { sfx } from './sound.js';
+import { restPlay } from './play2.js';
 
 const SIT = -.12, v = new T.Vector3();
 
@@ -12,6 +13,7 @@ const SIT = -.12, v = new T.Vector3();
 export function endPlay(e) {
   const p = e.play, gr = ctx.G.gr;   // すべり台の とちゅうで やめたときも、歩けない所（すべり台の上・海）なら もとの マスへ
   if (p?.x0 != null && (p.type === 'bath' || p.type === 'sit' || !gr.walk(...gr.tileAt(e.pos.x, e.pos.z)))) { e.pos.x = p.x0; e.pos.z = p.z0; e.stand = gr.tileAt(e.pos.x, e.pos.z); }
+  restPlay(p);   // ブランコ・シーソー・ぼうえんきょうの 動く所を もどす（play2.js）
   e.play = null; e.pos.y = 0; e.sliding = e.climb = false;
 }
 

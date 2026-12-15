@@ -9,10 +9,14 @@ import { TOWN } from './town.js';
 import { ONSEN } from './onsen.js';
 import { MEISHO } from './meisho.js';
 import { KAZARI } from './kazari.js';
+import { KAZARI2 } from './kazari2.js';
+import { BUILDINGS } from '../data/buildings.js';
+import { PAINT } from '../data/paint.js';
 
-export function buildingModel(type) {
-  const g = new T.Group();
-  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type] || MEISHO[type] || KAZARI[type]; if (M) M(g);
+// col：色を えらべる かざりの 色の 番号（data/paint.js・なければ 表の paint）
+export function buildingModel(type, col) {
+  const g = new T.Group(), p = BUILDINGS[type]?.paint;
+  const M = MODELS[type] || HARBOR[type] || TOWN[type] || ONSEN[type] || MEISHO[type] || KAZARI[type] || KAZARI2[type]; if (M) M(g, p == null ? undefined : (PAINT[col ?? p] || PAINT[p]).c);
   return g;
 }
 

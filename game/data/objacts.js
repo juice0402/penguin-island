@@ -35,6 +35,52 @@ export const OBJ = {
     { w: 2, sec: 3.6, steps: [[0, { act: 'lookup', x: ['love', 2] }], [.6, { w: ['かっこいい…', 'ぴかぴか'] }], [2, { e: 'spark' }]] },                                           // 見とれる
     { w: 1, sec: 3.2, steps: [[0, { act: 'pose', w: ['おなじ ポーズ！'] }], [2, { act: 'laugh' }]] },                                                                              // おなじ ポーズ
   ],
+  // ── かざり その2（12/15） ──
+  snowpile: [
+    { w: 2, sec: 3.4, steps: [[0, { act: 'snowball', w: ['ゆきだま つくろ', 'まんまる'] }], [2.2, { e: 'spark' }]] },                                                          // 雪玉を まるめる
+    { w: 1, sec: 3.2, steps: [[0, { act: 'push', o: 'snow' }], [1.2, { s: 'どさっ', o: 'drop', x: ['dizzy', 1] }], [2.2, { act: 'shake' }]] },                                // くずれて 頭に どさっ
+  ],
+  shrub: [
+    { w: 2, sec: 3, steps: [[0, { act: 'sniff' }], [1.2, { s: 'ばさっ', o: 'snow' }], [1.8, { act: 'shake', x: ['wow', .8] }]] },                                             // ゆきが ばさっ
+    { w: 1, sec: 3.2, steps: [[0, { act: 'peek', w: ['かくれんぼ', 'みえてない…よね'] }], [2, { e: 'ques' }]] },                                                              // かくれる
+  ],
+  sign: [
+    { w: 2, sec: 3.2, steps: [[0, { act: 'tilt', x: ['stare', 1.4] }], [.6, { w: ['なんて かいてある？', 'よめない…'] }], [2, { e: 'ques' }]] },                               // よめない
+    { w: 1, sec: 2.8, steps: [[0, { act: 'knock', s: 'コンコン' }], [1.4, { act: 'pump', w: ['りっぱ！'] }]] },
+  ],
+  swing: [
+    { w: 1, sec: 3, steps: [[0, { act: 'push', o: 'shake', s: 'ゆら〜' }], [1.6, { e: 'note' }]] },                                                                           // ゆらしてみる
+  ],
+  streetlamp: [
+    { w: 2, if: night, sec: 3.6, steps: [[0, { act: 'lookup', x: ['bliss', 1.4] }], [.8, { w: ['あかるい〜', 'まぶしい'] }], [2.2, { e: 'spark' }]] },                         // 見あげる
+    { w: 1, away: 1, sec: 3.6, steps: [[0, { act: 'leanon', s: 'ふぅ' }], [2.2, { e: 'note' }]] },                                                                            // もたれる
+  ],
+  cairn: [
+    { w: 2, sec: 3.6, steps: [[0, { act: 'tiptoe', w: ['もう1こ のせたい', 'そ〜っと'] }], [1.8, { o: 'shake', x: ['wow', 1] }], [2.6, { act: 'sigh', w: ['セーフ…'] }]] },   // ぐらっ
+    { w: 1, sec: 2.8, steps: [[0, { act: 'wish', w: ['いいこと ありますように'] }], [1.8, { e: 'spark' }]] },                                                                  // おねがい
+  ],
+  seesaw: [
+    { w: 1, sec: 3, steps: [[0, { act: 'push', o: 'shake' }], [1, { s: 'ぎっこん' }], [1.8, { act: 'laugh' }]] },
+  ],
+  picnic: [
+    { w: 2, sec: 3.4, steps: [[0, { act: 'sniff', w: ['おべんとう？', 'いい におい'] }], [1.6, { x: ['yum', 1.4] }], [2.4, { e: 'heart' }]] },                                // くんくん
+    { w: 1, sec: 3, steps: [[0, { act: 'polish', w: ['ぴかぴかに'] }], [2, { e: 'spark' }]] },                                                                                 // ふきふき
+  ],
+  pond: [
+    { w: 2, sec: 3.4, steps: [[0, { act: 'dip', w: ['つめたっ', 'すべる？'] }], [1.4, { act: 'slip', x: ['dizzy', 1] }], [2.4, { act: 'laugh' }]] },                          // つるっ
+    { w: 1, sec: 3, steps: [[0, { act: 'look', w: ['かお うつってる', 'ぴかぴか'] }], [1.8, { e: 'spark' }]] },
+  ],
+  parasol: [
+    { w: 2, sec: 3.8, steps: [[0, { act: 'lookup', w: ['ひかげ〜', 'すずしい'] }], [1.6, { act: 'stretch' }], [2.8, { e: 'note' }]] },                                        // ひかげで のび
+    { w: 1, sec: 3, steps: [[0, { act: 'twirl', w: ['くるくる'] }], [1.8, { o: 'shake' }]] },
+  ],
+  telescope: [
+    { w: 1, sec: 3, steps: [[0, { act: 'polish', w: ['レンズ ふきふき'] }], [2, { e: 'spark' }]] },
+  ],
+  post: [
+    { w: 2, sec: 3.6, steps: [[0, { act: 'peek', x: ['stare', 1.4] }], [.6, { w: ['おてがみ きてる？', 'からっぽ…'] }], [2.2, { e: 'dots' }]] },                              // のぞく
+    { w: 1, sec: 3.2, steps: [[0, { act: 'knock', s: 'コンコン' }], [1.4, { act: 'tilt', w: ['だれも いない'] }], [2.4, { act: 'laugh' }]] },                               // ノック
+  ],
   bench: [
     { w: 1, sec: 3.2, steps: [[0, { act: 'knock', s: 'トントン' }], [1.6, { act: 'pump', w: ['しょくにん！', 'なに つくろう'] }]] },                                             // 作業台を トントン
     { w: 1, sec: 3.4, steps: [[0, { act: 'think', w: ['なに つくろうかな'] }]] },                                                                                                // かんがえて ひらめく
