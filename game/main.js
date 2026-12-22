@@ -1,5 +1,5 @@
 // ペンギン島：はじまり（エンジンの部品をつないで、毎こま動かす）
-import { shot, shotDt, shotCam, shotSetup } from './shots.js';   // ストアの スクショ（webdriver の ときだけ・いちばん 先に）
+import { shot, shotDt, shotCam, shotSetup, shotPose } from './shots.js';   // ストアの スクショ（webdriver の ときだけ・いちばん 先に）
 import { createStage, makeRnd } from '../engine/core.js';
 import { createVoxBatch } from '../engine/voxbatch.js';
 import { createPace } from '../engine/pace.js';
@@ -94,6 +94,7 @@ setTimeout(() => { try { sessionStorage.removeItem('pi-crash'); } catch (e) { /*
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = shot ? shotDt() : pace.step(now); if (dt < 0) return;   // 1秒に 60こま まで（12/14）・ストアの スクショは 決まった こまで 止める
+  if (shot && ctx.G) shotPose(ctx.G);   // ストアの スクショ：ならびを 決め打ち（12/22）
   try { tick(dt); errN = 0; } catch (e) { if (!errN) console.error(e); if (++errN > 120) crashed(); }
   if (shot && ctx.G) shotCam(camApi, ctx.G);
   if (lostSec >= 0 || gl.isContextLost()) return;   // WebGL が 消えている間は 描かない（消えた すぐあとは 知らせが まだで、three.js が シェーダーを 作ろうとして エラーに なる）
