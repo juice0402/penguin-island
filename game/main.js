@@ -42,6 +42,7 @@ import { STAGES } from './data/stages.js';
 import { updEvents, startEv } from './events.js';
 import { sites, siteLook } from './build.js';
 import { initGC, updGC } from './gamecenter.js';
+import { updSpread } from './spread.js';
 
 const $ = id => document.getElementById(id);
 const stageEl = $('stage');
@@ -105,6 +106,7 @@ function tick(dt) {
     updClock(dt); updEvents(dt);   // できごとは 空の色の あと
     updPlayer(dt); for (const h of G.helpers) updHelper(h, dt);
     updKitchen(dt); updTable(dt); updDrift(dt); updChutes(dt); updNets(dt); updWorld(dt); updTalk(dt); updActs(dt); updSocial(dt); updObjs(dt); updBuild(dt); updStage(dt); updMeisho(dt); updWorks(dt); updYuge(dt);
+    updSpread(dt);   // なかま どうしが 重ならない（12/22）
     animEnt(G.player, dt); for (const h of G.helpers) animEnt(h, dt);
     if (ctx.mode !== 'build' && G.player.moving && !wearOpen()) camApi.keep(G.player.pos, .2, .18, Math.min(1, dt * 6));   // 歩いていて はしに来たときだけ ずらす
     updWear(dt);   // きせかえの 札の 子に ついていく（12/15）
