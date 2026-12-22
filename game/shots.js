@@ -33,6 +33,23 @@ export function shotCam(camApi, G) {
   camApi.follow({ x: p.x + f[0], y: p.y, z: p.z + f[1] }, 1);
 }
 
+// ならびを 決め打ち（12/22・重なって 見えない 絵に）：止める すこし 前から、表の pose の なかまを 決まった マスに 立たせる
+// pose：[だれ, x, y, 向き]…  だれ＝'p' リーダー・0〜 なかまの 番号  x y＝at の 建物（なければ 作業台）の まん中からの マス  向き＝0 で 手前（なければ そのまま）
+// 歩いている 子は 立ち止まる・こけている 子は 立つ。おどり・しぐさは そのまま。毎こま うごきの 前に 置きなおす（最後の こまは ぴったり その マス）
+const POSE_N = 20;
+export function shotPose(G) {
+  if (!shot.pose || n <= (shot.frames || 60) - POSE_N) return;
+  const gr = G.gr, b = shot.at && G.blds.find(b => b.type === shot.at), w = b && b.m.getWorldPosition(b.m.position.clone());
+  const [ax, ay] = w ? gr.tileAt(w.x, w.z) : [G.bench.x, G.bench.y];
+  for (const [who, x, y, face] of shot.pose) {
+    const e = who === 'p' ? G.player : G.helpers[who]; if (!e || e.inside) continue;
+    e.pos.set(gr.wx(ax + x), 0, gr.wz(ay + y)); e.stand = [ax + x, ay + y]; e.spA = null;
+    if (e.state === 'walk') { e.state = 'idle'; e.t = 999; e.path = []; e.target = null; }
+    if (e.trip > 0) e.trip = 0;   // こけている 子は 立たせる
+    if (face != null) e.face = face;
+  }
+}
+
 // 1こまの 時間（-1：もう 動かさず 描かない）
 let n = 0, done = false;
 export function shotDt() {
